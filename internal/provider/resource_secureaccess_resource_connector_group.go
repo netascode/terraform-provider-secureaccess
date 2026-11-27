@@ -110,8 +110,8 @@ func (r *ResourceConnectorGroupResource) Schema(ctx context.Context, req resourc
 					},
 				},
 			},
-			"private_resource_ids": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of private resource IDs associated with the Resource Connector Group.").String,
+			"private_resource_ids": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Private resource IDs associated with the Resource Connector Group.").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
@@ -187,7 +187,7 @@ func (r *ResourceConnectorGroupResource) Create(ctx context.Context, req resourc
 
 	// resourceIds is ignored by POST, set it with an immediate PATCH
 	created := plan
-	created.PrivateResourceIds = types.ListNull(types.Int64Type)
+	created.PrivateResourceIds = types.SetNull(types.Int64Type)
 	if body := plan.toBodyPatch(ctx, created); body != "" {
 		res, err = r.client.Patch(ctx, plan.getPath()+"/"+url.QueryEscape(plan.Id.ValueString()), body, reqMods...)
 		if err != nil {

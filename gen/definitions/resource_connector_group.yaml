@@ -47,9 +47,9 @@ attributes:
         example: 123456
   - model_name: resourceIds
     tf_name: private_resource_ids
-    type: List
+    type: Set
     element_type: Int64
-    description: The list of private resource IDs associated with the Resource Connector Group.
+    description: Private resource IDs associated with the Resource Connector Group.
     example: 123
     test_value: "[secureaccess_private_resource.test.id]"
   - model_name: provisioningKeyExpiresAt
