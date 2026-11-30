@@ -3,12 +3,12 @@
 page_title: "secureaccess_do_not_decrypt_list_application_exception_list Data Source - terraform-provider-secureaccess"
 subcategory: "Resources"
 description: |-
-  This data source reads the application exception list of a Do Not Decrypt list, found by its id. The Secure Access API creates this list when the first application is added to a Do Not Decrypt list and returns its id as exceptionapplicationlistId of that Do Not Decrypt list.
+  This data source reads the Application Exception List of a Do Not Decrypt list. The Secure Access API creates this list when the first application is added to a Do Not Decrypt List.
 ---
 
 # secureaccess_do_not_decrypt_list_application_exception_list (Data Source)
 
-This data source reads the application exception list of a Do Not Decrypt list, found by its `id`. The Secure Access API creates this list when the first application is added to a Do Not Decrypt list and returns its id as `exceptionapplicationlistId` of that Do Not Decrypt list.
+This data source reads the Application Exception List of a Do Not Decrypt list. The Secure Access API creates this list when the first application is added to a Do Not Decrypt List.
 
 ## Example Usage
 
@@ -28,19 +28,17 @@ data "secureaccess_do_not_decrypt_list_application_exception_list" "example" {
 ### Read-Only
 
 - `allowed_count` (Number) Number of allowed applications in the full list.
-- `applications` (Attributes List) Applications of the list, in the order of the API (ascending by `id` on the lists observed). (see [below for nested schema](#nestedatt--applications))
-- `blocked_count` (Number) Number of blocked applications in the full list. 0 on every list observed.
-- `name` (String) Name of the application exception list.
-- `warned_count` (Number) Number of warned applications in the full list. 0 on every list observed.
+- `applications` (Attributes List) Applications of the list. (see [below for nested schema](#nestedatt--applications))
+- `blocked_count` (Number) Number of blocked applications in the full list.
+- `name` (String) Name of the Application Exception List.
+- `warned_count` (Number) Number of warned applications in the full list.
 
 <a id="nestedatt--applications"></a>
 ### Nested Schema for `applications`
 
 Read-Only:
 
-- `action` (String) Action of the application, `no_decrypt` on the lists observed (displayed as Allow).
 - `group_id` (Number) Id of the group of the application, the id of an application category of the `secureaccess_application_categories` data source.
 - `group_name` (String) Name of the group of the application, the name of an application category.
-- `has_urls` (Boolean) The `hasUrls` of the application as the API returns it.
 - `id` (Number) Id of the application. It is the id of an application of the type AVC of the `secureaccess_applications` data source.
 - `name` (String) Name of the application.

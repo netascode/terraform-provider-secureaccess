@@ -57,7 +57,7 @@ func (d *DoNotDecryptListApplicationExceptionListDataSource) Metadata(_ context.
 func (d *DoNotDecryptListApplicationExceptionListDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the application exception list of a Do Not Decrypt list, found by its `id`. The Secure Access API creates this list when the first application is added to a Do Not Decrypt list and returns its id as `exceptionapplicationlistId` of that Do Not Decrypt list.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the Application Exception List of a Do Not Decrypt list. The Secure Access API creates this list when the first application is added to a Do Not Decrypt List.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -65,7 +65,7 @@ func (d *DoNotDecryptListApplicationExceptionListDataSource) Schema(ctx context.
 				Required:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the application exception list.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Application Exception List.").String,
 				Computed:            true,
 			},
 			"allowed_count": schema.Int64Attribute{
@@ -73,15 +73,15 @@ func (d *DoNotDecryptListApplicationExceptionListDataSource) Schema(ctx context.
 				Computed:            true,
 			},
 			"blocked_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Number of blocked applications in the full list. 0 on every list observed.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of blocked applications in the full list.").String,
 				Computed:            true,
 			},
 			"warned_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Number of warned applications in the full list. 0 on every list observed.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of warned applications in the full list.").String,
 				Computed:            true,
 			},
 			"applications": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Applications of the list, in the order of the API (ascending by `id` on the lists observed).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Applications of the list.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -99,14 +99,6 @@ func (d *DoNotDecryptListApplicationExceptionListDataSource) Schema(ctx context.
 						},
 						"group_name": schema.StringAttribute{
 							MarkdownDescription: "Name of the group of the application, the name of an application category.",
-							Computed:            true,
-						},
-						"has_urls": schema.BoolAttribute{
-							MarkdownDescription: "The `hasUrls` of the application as the API returns it.",
-							Computed:            true,
-						},
-						"action": schema.StringAttribute{
-							MarkdownDescription: "Action of the application, `no_decrypt` on the lists observed (displayed as Allow).",
 							Computed:            true,
 						},
 					},

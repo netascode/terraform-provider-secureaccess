@@ -43,8 +43,6 @@ type DoNotDecryptListApplicationExceptionListApplications struct {
 	Name      types.String `tfsdk:"name"`
 	GroupId   types.Int64  `tfsdk:"group_id"`
 	GroupName types.String `tfsdk:"group_name"`
-	HasUrls   types.Bool   `tfsdk:"has_urls"`
-	Action    types.String `tfsdk:"action"`
 }
 
 // End of section. //template:end types
@@ -108,16 +106,6 @@ func (data *DoNotDecryptListApplicationExceptionList) fromBody(ctx context.Conte
 				data.GroupName = types.StringValue(value.String())
 			} else {
 				data.GroupName = types.StringNull()
-			}
-			if value := res.Get("hasUrls"); value.Exists() {
-				data.HasUrls = types.BoolValue(value.Bool())
-			} else {
-				data.HasUrls = types.BoolNull()
-			}
-			if value := res.Get("action"); value.Exists() {
-				data.Action = types.StringValue(value.String())
-			} else {
-				data.Action = types.StringNull()
 			}
 			(*parent).Applications = append((*parent).Applications, data)
 			return true
