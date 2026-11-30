@@ -121,6 +121,7 @@ type YamlConfig struct {
 	AdjustRead          bool                  `yaml:"adjust_read"`
 	DeprecationMessage  string                `yaml:"deprecation_message"`
 	NoId                bool                  `yaml:"no_id"`
+	DelayOnCreate       int                   `yaml:"delay_on_create"`
 	DelayOnDelete       int                   `yaml:"delay_on_delete"`
 	ResourceIdModelName string                `yaml:"resource_id_model_name"`
 	SettingsList        bool                  `yaml:"settings_list"`

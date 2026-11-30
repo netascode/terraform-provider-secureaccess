@@ -13,7 +13,7 @@ resource "secureaccess_service_object_group" "example" {
   ]
   literals = [
     {
-      protocol = "tcp"
+      protocol = "TCP"
       ports    = ["8443"]
     }
   ]

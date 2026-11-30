@@ -1,0 +1,49 @@
+# Manual resource
+# -> Create() - POST `{"action": "share"}` with all configured child organization IDs, ID is the access rule ID
+# -> Read() - GET returns all shares of the rule; refresh keeps only the IDs in state that are still shared, import reads all of them
+# -> Update() - POST `{"action": "share"}` with added IDs, then POST `{"action": "unshare"}` with removed IDs
+# -> Delete() - POST `{"action": "unshare"}` with all IDs in state
+# -> ImportState() - import ID is the access rule ID, `access_rule_id` is set from it
+# Manual model
+# -> fromBody(), fromBodyPartial() - read `childOrgId` of the response list items
+# -> toBodyShare() - builds the `{action, childOrganisationIds}` body
+# APIBEHAVIOUR: only GET and POST are supported, POST body is `{"action": "share"|"unshare", "childOrganisationIds": [...]}`
+# APIBEHAVIOUR: GET returns a list of all shares of the rule `[{childOrgId, parentOrgId, ruleId, createdAt, ...}]`,
+#               including shares not managed by this resource
+# APIBEHAVIOUR: sharing an already shared or unsharing a not shared organization does not return an error
+---
+name: Access Rule Share
+rest_endpoint: /policies/v2/rules
+doc_category: Multi-Tenant
+no_data_source: true
+res_description: >-
+  This resource shares an Access Rule with child organizations (tenants).
+test_tags: [TF_VAR_child_organization_id]
+attributes:
+  - model_name: ruleId
+    tf_name: access_rule_id
+    type: String
+    mandatory: true
+    requires_replace: true
+    tf_only: true
+    description: Id of the Access Rule to share.
+    example: "123456"
+    test_value: secureaccess_access_rule.test.id
+  - model_name: childOrganisationIds
+    tf_name: tenant_ids
+    type: Set
+    element_type: Int64
+    mandatory: true
+    min_list: 1
+    description: Ids of the child organizations (tenants) the Access Rule is shared with.
+    example: 8359280
+    test_value: var.child_organization_id
+test_prerequisites: |-
+  variable "child_organization_id" { default = null } // tests will set $TF_VAR_child_organization_id
+
+  resource "secureaccess_access_rule" "test" {
+    name         = "my_access_rule_share"
+    action       = "allow"
+    log_level    = "LOG_ALL"
+    traffic_type = "PUBLIC_INTERNET"
+  }

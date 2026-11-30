@@ -50,12 +50,12 @@ data "secureaccess_access_rule" "example" {
 - `destination_service_object_group_ids` (Set of Number) IDs of the destination Service Object Groups.
 - `destination_service_object_ids` (Set of Number) IDs of the destination Service Objects.
 - `enabled` (Boolean) Indicates whether the Access Control Rule is enabled.
-- `ips_profile_id` (Number) Set the IPS posture profile ID.
+- `internet_security_profile_id` (Number) ID of the Security Profile for internet access. Only for `PUBLIC_INTERNET` rules.
+- `ips_profile_id` (Number) ID of the IPS profile.
 - `log_level` (String) Logging level for traffic matching the Access Control Rule.
 - `name` (String) Name of the Access Control Rule.
 - `priority` (Number) Priority of the Access Control Rule. This value is respected on creation, but not tracked afterwards. All rules with lower priorities must be created before this rule.
-- `private_security_profile_id` (Number) Set the private security profile ID.
-- `public_security_profile_id` (Number) Set the public security profile ID.
+- `private_security_profile_id` (Number) ID of the Security Profile for private access. Only for `PRIVATE_NETWORK` rules.
 - `source_geolocations` (Set of String) Country codes (ISO 3166-1 alpha-2, uppercase) of the source geolocations. Combined with identities, it requires `source_operator` `AND` and AD users or groups. Cannot be combined with `destination_geolocations`.
 - `source_identity_ids` (Set of Number) IDs of the source identities (users, groups, devices). For Sites and Roaming Computers, use their `origin_id`, not their `id`.
 - `source_identity_type_ids` (Set of Number) IDs of the source identity types, see the `secureaccess_identity_types` data source.
@@ -65,8 +65,10 @@ data "secureaccess_access_rule" "example" {
 - `source_operator` (String) Logical operator between the source conditions. With `AND`, a source must match every configured attribute of `source_identity_ids`, `source_identity_type_ids`, `source_geolocations` and `source_internet_literals`, at least two of them must be configured. Source network objects and `source_private_literals` are not supported with `AND`.
 - `source_private_literals` (Set of String) Source IP addresses or networks in CIDR notation. Only for `PRIVATE_NETWORK` rules. Not supported with `source_operator` `AND`.
 - `source_zta_enrolled_device_types` (Set of String) Operating systems of the source Zero Trust Access (ZTA) enrolled devices. Only for `PRIVATE_NETWORK` rules. Not supported with `source_operator` `AND`.
-- `tenant_control_profile_id` (Number) Set the tenant control profile ID.
-- `traffic_type` (String) Type of the Access Control Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`). The available sources, destinations and actions depend on it.
+- `tenant_control_profile_id` (Number) ID of the Tenant Control profile. Only for `PUBLIC_INTERNET` rules.
+- `traffic_type` (String) Type of the Access Control Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`). The available sources, destinations, actions and security settings depend on it.
+- `zta_user_reauthentication` (Boolean) Enable ZTA users reauthentication at regular intervals. Only for `PRIVATE_NETWORK` rules.
+- `zta_user_reauthentication_interval` (Number) Frequency in minutes with which ZTA users verify their identity. Only for `PRIVATE_NETWORK` rules.
 
 <a id="nestedatt--destination_literals"></a>
 ### Nested Schema for `destination_literals`
