@@ -258,23 +258,31 @@ func (d *AccessRuleDataSource) Schema(ctx context.Context, req datasource.Schema
 				Computed:            true,
 			},
 			"traffic_type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Type of the Access Control Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`). The available sources, destinations and actions depend on it.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of the Access Control Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`). The available sources, destinations, actions and security settings depend on it.").String,
 				Computed:            true,
 			},
-			"public_security_profile_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Set the public security profile ID.").String,
+			"zta_user_reauthentication": schema.BoolAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Enable ZTA users reauthentication at regular intervals. Only for `PRIVATE_NETWORK` rules.").String,
+				Computed:            true,
+			},
+			"zta_user_reauthentication_interval": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Frequency in minutes with which ZTA users verify their identity. Only for `PRIVATE_NETWORK` rules.").String,
+				Computed:            true,
+			},
+			"internet_security_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Security Profile for internet access. Only for `PUBLIC_INTERNET` rules.").String,
 				Computed:            true,
 			},
 			"private_security_profile_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Set the private security profile ID.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Security Profile for private access. Only for `PRIVATE_NETWORK` rules.").String,
 				Computed:            true,
 			},
 			"tenant_control_profile_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Set the tenant control profile ID.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Tenant Control profile. Only for `PUBLIC_INTERNET` rules.").String,
 				Computed:            true,
 			},
 			"ips_profile_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Set the IPS posture profile ID.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the IPS profile.").String,
 				Computed:            true,
 			},
 		},

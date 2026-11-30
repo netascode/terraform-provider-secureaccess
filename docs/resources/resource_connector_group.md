@@ -34,7 +34,7 @@ resource "secureaccess_resource_connector_group" "example" {
 ### Optional
 
 - `dns_servers` (Attributes List) Use alternate DNS servers to resolve private resources based on domain. (see [below for nested schema](#nestedatt--dns_servers))
-- `private_resource_ids` (List of Number) The list of private resource IDs associated with the Resource Connector Group.
+- `private_resource_ids` (Set of Number) Private resource IDs associated with the Resource Connector Group.
 
 ### Read-Only
 

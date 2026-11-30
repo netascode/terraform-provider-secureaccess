@@ -21,6 +21,7 @@ package provider
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -53,11 +54,11 @@ func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- $clist := .TfName }}
 	{{- range  .Attributes}}
 	{{- if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (not (isSet .)) (not .TfOnly)}}
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}", "{{.Example}}"))
+	checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}", "{{.Example}}"){{end}})
 	{{- end}}
 	{{- end}}
 	{{- else if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (not (isSet .)) (not .TfOnly) }}
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{.TfName}}", "{{.Example}}"))
+	checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{.TfName}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{.TfName}}", "{{.Example}}"){{end}})
 	{{- end}}
 	{{- if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) ( isSet . ) (not .TfOnly) }}
 	{{- $clist := .TfName }}
@@ -66,7 +67,7 @@ func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}"))
 	{{- end}}
 	{{- if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (not (isSet .)) (not .TfOnly) }}
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}", "{{.Example}}"))
+	checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}", "{{.Example}}"){{end}})
 	{{- end}}
 	{{- end}}
 	{{- end}}
@@ -95,10 +96,10 @@ func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (not (isSet .)) (not .TfOnly) }}
 	{{- if len .TestTags}}
 	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
-		checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
+		checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"){{end}})
 	}
 	{{- else}}
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
+	checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"){{end}})
 	{{- end}}
 	{{- end}}
 	{{- end}}
@@ -108,24 +109,10 @@ func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- else if not (or (isSet .) (isNestedMap .))}}
 	{{- if len .TestTags}}
 	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
-		checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
+		checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"){{end}})
 	}
 	{{- else}}
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
-	{{- end}}
-	{{- end}}
-	{{- end}}
-	{{- end}}
-	{{- if len .TestTags}}
-	}
-	{{- end}}
-	{{- else if not (or (isSet .) (isNestedMap .))}}
-	{{- if len .TestTags}}
-	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
-		checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
-	}
-	{{- else}}
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
+	checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"){{end}})
 	{{- end}}
 	{{- end}}
 	{{- end}}
@@ -136,10 +123,24 @@ func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- else if not (or (isSet .) (isNestedMap .))}}
 	{{- if len .TestTags}}
 	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
-		checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
+		checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{.TfName}}{{if isList .}}.0{{end}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"){{end}})
 	}
 	{{- else}}
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
+	checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{.TfName}}{{if isList .}}.0{{end}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"){{end}})
+	{{- end}}
+	{{- end}}
+	{{- end}}
+	{{- end}}
+	{{- if len .TestTags}}
+	}
+	{{- end}}
+	{{- else if not (or (isSet .) (isNestedMap .))}}
+	{{- if len .TestTags}}
+	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
+		checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}{{if isList .}}.0{{end}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"){{end}})
+	}
+	{{- else}}
+	checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}{{if isList .}}.0{{end}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"){{end}})
 	{{- end}}
 	{{- end}}
 	{{- end}}

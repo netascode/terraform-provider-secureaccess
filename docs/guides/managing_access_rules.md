@@ -26,7 +26,8 @@ The source side and the destination side are always combined with AND: traffic m
 
 ## Rule types: `traffic_type`
 
-`traffic_type` is mandatory and selects the kind of rule. It decides which sources, destinations and actions are available.
+`traffic_type` is mandatory and selects the kind of rule. It decides which sources, destinations, actions and security
+settings are available.
 
 | | `PRIVATE_NETWORK` (private access) | `PUBLIC_INTERNET` (internet access) |
 |---|---|---|
@@ -46,6 +47,8 @@ The source side and the destination side are always combined with AND: traffic m
 | `destination_application_ids`, `destination_application_category_ids`, `destination_application_category_all`, `destination_application_list_ids` | - | yes |
 | `destination_list_ids` | - | yes |
 | `destination_geolocations` | - | yes, `block` only |
+| `private_security_profile_id`, `zta_user_reauthentication`, `zta_user_reauthentication_interval` | yes | - |
+| `internet_security_profile_id`, `tenant_control_profile_id` | - | yes |
 
 `traffic_type` can be changed on an existing rule, the provider updates it in place.
 

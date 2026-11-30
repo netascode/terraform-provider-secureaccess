@@ -30,9 +30,12 @@ data "secureaccess_access_policy_settings" "example" {
 - `decryption_global` (Boolean) Enable or disable global IPS.
 - `editing_session_duration` (Number) How long an editing session lasts before it automatically expires.
 - `editing_session_extension` (Number) Allow admins to extend their editing session once it's close to expiring. (minutes per extension)
-- `global_ips_profile_id` (String) Set the IPS posture profile ID.
+- `internet_security_profile_id` (Number) ID of the default Security Profile for internet access.
+- `ips_profile_id` (Number) ID of the default IPS profile.
 - `log_decrypted_internet_destinations` (Boolean) Log decrypted traffic to internet destinations.
 - `log_decrypted_private_resources` (Boolean) Log decrypted traffic to private resources.
 - `microsoft_365_compatibility` (Boolean) Enable or disable Microsoft 365 compatibility.
-- `zero_trust_access_authentication` (Boolean) Enable ZTA authentication timeout.
-- `zero_trust_access_authentication_timeout` (Number) Set the ZTA authentication timeout in minutes.
+- `private_security_profile_id` (Number) ID of the default Security Profile for private access.
+- `tenant_control_profile_id` (Number) ID of the default Tenant Control profile.
+- `zta_user_reauthentication` (Boolean) Enable ZTA users reauthentication at regular intervals.
+- `zta_user_reauthentication_interval` (Number) Frequency in minutes with which ZTA users verify their identity.

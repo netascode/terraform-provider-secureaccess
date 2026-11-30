@@ -96,8 +96,8 @@ func (d *ResourceConnectorGroupDataSource) Schema(ctx context.Context, req datas
 					},
 				},
 			},
-			"private_resource_ids": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of private resource IDs associated with the Resource Connector Group.").String,
+			"private_resource_ids": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Private resource IDs associated with the Resource Connector Group.").String,
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},

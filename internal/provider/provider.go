@@ -290,6 +290,7 @@ func (p *SecureAccessProvider) Resources(ctx context.Context) []func() resource.
 	return []func() resource.Resource{
 		NewAccessPolicySettingsResource,
 		NewAccessRuleResource,
+		NewAccessRuleShareResource,
 		NewApplicationListResource,
 		NewDestinationListResource,
 		NewDLPAIGuardrailsRuleResource,
@@ -339,6 +340,7 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewDLPFileTypesDataSource,
 		NewDLPRealTimeRuleDataSource,
 		NewDoNotDecryptListDataSource,
+		NewGeolocationsDataSource,
 		NewIdentitiesDataSource,
 		NewIdentityTypesDataSource,
 		NewInternalDomainDataSource,
