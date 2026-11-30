@@ -32,17 +32,20 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type AccessPolicySettings struct {
-	Id                                   types.String `tfsdk:"id"`
-	ZeroTrustAccessAuthentication        types.Bool   `tfsdk:"zero_trust_access_authentication"`
-	ZeroTrustAccessAuthenticationTimeout types.Int64  `tfsdk:"zero_trust_access_authentication_timeout"`
-	EditingSessionDuration               types.Int64  `tfsdk:"editing_session_duration"`
-	EditingSessionExtension              types.Int64  `tfsdk:"editing_session_extension"`
-	GlobalIpsProfileId                   types.String `tfsdk:"global_ips_profile_id"`
-	Microsoft365Compatibility            types.Bool   `tfsdk:"microsoft_365_compatibility"`
-	DecryptionGlobal                     types.Bool   `tfsdk:"decryption_global"`
-	DecryptionDisableForSources          types.List   `tfsdk:"decryption_disable_for_sources"`
-	LogDecryptedInternetDestinations     types.Bool   `tfsdk:"log_decrypted_internet_destinations"`
-	LogDecryptedPrivateResources         types.Bool   `tfsdk:"log_decrypted_private_resources"`
+	Id                               types.String `tfsdk:"id"`
+	ZtaUserReauthentication          types.Bool   `tfsdk:"zta_user_reauthentication"`
+	ZtaUserReauthenticationInterval  types.Int64  `tfsdk:"zta_user_reauthentication_interval"`
+	EditingSessionDuration           types.Int64  `tfsdk:"editing_session_duration"`
+	EditingSessionExtension          types.Int64  `tfsdk:"editing_session_extension"`
+	IpsProfileId                     types.Int64  `tfsdk:"ips_profile_id"`
+	InternetSecurityProfileId        types.Int64  `tfsdk:"internet_security_profile_id"`
+	PrivateSecurityProfileId         types.Int64  `tfsdk:"private_security_profile_id"`
+	TenantControlProfileId           types.Int64  `tfsdk:"tenant_control_profile_id"`
+	Microsoft365Compatibility        types.Bool   `tfsdk:"microsoft_365_compatibility"`
+	DecryptionGlobal                 types.Bool   `tfsdk:"decryption_global"`
+	DecryptionDisableForSources      types.List   `tfsdk:"decryption_disable_for_sources"`
+	LogDecryptedInternetDestinations types.Bool   `tfsdk:"log_decrypted_internet_destinations"`
+	LogDecryptedPrivateResources     types.Bool   `tfsdk:"log_decrypted_private_resources"`
 }
 
 // End of section. //template:end types
@@ -59,11 +62,11 @@ func (data AccessPolicySettings) getPath() string {
 
 func (data AccessPolicySettings) toBody(ctx context.Context, state AccessPolicySettings) string {
 	body := "[]"
-	if !data.ZeroTrustAccessAuthentication.IsNull() {
-		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.ztaAuthnTimeoutEnabled", "settingValue": data.ZeroTrustAccessAuthentication.ValueBool()})
+	if !data.ZtaUserReauthentication.IsNull() {
+		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.ztaAuthnTimeoutEnabled", "settingValue": data.ZtaUserReauthentication.ValueBool()})
 	}
-	if !data.ZeroTrustAccessAuthenticationTimeout.IsNull() {
-		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.ztaAuthnTimeoutMinutes", "settingValue": data.ZeroTrustAccessAuthenticationTimeout.ValueInt64()})
+	if !data.ZtaUserReauthenticationInterval.IsNull() {
+		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.ztaAuthnTimeoutMinutes", "settingValue": data.ZtaUserReauthenticationInterval.ValueInt64()})
 	}
 	if !data.EditingSessionDuration.IsNull() {
 		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.policyEditSessionTimeoutMinutes", "settingValue": data.EditingSessionDuration.ValueInt64()})
@@ -71,8 +74,17 @@ func (data AccessPolicySettings) toBody(ctx context.Context, state AccessPolicyS
 	if !data.EditingSessionExtension.IsNull() {
 		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.policyEditSessionExtensionMinutes", "settingValue": data.EditingSessionExtension.ValueInt64()})
 	}
-	if !data.GlobalIpsProfileId.IsNull() {
-		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "umbrella.posture.ipsProfileId", "settingValue": data.GlobalIpsProfileId.ValueString()})
+	if !data.IpsProfileId.IsNull() {
+		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "umbrella.posture.ipsProfileId", "settingValue": data.IpsProfileId.ValueInt64()})
+	}
+	if !data.InternetSecurityProfileId.IsNull() {
+		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "umbrella.posture.webProfileId", "settingValue": data.InternetSecurityProfileId.ValueInt64()})
+	}
+	if !data.PrivateSecurityProfileId.IsNull() {
+		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "umbrella.posture.privateSecurityProfileId", "settingValue": data.PrivateSecurityProfileId.ValueInt64()})
+	}
+	if !data.TenantControlProfileId.IsNull() {
+		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.tenantControlProfileId", "settingValue": data.TenantControlProfileId.ValueInt64()})
 	}
 	if !data.Microsoft365Compatibility.IsNull() {
 		body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "umbrella.m365Compatibility", "settingValue": data.Microsoft365Compatibility.ValueBool()})
@@ -101,14 +113,14 @@ func (data AccessPolicySettings) toBody(ctx context.Context, state AccessPolicyS
 func (data *AccessPolicySettings) fromBody(ctx context.Context, res gjson.Result) {
 	settings := helpers.GetSettings(res)
 	if value, ok := settings["sse.ztaAuthnTimeoutEnabled"]; ok {
-		data.ZeroTrustAccessAuthentication = types.BoolValue(value.Bool())
+		data.ZtaUserReauthentication = types.BoolValue(value.Bool())
 	} else {
-		data.ZeroTrustAccessAuthentication = types.BoolNull()
+		data.ZtaUserReauthentication = types.BoolNull()
 	}
 	if value, ok := settings["sse.ztaAuthnTimeoutMinutes"]; ok {
-		data.ZeroTrustAccessAuthenticationTimeout = types.Int64Value(value.Int())
+		data.ZtaUserReauthenticationInterval = types.Int64Value(value.Int())
 	} else {
-		data.ZeroTrustAccessAuthenticationTimeout = types.Int64Null()
+		data.ZtaUserReauthenticationInterval = types.Int64Null()
 	}
 	if value, ok := settings["sse.policyEditSessionTimeoutMinutes"]; ok {
 		data.EditingSessionDuration = types.Int64Value(value.Int())
@@ -121,9 +133,24 @@ func (data *AccessPolicySettings) fromBody(ctx context.Context, res gjson.Result
 		data.EditingSessionExtension = types.Int64Null()
 	}
 	if value, ok := settings["umbrella.posture.ipsProfileId"]; ok {
-		data.GlobalIpsProfileId = types.StringValue(value.String())
+		data.IpsProfileId = types.Int64Value(value.Int())
 	} else {
-		data.GlobalIpsProfileId = types.StringNull()
+		data.IpsProfileId = types.Int64Null()
+	}
+	if value, ok := settings["umbrella.posture.webProfileId"]; ok {
+		data.InternetSecurityProfileId = types.Int64Value(value.Int())
+	} else {
+		data.InternetSecurityProfileId = types.Int64Null()
+	}
+	if value, ok := settings["umbrella.posture.privateSecurityProfileId"]; ok {
+		data.PrivateSecurityProfileId = types.Int64Value(value.Int())
+	} else {
+		data.PrivateSecurityProfileId = types.Int64Null()
+	}
+	if value, ok := settings["sse.tenantControlProfileId"]; ok {
+		data.TenantControlProfileId = types.Int64Value(value.Int())
+	} else {
+		data.TenantControlProfileId = types.Int64Null()
 	}
 	if value, ok := settings["umbrella.m365Compatibility"]; ok {
 		data.Microsoft365Compatibility = types.BoolValue(value.Bool())
@@ -162,15 +189,15 @@ func (data *AccessPolicySettings) fromBody(ctx context.Context, res gjson.Result
 // "managed" elements, instead of all elements.
 func (data *AccessPolicySettings) fromBodyPartial(ctx context.Context, res gjson.Result) {
 	settings := helpers.GetSettings(res)
-	if value, ok := settings["sse.ztaAuthnTimeoutEnabled"]; ok && !data.ZeroTrustAccessAuthentication.IsNull() {
-		data.ZeroTrustAccessAuthentication = types.BoolValue(value.Bool())
+	if value, ok := settings["sse.ztaAuthnTimeoutEnabled"]; ok && !data.ZtaUserReauthentication.IsNull() {
+		data.ZtaUserReauthentication = types.BoolValue(value.Bool())
 	} else {
-		data.ZeroTrustAccessAuthentication = types.BoolNull()
+		data.ZtaUserReauthentication = types.BoolNull()
 	}
-	if value, ok := settings["sse.ztaAuthnTimeoutMinutes"]; ok && !data.ZeroTrustAccessAuthenticationTimeout.IsNull() {
-		data.ZeroTrustAccessAuthenticationTimeout = types.Int64Value(value.Int())
+	if value, ok := settings["sse.ztaAuthnTimeoutMinutes"]; ok && !data.ZtaUserReauthenticationInterval.IsNull() {
+		data.ZtaUserReauthenticationInterval = types.Int64Value(value.Int())
 	} else {
-		data.ZeroTrustAccessAuthenticationTimeout = types.Int64Null()
+		data.ZtaUserReauthenticationInterval = types.Int64Null()
 	}
 	if value, ok := settings["sse.policyEditSessionTimeoutMinutes"]; ok && !data.EditingSessionDuration.IsNull() {
 		data.EditingSessionDuration = types.Int64Value(value.Int())
@@ -182,10 +209,25 @@ func (data *AccessPolicySettings) fromBodyPartial(ctx context.Context, res gjson
 	} else {
 		data.EditingSessionExtension = types.Int64Null()
 	}
-	if value, ok := settings["umbrella.posture.ipsProfileId"]; ok && !data.GlobalIpsProfileId.IsNull() {
-		data.GlobalIpsProfileId = types.StringValue(value.String())
+	if value, ok := settings["umbrella.posture.ipsProfileId"]; ok && !data.IpsProfileId.IsNull() {
+		data.IpsProfileId = types.Int64Value(value.Int())
 	} else {
-		data.GlobalIpsProfileId = types.StringNull()
+		data.IpsProfileId = types.Int64Null()
+	}
+	if value, ok := settings["umbrella.posture.webProfileId"]; ok && !data.InternetSecurityProfileId.IsNull() {
+		data.InternetSecurityProfileId = types.Int64Value(value.Int())
+	} else {
+		data.InternetSecurityProfileId = types.Int64Null()
+	}
+	if value, ok := settings["umbrella.posture.privateSecurityProfileId"]; ok && !data.PrivateSecurityProfileId.IsNull() {
+		data.PrivateSecurityProfileId = types.Int64Value(value.Int())
+	} else {
+		data.PrivateSecurityProfileId = types.Int64Null()
+	}
+	if value, ok := settings["sse.tenantControlProfileId"]; ok && !data.TenantControlProfileId.IsNull() {
+		data.TenantControlProfileId = types.Int64Value(value.Int())
+	} else {
+		data.TenantControlProfileId = types.Int64Null()
 	}
 	if value, ok := settings["umbrella.m365Compatibility"]; ok && !data.Microsoft365Compatibility.IsNull() {
 		data.Microsoft365Compatibility = types.BoolValue(value.Bool())

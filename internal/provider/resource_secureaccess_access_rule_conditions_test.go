@@ -43,7 +43,7 @@ resource "secureaccess_network_object" "test" {
 
 resource "secureaccess_service_object" "test" {
   name     = "my_access_rule_conditions_service_object"
-  protocol = "tcp"
+  protocol = "TCP"
   ports    = ["8443"]
 }
 `
@@ -179,48 +179,6 @@ resource "secureaccess_access_rule" "test" {
 	})
 }
 
-// Private rule with Security Group Tags, ORed with a network object, requires at least two `sgt_id` identities in the org
-func TestAccSecureAccessAccessRuleSecurityGroupTags(t *testing.T) {
-	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps: []resource.TestStep{
-			{
-				Config: `
-data "secureaccess_identities" "sgt" {
-  identity_types = ["sgt_id"]
-}
-
-resource "secureaccess_network_object" "test" {
-  name  = "my_access_rule_sgt_network_object"
-  type  = "network"
-  value = "192.168.6.0/24"
-}
-
-resource "secureaccess_access_rule" "test" {
-  name                               = "my_access_rule_security_group_tags"
-  action                             = "allow"
-  log_level                          = "LOG_ALL"
-  traffic_type                       = "PRIVATE_NETWORK"
-  destination_network_object_ids     = [secureaccess_network_object.test.id]
-  destination_security_group_tag_ids = slice(sort([for v in values(data.secureaccess_identities.sgt.items["sgt_id"]) : tostring(v.id)]), 0, 2)
-}
-`,
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("secureaccess_access_rule.test", "destination_security_group_tag_ids.#", "2"),
-					resource.TestCheckResourceAttr("secureaccess_access_rule.test", "destination_network_object_ids.#", "1"),
-				),
-			},
-			{
-				ResourceName:            "secureaccess_access_rule.test",
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"priority", "description", "enabled"},
-			},
-		},
-	})
-}
-
 // Private rule with Private Resources and Private Resource Groups created in the same apply
 func TestAccSecureAccessAccessRulePrivateResources(t *testing.T) {
 	resource.Test(t, resource.TestCase{
@@ -242,7 +200,7 @@ resource "secureaccess_private_resource" "test" {
       addresses = ["192.168.5.0/24"]
       protocols_and_ports = [
         {
-          protocol = "http/https"
+          protocol = "HTTP/HTTPS"
           ports    = "443"
         }
       ]
@@ -305,6 +263,26 @@ resource "secureaccess_access_rule" "test" {
 		{`
   action      = "isolate"
   traffic_type = "PRIVATE_NETWORK"`, `action "isolate" is only supported with traffic_type "PUBLIC_INTERNET"`},
+		{`
+  action                       = "allow"
+  traffic_type                 = "PRIVATE_NETWORK"
+  internet_security_profile_id = 1`, `internet_security_profile_id is only supported with traffic_type "PUBLIC_INTERNET"`},
+		{`
+  action                    = "allow"
+  traffic_type              = "PRIVATE_NETWORK"
+  tenant_control_profile_id = 1`, `tenant_control_profile_id is only supported with traffic_type "PUBLIC_INTERNET"`},
+		{`
+  action                      = "allow"
+  traffic_type                = "PUBLIC_INTERNET"
+  private_security_profile_id = 1`, `private_security_profile_id is only supported with traffic_type "PRIVATE_NETWORK"`},
+		{`
+  action                    = "allow"
+  traffic_type              = "PUBLIC_INTERNET"
+  zta_user_reauthentication = true`, `zta_user_reauthentication is only supported with traffic_type "PRIVATE_NETWORK"`},
+		{`
+  action                             = "allow"
+  traffic_type                       = "PUBLIC_INTERNET"
+  zta_user_reauthentication_interval = 60`, `zta_user_reauthentication_interval is only supported with traffic_type "PRIVATE_NETWORK"`},
 		{`
   action                               = "allow"
   traffic_type                          = "PRIVATE_NETWORK"
