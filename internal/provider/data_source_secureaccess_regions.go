@@ -21,12 +21,14 @@ package provider
 import (
 	"context"
 	"fmt"
+	"sort"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
+	"github.com/tidwall/gjson"
 )
 
 // End of section. //template:end imports
@@ -54,18 +56,15 @@ func (d *RegionsDataSource) Metadata(_ context.Context, req datasource.MetadataR
 func (d *RegionsDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the regions that Secure Access offers for Network Tunnel Groups. It requires an API key with the `deployments.regions:read` scope.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the regions that Secure Access offers for Network Tunnel Groups.\n If `items` is empty, all regions are returned, otherwise only the listed ones.\n It requires an API key with the `deployments.regions:read` scope.\n").String,
 
 		Attributes: map[string]schema.Attribute{
-			"regions": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The regions, in the order in which the API returns them.").String,
+			"items": schema.MapNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Map of regions. The key of the map is the display name of the individual region. To select a region for a Network Tunnel Group use its `region`, not the key.").String,
+				Optional:            true,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"name": schema.StringAttribute{
-							MarkdownDescription: "Display name of the region. To select a region for a Network Tunnel Group use `region`, not `name`.",
-							Computed:            true,
-						},
 						"region": schema.StringAttribute{
 							MarkdownDescription: "Identifier of the region. This is the value to use for the `region` of a Network Tunnel Group.",
 							Computed:            true,
@@ -95,8 +94,9 @@ func (d *RegionsDataSource) Configure(_ context.Context, req datasource.Configur
 
 // End of section. //template:end model
 
-// Section below is generated&owned by "gen/generator.go". //template:begin read
-
+// Read reads the regions from the answer of a single request and puts the ones that were asked for into `items`, like the other
+// data sources that read a list of items. The answer is an object with the list in `regions`, so this function is not generated
+// (it has no template markers).
 func (d *RegionsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config Regions
 
@@ -113,18 +113,46 @@ func (d *RegionsDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", "Regions"))
 
 	urlPath := config.getPath()
+	// Endpoint is not paginated, a single request returns all items
 	res, err := d.client.Get(ctx, urlPath, reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return
 	}
+	// Items are wrapped in {"regions": [...], "bgp": {...}}
+	resData := res.Get("regions")
+	if !resData.IsArray() {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", resData.Type))
+		return
+	}
 
-	config.fromBody(ctx, res.Result)
+	// Item names requested in config, used to warn about the ones not found
+	requestedNames := make([]string, 0, len(config.Items))
+	for name := range config.Items {
+		requestedNames = append(requestedNames, name)
+	}
+	sort.Strings(requestedNames)
+
+	// Read all items if user did not provide any specific item names in the config
+	if len(config.Items) == 0 {
+		config.Items = map[string]RegionsItems{}
+		resData.ForEach(func(_, v gjson.Result) bool {
+			if name := v.Get("name").String(); name != "" {
+				config.Items[name] = RegionsItems{}
+			}
+			return true
+		})
+	}
+
+	config.fromBody(ctx, resData)
+	for _, name := range requestedNames {
+		if _, ok := config.Items[name]; !ok {
+			resp.Diagnostics.AddWarning("Item not found", fmt.Sprintf("%s: %q not found, removed from `items`.", "Regions", name))
+		}
+	}
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Read finished successfully", "Regions"))
 
 	diags = resp.State.Set(ctx, &config)
 	resp.Diagnostics.Append(diags...)
 }
-
-// End of section. //template:end read

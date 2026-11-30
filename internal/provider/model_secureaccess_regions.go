@@ -20,8 +20,11 @@ package provider
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/tidwall/gjson"
 )
 
@@ -30,11 +33,10 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type Regions struct {
-	Regions []RegionsRegions `tfsdk:"regions"`
+	Items map[string]RegionsItems `tfsdk:"items"`
 }
 
-type RegionsRegions struct {
-	Name        types.String `tfsdk:"name"`
+type RegionsItems struct {
 	Region      types.String `tfsdk:"region"`
 	Description types.String `tfsdk:"description"`
 	Continent   types.String `tfsdk:"continent"`
@@ -57,34 +59,40 @@ func (data Regions) getPath() string {
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBody
 
 func (data *Regions) fromBody(ctx context.Context, res gjson.Result) {
-	if value := res.Get("regions"); value.Exists() {
-		data.Regions = make([]RegionsRegions, 0, int(value.Get("#").Int()))
-		value.ForEach(func(k, res gjson.Result) bool {
-			parent := &data
-			data := RegionsRegions{}
-			if value := res.Get("name"); value.Exists() {
-				data.Name = types.StringValue(value.String())
-			} else {
-				data.Name = types.StringNull()
-			}
-			if value := res.Get("region"); value.Exists() {
-				data.Region = types.StringValue(value.String())
-			} else {
-				data.Region = types.StringNull()
-			}
-			if value := res.Get("description"); value.Exists() {
-				data.Description = types.StringValue(value.String())
-			} else {
-				data.Description = types.StringNull()
-			}
-			if value := res.Get("continent"); value.Exists() {
-				data.Continent = types.StringValue(value.String())
-			} else {
-				data.Continent = types.StringNull()
-			}
-			(*parent).Regions = append((*parent).Regions, data)
-			return true
-		})
+	// Build lookup map for O(1) access
+	itemsByName := make(map[string]gjson.Result)
+	res.ForEach(func(_, v gjson.Result) bool {
+		if name := v.Get("name").String(); name != "" {
+			// Item names are matched case-insensitively
+			itemsByName[strings.ToLower(name)] = v
+		}
+		return true
+	})
+	for k := range data.Items {
+		parent := &data
+		data := (*parent).Items[k]
+		res, found := itemsByName[strings.ToLower(k)]
+		if !found {
+			tflog.Debug(ctx, fmt.Sprintf("subresource not found, removing: name=%v", k))
+			delete((*parent).Items, k)
+			continue
+		}
+		if value := res.Get("region"); value.Exists() {
+			data.Region = types.StringValue(value.String())
+		} else {
+			data.Region = types.StringNull()
+		}
+		if value := res.Get("description"); value.Exists() {
+			data.Description = types.StringValue(value.String())
+		} else {
+			data.Description = types.StringNull()
+		}
+		if value := res.Get("continent"); value.Exists() {
+			data.Continent = types.StringValue(value.String())
+		} else {
+			data.Continent = types.StringNull()
+		}
+		(*parent).Items[k] = data
 	}
 }
 
