@@ -106,8 +106,8 @@ func TestDoNotDecryptListApplicationExceptionListSchema(t *testing.T) {
 			names = append(names, name)
 		}
 		sort.Strings(names)
-		if got, want := strings.Join(names, ","), "action,group_id,group_name,has_urls,id,name"; got != want {
-			t.Errorf("attributes of an application = %s, want %s (selectedAction is not exposed)", got, want)
+		if got, want := strings.Join(names, ","), "group_id,group_name,id,name"; got != want {
+			t.Errorf("attributes of an application = %s, want %s (hasUrls, action and selectedAction are not exposed)", got, want)
 		}
 		nested, ok := resp.Schema.Attributes["applications"].(schema.ListNestedAttribute)
 		if !ok {
@@ -137,8 +137,8 @@ func TestDoNotDecryptListApplicationExceptionListFromBody(t *testing.T) {
 			t.Fatalf("applications = %d, want 1", len(got.Applications))
 		}
 		a := got.Applications[0]
-		if a.Id.ValueInt64() != 11 || a.Name.ValueString() != "name" || a.GroupId.ValueInt64() != 22 || a.GroupName.ValueString() != "group" || !a.HasUrls.ValueBool() || a.Action.ValueString() != "action_x" {
-			t.Errorf("application = %+v, want every field from its own key (action is not selectedAction.name)", a)
+		if a.Id.ValueInt64() != 11 || a.Name.ValueString() != "name" || a.GroupId.ValueInt64() != 22 || a.GroupName.ValueString() != "group" {
+			t.Errorf("application = %+v, want every field from its own key", a)
 		}
 	})
 
@@ -152,7 +152,7 @@ func TestDoNotDecryptListApplicationExceptionListFromBody(t *testing.T) {
 			t.Fatalf("applications = %d, want 1", len(got.Applications))
 		}
 		a := got.Applications[0]
-		if a.Id.ValueInt64() != 11 || !a.Name.IsNull() || !a.GroupId.IsNull() || !a.GroupName.IsNull() || !a.HasUrls.IsNull() || !a.Action.IsNull() {
+		if a.Id.ValueInt64() != 11 || !a.Name.IsNull() || !a.GroupId.IsNull() || !a.GroupName.IsNull() {
 			t.Errorf("application = %+v, want only the id set", a)
 		}
 	})
@@ -160,10 +160,10 @@ func TestDoNotDecryptListApplicationExceptionListFromBody(t *testing.T) {
 	t.Run("a null in a field is read as the zero value", func(t *testing.T) {
 		// said in the YAML: the generated fromBody() reads a JSON null as 0, "" or false. Not seen on the int environment.
 		var got DoNotDecryptListApplicationExceptionList
-		got.fromBody(ctx, gjson.Parse(`{"applications":[{"applicationId":11,"groupId":null,"groupName":null,"hasUrls":null}]}`))
+		got.fromBody(ctx, gjson.Parse(`{"applications":[{"applicationId":11,"groupId":null,"groupName":null}]}`))
 		a := got.Applications[0]
-		if a.GroupId.IsNull() || a.GroupId.ValueInt64() != 0 || a.GroupName.IsNull() || a.GroupName.ValueString() != "" || a.HasUrls.IsNull() || a.HasUrls.ValueBool() {
-			t.Errorf("application = %+v, want 0, an empty string and false", a)
+		if a.GroupId.IsNull() || a.GroupId.ValueInt64() != 0 || a.GroupName.IsNull() || a.GroupName.ValueString() != "" {
+			t.Errorf("application = %+v, want 0 and an empty string", a)
 		}
 	})
 
@@ -294,10 +294,10 @@ func TestExceptionApplicationListBody(t *testing.T) {
 			t.Fatalf("applications = %d, want 2", len(got.Applications))
 		}
 		first, last := got.Applications[0], got.Applications[1]
-		if first.Id.ValueInt64() != 1000 || first.Name.ValueString() != "App 0" || first.GroupId.ValueInt64() != 40 || first.GroupName.ValueString() != "Group 0" || !first.HasUrls.ValueBool() || first.Action.ValueString() != "no_decrypt" {
+		if first.Id.ValueInt64() != 1000 || first.Name.ValueString() != "App 0" || first.GroupId.ValueInt64() != 40 || first.GroupName.ValueString() != "Group 0" {
 			t.Errorf("first application = %+v", first)
 		}
-		if last.Id.ValueInt64() != 1003 || last.Name.ValueString() != "App 1" || last.HasUrls.ValueBool() {
+		if last.Id.ValueInt64() != 1003 || last.Name.ValueString() != "App 1" {
 			t.Errorf("last application = %+v", last)
 		}
 	})
