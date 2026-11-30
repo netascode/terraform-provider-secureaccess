@@ -1,0 +1,285 @@
+// Copyright © 2023 Cisco Systems, Inc. and its affiliates.
+// All rights reserved.
+//
+// Licensed under the Mozilla Public License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://mozilla.org/MPL/2.0/
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: MPL-2.0
+
+package provider
+
+// Section below is generated&owned by "gen/generator.go". //template:begin imports
+import (
+	"context"
+
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
+)
+
+// End of section. //template:end imports
+
+// Section below is generated&owned by "gen/generator.go". //template:begin types
+
+type SecurityProfile struct {
+	Id                   types.String `tfsdk:"id"`
+	Name                 types.String `tfsdk:"name"`
+	ThreatCategoryId     types.Int64  `tfsdk:"threat_category_id"`
+	NotificationPageId   types.Int64  `tfsdk:"notification_page_id"`
+	SingleSignOn         types.Bool   `tfsdk:"single_sign_on"`
+	Decryption           types.String `tfsdk:"decryption"`
+	DoNotDecryptListId   types.Int64  `tfsdk:"do_not_decrypt_list_id"`
+	SafeSearch           types.Bool   `tfsdk:"safe_search"`
+	FileInspection       types.Bool   `tfsdk:"file_inspection"`
+	MalwareAnalytics     types.Bool   `tfsdk:"malware_analytics"`
+	BlockedFileTypeIds   types.Set    `tfsdk:"blocked_file_type_ids"`
+	AiSemanticInspection types.Bool   `tfsdk:"ai_semantic_inspection"`
+}
+
+// End of section. //template:end types
+
+// Section below is generated&owned by "gen/generator.go". //template:begin getPath
+
+func (data SecurityProfile) getPath() string {
+	return "/policies/v2/securityProfiles"
+}
+
+// End of section. //template:end getPath
+
+// Section below is generated&owned by "gen/generator.go". //template:begin toBody
+
+func (data SecurityProfile) toBody(ctx context.Context, state SecurityProfile) string {
+	body := ""
+	if data.Id.ValueString() != "" {
+		body, _ = sjson.Set(body, "id", data.Id.ValueString())
+	}
+	body, _ = sjson.Set(body, "bundleTypeId", 2)
+	body, _ = sjson.Set(body, "priority", 0)
+	body, _ = sjson.Set(body, "aupSettingGroupId", 9)
+	if !data.Name.IsNull() && data.Name != state.Name {
+		body, _ = sjson.Set(body, "name", data.Name.ValueString())
+	}
+	if !data.ThreatCategoryId.IsNull() && data.ThreatCategoryId != state.ThreatCategoryId {
+		body, _ = sjson.Set(body, "securitySettingGroupId", data.ThreatCategoryId.ValueInt64())
+	}
+	if !data.NotificationPageId.IsNull() && data.NotificationPageId != state.NotificationPageId {
+		body, _ = sjson.Set(body, "landerSettingGroupId", data.NotificationPageId.ValueInt64())
+	}
+	return body
+}
+
+// End of section. //template:end toBody
+
+// Section below is generated&owned by "gen/generator.go". //template:begin toBodyPatchMerge
+
+// End of section. //template:end toBodyPatchMerge
+
+// Section below is generated&owned by "gen/generator.go". //template:begin fromBody
+
+func (data *SecurityProfile) fromBody(ctx context.Context, res gjson.Result) {
+	if value := res.Get("name"); value.Exists() {
+		data.Name = types.StringValue(value.String())
+	} else {
+		data.Name = types.StringNull()
+	}
+	if value := res.Get("securitySettingGroupId"); value.Exists() {
+		data.ThreatCategoryId = types.Int64Value(value.Int())
+	} else {
+		data.ThreatCategoryId = types.Int64Null()
+	}
+	if value := res.Get("landerSettingGroupId"); value.Exists() {
+		data.NotificationPageId = types.Int64Value(value.Int())
+	} else {
+		data.NotificationPageId = types.Int64Value(4)
+	}
+	data.SingleSignOn = types.BoolValue(false)
+	data.Decryption = types.StringValue("disabled")
+	data.SafeSearch = types.BoolValue(false)
+	data.FileInspection = types.BoolValue(false)
+	data.MalwareAnalytics = types.BoolValue(false)
+	if value := res.Get("policySetting.mcpSemanticInspection"); value.Exists() {
+		data.AiSemanticInspection = types.BoolValue(value.Bool())
+	} else {
+		data.AiSemanticInspection = types.BoolNull()
+	}
+	data.adjustRead(ctx, res, nil)
+}
+
+// End of section. //template:end fromBody
+
+// Section below is generated&owned by "gen/generator.go". //template:begin fromBodyPartial
+
+// fromBodyPartial reads values from a gjson.Result into a tfstate model. It ignores null attributes in order to
+// uncouple the provider from the exact values that the backend API might summon to replace nulls. (Such behavior might
+// easily change across versions of the backend API.) For List/Set/Map attributes, the func only updates the
+// "managed" elements, instead of all elements.
+func (data *SecurityProfile) fromBodyPartial(ctx context.Context, res gjson.Result) {
+	prior := *data
+	if value := res.Get("name"); value.Exists() && !data.Name.IsNull() {
+		data.Name = types.StringValue(value.String())
+	} else {
+		data.Name = types.StringNull()
+	}
+	if value := res.Get("securitySettingGroupId"); value.Exists() && !data.ThreatCategoryId.IsNull() {
+		data.ThreatCategoryId = types.Int64Value(value.Int())
+	} else {
+		data.ThreatCategoryId = types.Int64Null()
+	}
+	if value := res.Get("landerSettingGroupId"); value.Exists() && !data.NotificationPageId.IsNull() {
+		data.NotificationPageId = types.Int64Value(value.Int())
+	} else if data.NotificationPageId.ValueInt64() != 4 {
+		data.NotificationPageId = types.Int64Null()
+	}
+	if value := res.Get("policySetting.mcpSemanticInspection"); value.Exists() && !data.AiSemanticInspection.IsNull() {
+		data.AiSemanticInspection = types.BoolValue(value.Bool())
+	} else {
+		data.AiSemanticInspection = types.BoolNull()
+	}
+	data.adjustRead(ctx, res, &prior)
+}
+
+// End of section. //template:end fromBodyPartial
+
+// Section below is generated&owned by "gen/generator.go". //template:begin fromBodyUnknowns
+
+// fromBodyUnknowns updates the Unknown Computed tfstate values from a JSON.
+// Known values are not changed (usual for Computed attributes with UseStateForUnknown or with Default).
+func (data *SecurityProfile) fromBodyUnknowns(ctx context.Context, res gjson.Result) {
+	if data.AiSemanticInspection.IsUnknown() {
+		if value := res.Get("policySetting.mcpSemanticInspection"); value.Exists() {
+			data.AiSemanticInspection = types.BoolValue(value.Bool())
+		} else {
+			data.AiSemanticInspection = types.BoolNull()
+		}
+	}
+}
+
+// End of section. //template:end fromBodyUnknowns
+
+// Section below is generated&owned by "gen/generator.go". //template:begin toBodyPutDelete
+
+// End of section. //template:end toBodyPutDelete
+
+// adjustBody removes `id` and, in an Update, the fixed values `bundleTypeId`, `priority` and `aupSettingGroupId` from the body.
+// toBody() writes them into every body, and the ID is only known once the Security Profile exists, so an empty ID is a Create
+// (POST, which needs the fixed values). An Update must not move the profile (`priority`) or replace the Content Category List
+// of an imported profile (`aupSettingGroupId`).
+func (data SecurityProfile) adjustBody(ctx context.Context, req string) string {
+	if data.Id.ValueString() == "" {
+		return req
+	}
+	for _, key := range []string{"id", "bundleTypeId", "priority", "aupSettingGroupId"} {
+		req, _ = sjson.Delete(req, key)
+	}
+	return req
+}
+
+// adjustRead reads Single Sign-On, Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics and File Type Blocking from the GET of the profile with `optionalFields`, see
+// securityProfileStateFromBody(). They are not flat fields of the profile and Decryption is the Web UI rule getDecryptionMode() applied to
+// three of them, so the generated reads do not apply. The values come from the API in a partial read as well, so a change that was made outside
+// of Terraform is a difference in the plan. `prior` is not needed for that.
+// The caller makes sure that the response has the embedded `policySetting`, without it the options keep their value.
+func (data *SecurityProfile) adjustRead(ctx context.Context, res gjson.Result, prior *SecurityProfile) {
+	if st, ok := securityProfileStateFromBody(res); ok {
+		data.setSettings(st.options())
+	}
+}
+
+// settings returns the options of the model. ok is false if one of them is unknown (the plan of a value that is only known after another
+// resource was applied). A null option (state of a version that did not have it) has the default of a new Security Profile.
+func (data SecurityProfile) settings() (s securityProfileSettings, ok bool) {
+	if data.SingleSignOn.IsUnknown() || data.Decryption.IsUnknown() || data.DoNotDecryptListId.IsUnknown() || data.SafeSearch.IsUnknown() ||
+		data.FileInspection.IsUnknown() || data.MalwareAnalytics.IsUnknown() || data.BlockedFileTypeIds.IsUnknown() {
+		return securityProfileSettings{}, false
+	}
+	s = securityProfileSettings{
+		SingleSignOn:     data.SingleSignOn.ValueBool(),
+		Decryption:       securityProfileDecryptionDisabled,
+		SafeSearch:       data.SafeSearch.ValueBool(),
+		FileInspection:   data.FileInspection.ValueBool(),
+		MalwareAnalytics: data.MalwareAnalytics.ValueBool(),
+	}
+	if !data.Decryption.IsNull() {
+		s.Decryption = data.Decryption.ValueString()
+	}
+	if !data.DoNotDecryptListId.IsNull() {
+		id := data.DoNotDecryptListId.ValueInt64()
+		s.DoNotDecryptListId = &id
+	}
+	for _, element := range data.BlockedFileTypeIds.Elements() {
+		id, isInt := element.(types.Int64)
+		if !isInt || id.IsUnknown() || id.IsNull() {
+			return securityProfileSettings{}, false
+		}
+		s.BlockedFileTypeIds = append(s.BlockedFileTypeIds, id.ValueInt64())
+	}
+	s.BlockedFileTypeIds = normalizeFileTypeIds(s.BlockedFileTypeIds)
+	return s, true
+}
+
+// settingsToValidate returns the options of a configuration for ValidateConfig. A value that is not known yet is replaced by one that cannot
+// break any rule (Single Sign-On off, Decryption enabled, no list, File Inspection on, Malware Analytics off, no file types), so that a
+// contradiction between known values is found whether or not another option is known. A null option has its default, like in the plan.
+func (data SecurityProfile) settingsToValidate() securityProfileSettings {
+	s := securityProfileSettings{
+		SingleSignOn:     !data.SingleSignOn.IsUnknown() && data.SingleSignOn.ValueBool(),
+		Decryption:       securityProfileDecryptionEnabled,
+		FileInspection:   data.FileInspection.IsUnknown() || data.FileInspection.ValueBool(),
+		MalwareAnalytics: !data.MalwareAnalytics.IsUnknown() && data.MalwareAnalytics.ValueBool(),
+	}
+	switch {
+	case data.Decryption.IsUnknown():
+	case data.Decryption.IsNull():
+		s.Decryption = securityProfileDecryptionDisabled
+	default:
+		s.Decryption = data.Decryption.ValueString()
+	}
+	if !data.DoNotDecryptListId.IsNull() && !data.DoNotDecryptListId.IsUnknown() {
+		id := data.DoNotDecryptListId.ValueInt64()
+		s.DoNotDecryptListId = &id
+	}
+	if !data.BlockedFileTypeIds.IsNull() && !data.BlockedFileTypeIds.IsUnknown() {
+		for _, element := range data.BlockedFileTypeIds.Elements() {
+			if id, isInt := element.(types.Int64); isInt && !id.IsUnknown() && !id.IsNull() {
+				s.BlockedFileTypeIds = append(s.BlockedFileTypeIds, id.ValueInt64())
+			}
+		}
+	}
+	return s
+}
+
+// setSettings sets the options of the model. The file types stay an empty set if the model has an empty set and the API has none, and are null
+// otherwise, as an Optional set must keep the null or empty value of the configuration.
+func (data *SecurityProfile) setSettings(s securityProfileSettings) {
+	data.SingleSignOn = types.BoolValue(s.SingleSignOn)
+	data.Decryption = types.StringValue(s.Decryption)
+	data.DoNotDecryptListId = types.Int64Null()
+	if s.DoNotDecryptListId != nil {
+		data.DoNotDecryptListId = types.Int64Value(*s.DoNotDecryptListId)
+	}
+	data.SafeSearch = types.BoolValue(s.SafeSearch)
+	data.FileInspection = types.BoolValue(s.FileInspection)
+	data.MalwareAnalytics = types.BoolValue(s.MalwareAnalytics)
+	switch {
+	case len(s.BlockedFileTypeIds) > 0:
+		elements := make([]attr.Value, 0, len(s.BlockedFileTypeIds))
+		for _, id := range s.BlockedFileTypeIds {
+			elements = append(elements, types.Int64Value(id))
+		}
+		data.BlockedFileTypeIds = types.SetValueMust(types.Int64Type, elements)
+	case !data.BlockedFileTypeIds.IsNull() && !data.BlockedFileTypeIds.IsUnknown() && len(data.BlockedFileTypeIds.Elements()) == 0:
+		// an empty set stays an empty set
+	default:
+		data.BlockedFileTypeIds = types.SetNull(types.Int64Type)
+	}
+}
