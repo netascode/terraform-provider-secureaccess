@@ -20,7 +20,6 @@ package provider
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -67,7 +66,7 @@ func (r *DoNotDecryptListResource) Metadata(ctx context.Context, req resource.Me
 func (r *DoNotDecryptListResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it, only the destinations of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, and returns the content categories in a different form than they are written, therefore changes made to them outside of Terraform are not detected and they are not populated by `terraform import`. Applications and content categories can be added to an existing list, but not removed: the API does not allow it. A configuration that removes them is rejected on apply, replace the list instead (`terraform apply -replace=<resource address>`), which creates a new list with a new id.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either. A configuration that removes them is rejected on apply, replace the list instead (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -119,10 +118,21 @@ func (r *DoNotDecryptListResource) Schema(ctx context.Context, req resource.Sche
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
-			"decrypt_exception_categories": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("IDs of the content categories that are excluded from decryption. They can be added to an existing list, but not removed.").String,
-				ElementType:         types.Int64Type,
+			"decrypt_exception_categories": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Content categories that are excluded from decryption. They can be added to an existing list, but not removed.").String,
 				Optional:            true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"category_id": schema.Int64Attribute{
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the content category.").String,
+							Required:            true,
+						},
+						"name": schema.StringAttribute{
+							MarkdownDescription: helpers.NewAttributeDescription("Name of the content category.").String,
+							Computed:            true,
+						},
+					},
+				},
 			},
 			"is_default": schema.BoolAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether this is the default Do Not Decrypt List.").String,
@@ -256,7 +266,7 @@ func (r *DoNotDecryptListResource) Read(ctx context.Context, req resource.ReadRe
 
 	// After `terraform import` we switch to a full read.
 	if imp {
-		state.fromBody(ctx, body)
+		state.fromBodyImport(ctx, body)
 	} else {
 		state.fromBodyPartial(ctx, body)
 	}
@@ -289,19 +299,22 @@ func (r *DoNotDecryptListResource) Update(ctx context.Context, req resource.Upda
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Update", plan.Id.ValueString()))
 
-	// The API cannot remove applications and content categories. Refuse before anything is sent, so that nothing of the
-	// update is applied. ModifyPlan() has already warned, but values that were unknown during the plan are only checked here.
+	// The API cannot remove applications, content categories and CIDR blocks. Refuse before anything is sent, so that nothing
+	// of the update is applied. ModifyPlan() has already warned, but values that were unknown during the plan are only
+	// checked here.
 	removals := doNotDecryptListRemovalDiagnostics(
 		doNotDecryptListRemoved(ctx, state.Applications, plan.Applications),
-		doNotDecryptListRemoved(ctx, state.DecryptExceptionCategories, plan.DecryptExceptionCategories),
+		doNotDecryptListCategoriesRemoved(state.DecryptExceptionCategories, plan.DecryptExceptionCategories),
 		false)
+	cidrRemoved, cidrCleared := doNotDecryptListCidrRemovals(state.Destinations, plan.Destinations)
+	removals.Append(doNotDecryptListCidrDiagnostics(cidrRemoved, cidrCleared, false)...)
 	if resp.Diagnostics.Append(removals...); removals.HasError() {
 		return
 	}
 
 	// The API takes lists of items to add and to remove instead of the full lists, which can require multiple requests.
 	// If one of them fails after others were accepted, the state is set to what the API holds by then. The next refresh
-	// corrects the destinations, but the applications and categories are not read back, so the state has to track them.
+	// corrects the destinations and the categories, but the applications are not read back, so the state has to track them.
 	steps := plan.toUpdateSteps(ctx, state)
 	interim := state
 	objectPath := plan.getPath() + "/" + url.QueryEscape(plan.Id.ValueString())
@@ -316,14 +329,7 @@ func (r *DoNotDecryptListResource) Update(ctx context.Context, req resource.Upda
 	for i, step := range steps {
 		var err error
 		var stepSkipped []string
-		if step.viaList {
-			res, stepSkipped, err = r.removeThroughDestinationList(ctx, objectPath, step.removeDestinations, reqMods...)
-			if err != nil {
-				err = fmt.Errorf("failed to remove IP addresses through the destination list: %w", err)
-			}
-		} else {
-			res, stepSkipped, err = r.putSkippingMissing(ctx, objectPath, step, reqMods...)
-		}
+		res, stepSkipped, err = r.putSkippingMissing(ctx, objectPath, step, reqMods...)
 		skipped = append(skipped, stepSkipped...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (request %d of %d), got error: %s", i+1, len(steps), err))
@@ -463,7 +469,7 @@ func (r *DoNotDecryptListResource) putSkippingMissing(ctx context.Context, objec
 			present[destination.Get("destination").String()] = struct{}{}
 		}
 		if _, ok := present[missing]; ok {
-			return res, skipped, fmt.Errorf("%w (%s is in the list)", failure, missing)
+			return res, skipped, doNotDecryptListNotRemovableError(failure, missing)
 		}
 		dropped := map[string]struct{}{}
 		skipped = nil
@@ -478,56 +484,6 @@ func (r *DoNotDecryptListResource) putSkippingMissing(ctx context.Context, objec
 		tflog.Warn(ctx, fmt.Sprintf("%s: %s are not in the list anymore, removing the others", objectPath, strings.Join(skipped, ", ")))
 		body = step.bodyWithout(dropped)
 	}
-}
-
-// removeThroughDestinationList removes IP addresses and CIDR blocks. The update request of the API answered
-// "destination not found" for some of them, but the destinations of the object are also available as a destination list
-// (exceptiondomainlistId), from which they can be removed by id. A destination that is not in the list anymore is
-// skipped and returned, as it is gone already. Returns the object as it is afterwards.
-func (r *DoNotDecryptListResource) removeThroughDestinationList(ctx context.Context, objectPath string, items []DoNotDecryptListDestinations, reqMods ...func(*secureaccess.Req)) (secureaccess.Res, []string, error) {
-	object, listId, destinations, err := r.readDestinationList(ctx, objectPath, reqMods...)
-	if err != nil {
-		return object, nil, err
-	}
-
-	found := make(map[string]int64, len(destinations))
-	for _, destination := range destinations {
-		found[destination.Get("destination").String()] = destination.Get("id").Int()
-	}
-	var ids []int64
-	var skipped []string
-	for _, item := range items {
-		if id, ok := found[item.Destination.ValueString()]; ok {
-			ids = append(ids, id)
-		} else {
-			skipped = append(skipped, item.Destination.ValueString())
-		}
-	}
-	if len(skipped) > 0 {
-		// Skipping is only safe if the list was read completely
-		if total := object.Get("totalDomains").Int() + object.Get("totalIps").Int(); int64(len(destinations)) < total {
-			return object, nil, fmt.Errorf("the destination list was read incompletely (%d of %d destinations), %s cannot be treated as removed", len(destinations), total, strings.Join(skipped, ", "))
-		}
-		tflog.Warn(ctx, fmt.Sprintf("%s: %s are not in the destination list anymore, skipping their removal", objectPath, strings.Join(skipped, ", ")))
-	}
-
-	for i := 0; i < len(ids); i += destinationListMaxDestinationsPerRequest {
-		end := min(i+destinationListMaxDestinationsPerRequest, len(ids))
-		tflog.Debug(ctx, fmt.Sprintf("%s: Removing destinations %d-%d of %d from destination list %s", objectPath, i, end, len(ids), listId))
-		body, _ := json.Marshal(ids[i:end])
-		resDel, err := r.client.DeleteWithBody(ctx, destinationListDestinationsPath(listId)+"/remove", string(body), reqMods...)
-		if err != nil {
-			return object, skipped, fmt.Errorf("failed to remove destinations %d-%d (DELETE): %w, %s", i, end, err, resDel.String())
-		}
-	}
-
-	res, err := r.client.Get(ctx, objectPath, reqMods...)
-	if err != nil {
-		// The destinations are removed, only the new totals are missing, a refresh brings them
-		tflog.Warn(ctx, fmt.Sprintf("%s: reading the object after the removal failed: %s", objectPath, err))
-		return object, skipped, nil
-	}
-	return res, skipped, nil
 }
 
 // ValidateConfig rejects a destination that is listed more than once. A set only removes elements that are identical, so
@@ -558,26 +514,36 @@ func (r *DoNotDecryptListResource) ValidateConfig(ctx context.Context, req resou
 	}
 }
 
-// ModifyPlan warns about a plan that removes applications or content categories from an existing list: the API cannot
-// do that, so applying the plan as an update fails (see Update()). It is a warning and not an error, as an error would
-// also block `terraform apply -replace`, which is how they can be removed. Nothing is checked on create and on destroy,
-// and a set that is not completely known yet (it, or one of its elements, is unknown) is checked by Update().
+// ModifyPlan warns about a plan that removes applications, content categories or CIDR blocks from an existing list: the
+// API cannot do that, so applying the plan as an update fails (see Update()). It is a warning and not an error, as an error
+// would also block `terraform apply -replace`, which is how they can be removed. Nothing is checked on create and on
+// destroy, and a set that is not completely known yet (it, one of its elements, or the id of one of its content categories
+// or the value of one of its destinations is unknown) is checked by Update().
 func (r *DoNotDecryptListResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
 		return
 	}
-	removed := func(attribute string) []int64 {
-		var state, plan types.Set
-		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root(attribute), &state)...)
-		resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root(attribute), &plan)...)
-		if !doNotDecryptListIsKnown(plan) {
-			return nil
-		}
-		return doNotDecryptListRemoved(ctx, state, plan)
-	}
-	applications, categories := removed("applications"), removed("decrypt_exception_categories")
+	var applicationsState, applicationsPlan, categoriesState, categoriesPlan, destinationsState, destinationsPlan types.Set
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("applications"), &applicationsState)...)
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("applications"), &applicationsPlan)...)
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("decrypt_exception_categories"), &categoriesState)...)
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("decrypt_exception_categories"), &categoriesPlan)...)
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("destinations"), &destinationsState)...)
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("destinations"), &destinationsPlan)...)
 	if resp.Diagnostics.HasError() {
 		return
+	}
+	var cidrRemoved, cidrCleared []string
+	if stateItems, planItems, ok := doNotDecryptListKnownDestinations(ctx, destinationsState, destinationsPlan); ok {
+		cidrRemoved, cidrCleared = doNotDecryptListCidrRemovals(stateItems, planItems)
+	}
+	resp.Diagnostics.Append(doNotDecryptListCidrDiagnostics(cidrRemoved, cidrCleared, true)...)
+	var applications, categories []int64
+	if doNotDecryptListIsKnown(applicationsPlan) {
+		applications = doNotDecryptListRemoved(ctx, applicationsState, applicationsPlan)
+	}
+	if doNotDecryptListCategoriesKnown(categoriesPlan) {
+		categories = helpers.DifferenceInt64(doNotDecryptListCategoryIdsOfSet(categoriesState), doNotDecryptListCategoryIdsOfSet(categoriesPlan))
 	}
 	resp.Diagnostics.Append(doNotDecryptListRemovalDiagnostics(applications, categories, true)...)
 }

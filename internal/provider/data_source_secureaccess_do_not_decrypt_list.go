@@ -59,7 +59,7 @@ func (d *DoNotDecryptListDataSource) Metadata(_ context.Context, req datasource.
 func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Do Not Decrypt List, found by its `id` or by its `name`. The Secure Access API does not return the applications of a list, and returns its content categories in a different form than they are written, therefore both are always empty.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Do Not Decrypt List, found by its `id` or by its `name`. The Secure Access API does not return the applications of a list, therefore they are always empty.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -97,10 +97,21 @@ func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},
-			"decrypt_exception_categories": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Always empty, the content categories of a list are not read back.").String,
-				ElementType:         types.Int64Type,
+			"decrypt_exception_categories": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Content categories that are excluded from decryption.").String,
 				Computed:            true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"category_id": schema.Int64Attribute{
+							MarkdownDescription: "ID of the content category.",
+							Computed:            true,
+						},
+						"name": schema.StringAttribute{
+							MarkdownDescription: "Name of the content category.",
+							Computed:            true,
+						},
+					},
+				},
 			},
 			"is_default": schema.BoolAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether this is the default Do Not Decrypt List.").String,
@@ -187,7 +198,8 @@ func (d *DoNotDecryptListDataSource) Read(ctx context.Context, req datasource.Re
 		}
 	}
 
-	// An object found by its name comes from the list. It is retrieved by its id if it lacks the destination list.
+	// An object found by its name comes from the list, which carries the content categories like the object does. It is
+	// retrieved by its id if it lacks the destination list.
 	if _, listErr := doNotDecryptListDestinationListId(res.Result); !res.Exists() || listErr != nil {
 		urlPath := config.getPath() + "/" + url.QueryEscape(config.Id.ValueString())
 		var err error

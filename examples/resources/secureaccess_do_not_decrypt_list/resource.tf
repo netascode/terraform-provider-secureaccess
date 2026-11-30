@@ -6,6 +6,10 @@ resource "secureaccess_do_not_decrypt_list" "example" {
       comment     = "This is a comment for the destination."
     }
   ]
-  applications                 = [101]
-  decrypt_exception_categories = [12]
+  applications = [101]
+  decrypt_exception_categories = [
+    {
+      category_id = 72
+    }
+  ]
 }

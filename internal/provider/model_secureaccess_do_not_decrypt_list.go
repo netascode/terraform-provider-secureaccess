@@ -43,21 +43,26 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type DoNotDecryptList struct {
-	Id                         types.String                   `tfsdk:"id"`
-	Name                       types.String                   `tfsdk:"name"`
-	Destinations               []DoNotDecryptListDestinations `tfsdk:"destinations"`
-	Applications               types.Set                      `tfsdk:"applications"`
-	DecryptExceptionCategories types.Set                      `tfsdk:"decrypt_exception_categories"`
-	IsDefault                  types.Bool                     `tfsdk:"is_default"`
-	TotalDomains               types.Int64                    `tfsdk:"total_domains"`
-	TotalIps                   types.Int64                    `tfsdk:"total_ips"`
-	TotalApplications          types.Int64                    `tfsdk:"total_applications"`
+	Id                         types.String                                 `tfsdk:"id"`
+	Name                       types.String                                 `tfsdk:"name"`
+	Destinations               []DoNotDecryptListDestinations               `tfsdk:"destinations"`
+	Applications               types.Set                                    `tfsdk:"applications"`
+	DecryptExceptionCategories []DoNotDecryptListDecryptExceptionCategories `tfsdk:"decrypt_exception_categories"`
+	IsDefault                  types.Bool                                   `tfsdk:"is_default"`
+	TotalDomains               types.Int64                                  `tfsdk:"total_domains"`
+	TotalIps                   types.Int64                                  `tfsdk:"total_ips"`
+	TotalApplications          types.Int64                                  `tfsdk:"total_applications"`
 }
 
 type DoNotDecryptListDestinations struct {
 	Id          types.Int64  `tfsdk:"id"`
 	Destination types.String `tfsdk:"destination"`
 	Comment     types.String `tfsdk:"comment"`
+}
+
+type DoNotDecryptListDecryptExceptionCategories struct {
+	CategoryId types.Int64  `tfsdk:"category_id"`
+	Name       types.String `tfsdk:"name"`
 }
 
 // End of section. //template:end types
@@ -106,10 +111,23 @@ func (data DoNotDecryptList) toBody(ctx context.Context, state DoNotDecryptList)
 		data.Applications.ElementsAs(ctx, &values, false)
 		body, _ = sjson.Set(body, "applications", values)
 	}
-	if !data.DecryptExceptionCategories.IsNull() {
-		var values []int64
-		data.DecryptExceptionCategories.ElementsAs(ctx, &values, false)
-		body, _ = sjson.Set(body, "decryptExceptionCategories", values)
+	if len(data.DecryptExceptionCategories) > 0 {
+		var decryptExceptionCategoriesBody strings.Builder
+		decryptExceptionCategoriesBody.WriteString("[")
+		for _, item := range data.DecryptExceptionCategories {
+			itemBody := ""
+			if !item.CategoryId.IsNull() {
+				itemBody, _ = sjson.Set(itemBody, "categoryId", item.CategoryId.ValueInt64())
+			}
+			if itemBody != "" {
+				if decryptExceptionCategoriesBody.Len() > 1 {
+					decryptExceptionCategoriesBody.WriteString(",")
+				}
+				decryptExceptionCategoriesBody.WriteString(itemBody)
+			}
+		}
+		decryptExceptionCategoriesBody.WriteString("]")
+		body, _ = sjson.SetRaw(body, "decryptExceptionCategories", decryptExceptionCategoriesBody.String())
 	}
 	return body
 }
@@ -145,6 +163,25 @@ func (data *DoNotDecryptList) fromBody(ctx context.Context, res gjson.Result) {
 				data.Comment = types.StringNull()
 			}
 			(*parent).Destinations = append((*parent).Destinations, data)
+			return true
+		})
+	}
+	if value := res.Get("decryptExceptionCategories"); value.Exists() {
+		data.DecryptExceptionCategories = make([]DoNotDecryptListDecryptExceptionCategories, 0, int(value.Get("#").Int()))
+		value.ForEach(func(k, res gjson.Result) bool {
+			parent := &data
+			data := DoNotDecryptListDecryptExceptionCategories{}
+			if value := res.Get("categoryId"); value.Exists() {
+				data.CategoryId = types.Int64Value(value.Int())
+			} else {
+				data.CategoryId = types.Int64Null()
+			}
+			if value := res.Get("name"); value.Exists() {
+				data.Name = types.StringValue(value.String())
+			} else {
+				data.Name = types.StringNull()
+			}
+			(*parent).DecryptExceptionCategories = append((*parent).DecryptExceptionCategories, data)
 			return true
 		})
 	}
@@ -237,6 +274,54 @@ func (data *DoNotDecryptList) fromBodyPartial(ctx context.Context, res gjson.Res
 		}
 		(*parent).Destinations[i] = data
 	}
+	decryptExceptionCategoriesArray := res.Get("decryptExceptionCategories")
+	for i := 0; i < len(data.DecryptExceptionCategories); i++ {
+		keys := [...]string{"categoryId"}
+		keyValues := [...]string{strconv.FormatInt(data.DecryptExceptionCategories[i].CategoryId.ValueInt64(), 10)}
+
+		parent := &data
+		data := (*parent).DecryptExceptionCategories[i]
+		var res gjson.Result
+
+		decryptExceptionCategoriesArray.ForEach(
+			func(_, v gjson.Result) bool {
+				found := false
+				for ik := range keys {
+					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
+						found = false
+						break
+					}
+					found = true
+				}
+				if found {
+					res = v
+					return false
+				}
+				return true
+			},
+		)
+		if !res.Exists() {
+			tflog.Debug(ctx, fmt.Sprintf("removing DecryptExceptionCategories[%d] = %+v",
+				i,
+				(*parent).DecryptExceptionCategories[i],
+			))
+			(*parent).DecryptExceptionCategories = slices.Delete((*parent).DecryptExceptionCategories, i, i+1)
+			i--
+
+			continue
+		}
+		if value := res.Get("categoryId"); value.Exists() && !data.CategoryId.IsNull() {
+			data.CategoryId = types.Int64Value(value.Int())
+		} else {
+			data.CategoryId = types.Int64Null()
+		}
+		if value := res.Get("name"); value.Exists() {
+			data.Name = types.StringValue(value.String())
+		} else {
+			data.Name = types.StringNull()
+		}
+		(*parent).DecryptExceptionCategories[i] = data
+	}
 	if value := res.Get("isDefault"); value.Exists() && !data.IsDefault.IsNull() {
 		data.IsDefault = types.BoolValue(value.Bool())
 	} else {
@@ -298,6 +383,38 @@ func (data *DoNotDecryptList) fromBodyUnknowns(ctx context.Context, res gjson.Re
 			data.Destinations[i] = v
 		}
 	}
+	decryptExceptionCategoriesArray := res.Get("decryptExceptionCategories")
+	for i := range data.DecryptExceptionCategories {
+		keys := [...]string{"categoryId"}
+		keyValues := [...]string{strconv.FormatInt(data.DecryptExceptionCategories[i].CategoryId.ValueInt64(), 10)}
+
+		var r gjson.Result
+		decryptExceptionCategoriesArray.ForEach(
+			func(_, v gjson.Result) bool {
+				found := false
+				for ik := range keys {
+					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
+						found = false
+						break
+					}
+					found = true
+				}
+				if found {
+					r = v
+					return false
+				}
+				return true
+			},
+		)
+		if v := data.DecryptExceptionCategories[i]; v.Name.IsUnknown() {
+			if value := r.Get("name"); value.Exists() {
+				v.Name = types.StringValue(value.String())
+			} else {
+				v.Name = types.StringNull()
+			}
+			data.DecryptExceptionCategories[i] = v
+		}
+	}
 	if data.IsDefault.IsUnknown() {
 		if value := res.Get("isDefault"); value.Exists() {
 			data.IsDefault = types.BoolValue(value.Bool())
@@ -328,12 +445,103 @@ func (data *DoNotDecryptList) fromBodyUnknowns(ctx context.Context, res gjson.Re
 
 // End of section. //template:end toBodyPutDelete
 
-// adjustBody makes sure that `destinations` is part of the request, the API requires it also if there are none.
+// adjustBody makes sure that `destinations` is part of the request, the API requires it also if there are none, and
+// writes the content categories the way the API takes them: a list of ids, while the generated body has objects (the API
+// returns objects, see `decrypt_exception_categories`).
 func (data DoNotDecryptList) adjustBody(ctx context.Context, req string) string {
 	if !gjson.Get(req, "destinations").Exists() {
 		req, _ = sjson.SetRaw(req, "destinations", "[]")
 	}
+	req, _ = sjson.Delete(req, "decryptExceptionCategories")
+	if ids := doNotDecryptListCategoryIds(data.DecryptExceptionCategories); len(ids) > 0 {
+		req, _ = sjson.Set(req, "decryptExceptionCategories", ids)
+	}
 	return req
+}
+
+// doNotDecryptListCategoryIds returns the ids of the content categories, a category without a known id is left out.
+func doNotDecryptListCategoryIds(categories []DoNotDecryptListDecryptExceptionCategories) []int64 {
+	var ids []int64
+	for _, category := range categories {
+		if !category.CategoryId.IsNull() && !category.CategoryId.IsUnknown() {
+			ids = append(ids, category.CategoryId.ValueInt64())
+		}
+	}
+	return ids
+}
+
+// doNotDecryptListCategoryIdsOfSet returns the ids of the content categories of the set `decrypt_exception_categories`
+// as the plan and the state hold it before they can be read into the model (ModifyPlan() has to cope with unknown values).
+func doNotDecryptListCategoryIdsOfSet(set types.Set) []int64 {
+	var ids []int64
+	for _, element := range set.Elements() {
+		object, ok := element.(types.Object)
+		if !ok || object.IsNull() || object.IsUnknown() {
+			continue
+		}
+		if id, ok := object.Attributes()["category_id"].(types.Int64); ok && !id.IsNull() && !id.IsUnknown() {
+			ids = append(ids, id.ValueInt64())
+		}
+	}
+	return ids
+}
+
+// doNotDecryptListCategoriesKnown reports whether the set `decrypt_exception_categories` is completely known: the set,
+// all of its elements, and the `category_id` of each of them. During the plan an id can still be unknown, for instance one
+// that comes from another resource.
+func doNotDecryptListCategoriesKnown(set types.Set) bool {
+	if set.IsUnknown() {
+		return false
+	}
+	return !slices.ContainsFunc(set.Elements(), func(element attr.Value) bool {
+		object, ok := element.(types.Object)
+		if !ok || object.IsUnknown() {
+			return true
+		}
+		if object.IsNull() {
+			return false
+		}
+		id, ok := object.Attributes()["category_id"].(types.Int64)
+		return !ok || id.IsUnknown()
+	})
+}
+
+// doNotDecryptListCategoriesAdded returns the ids of the content categories of the plan that the state does not hold.
+func doNotDecryptListCategoriesAdded(state, plan []DoNotDecryptListDecryptExceptionCategories) []int64 {
+	return helpers.DifferenceInt64(doNotDecryptListCategoryIds(plan), doNotDecryptListCategoryIds(state))
+}
+
+// doNotDecryptListCategoriesRemoved returns the ids of the content categories of the state that the plan does not hold.
+func doNotDecryptListCategoriesRemoved(state, plan []DoNotDecryptListDecryptExceptionCategories) []int64 {
+	return helpers.DifferenceInt64(doNotDecryptListCategoryIds(state), doNotDecryptListCategoryIds(plan))
+}
+
+// doNotDecryptListAddCategories returns the content categories with the ones of the given ids added, those that it holds
+// already are kept as they are. The name of an added category is not known, it is read at the next refresh. The result is
+// nil (a null set) if there are none.
+func doNotDecryptListAddCategories(categories []DoNotDecryptListDecryptExceptionCategories, add []int64) []DoNotDecryptListDecryptExceptionCategories {
+	result := slices.Clone(categories)
+	known := doNotDecryptListCategoryIds(categories)
+	for _, id := range add {
+		if !slices.Contains(known, id) {
+			result = append(result, DoNotDecryptListDecryptExceptionCategories{CategoryId: types.Int64Value(id), Name: types.StringNull()})
+			known = append(known, id)
+		}
+	}
+	if len(result) == 0 {
+		return nil
+	}
+	return result
+}
+
+// fromBodyImport reads the object after `terraform import`: all of it, the configuration does not select what is managed.
+// A list without content categories is read as an empty set, while the configuration of such a list has none (null), which
+// the next plan would show as a change.
+func (data *DoNotDecryptList) fromBodyImport(ctx context.Context, res gjson.Result) {
+	data.fromBody(ctx, res)
+	if len(data.DecryptExceptionCategories) == 0 {
+		data.DecryptExceptionCategories = nil
+	}
 }
 
 // doNotDecryptListMaxItemsPerRequest is the maximum number of destinations the API accepts in a single request,
@@ -431,12 +639,9 @@ func doNotDecryptListFirstDuplicate(destinations []string) (string, bool) {
 	return "", false
 }
 
-// doNotDecryptListIsIP reports whether a destination is an IP address or a CIDR block, as opposed to a domain name.
-func doNotDecryptListIsIP(destination string) bool {
-	if _, err := netip.ParsePrefix(destination); err == nil {
-		return true
-	}
-	_, err := netip.ParseAddr(destination)
+// doNotDecryptListIsCIDR reports whether a destination is a CIDR block, as opposed to a domain name or an IP address.
+func doNotDecryptListIsCIDR(destination string) bool {
+	_, err := netip.ParsePrefix(destination)
 	return err == nil
 }
 
@@ -476,12 +681,8 @@ func doNotDecryptListDestinationChanges(state, plan []DoNotDecryptListDestinatio
 // doNotDecryptListStep is one request of an update, together with the changes it makes. The changes are kept to be able
 // to tell what is applied if a later request of the same update fails.
 type doNotDecryptListStep struct {
-	// body is the PUT payload. It is empty if viaList is set.
-	body string
-	// viaList marks a step that removes IP addresses and CIDR blocks through the destination list behind the object.
-	// The update request of the API answered "destination not found" for a private IP address and for a CIDR block, so
-	// all of them are removed by id from the list, which worked for both.
-	viaList                             bool
+	// body is the PUT payload.
+	body                                string
 	removeDestinations, addDestinations []DoNotDecryptListDestinations
 	// Applications and categories can only be added, the API cannot remove them (see doNotDecryptListRemovalDiagnostics).
 	addApplications, addCategories []int64
@@ -532,17 +733,6 @@ func doNotDecryptListChangeSteps(name string, add bool, destinations []DoNotDecr
 	return steps
 }
 
-// doNotDecryptListListRemovalSteps builds the steps that remove IP addresses and CIDR blocks through the destination
-// list (see destinationListDestinationsPath), in chunks of destinationListMaxDestinationsPerRequest.
-func doNotDecryptListListRemovalSteps(destinations []DoNotDecryptListDestinations) []doNotDecryptListStep {
-	var steps []doNotDecryptListStep
-	for i := 0; i < len(destinations); i += destinationListMaxDestinationsPerRequest {
-		end := min(i+destinationListMaxDestinationsPerRequest, len(destinations))
-		steps = append(steps, doNotDecryptListStep{viaList: true, removeDestinations: destinations[i:end]})
-	}
-	return steps
-}
-
 // doNotDecryptListNotFound matches the error of the API for a destination that cannot be removed because it does not exist.
 var doNotDecryptListNotFound = regexp.MustCompile(`destination '([^']+)' not found`)
 
@@ -552,6 +742,15 @@ func doNotDecryptListMissingDestination(message string) string {
 		return match[1]
 	}
 	return ""
+}
+
+// doNotDecryptListNotRemovableError is the error for a removal that the API refuses with "destination ... not found" while the
+// destination is in the list. The API does that for some IP addresses (10.10.10.10 and 8.8.4.4 were observed, always the same
+// ones, with every request shape that was tried) and for every CIDR block, so such a destination cannot be removed from a list.
+func doNotDecryptListNotRemovableError(failure error, destination string) error {
+	return fmt.Errorf("%w (%s is in the list: the API cannot find some destinations that a list holds, it was observed for IP addresses and "+
+		"for CIDR blocks, so it cannot remove them. Replace the list, for instance with `terraform apply -replace=<resource address>`, "+
+		"which creates a new list with a new id)", failure, destination)
 }
 
 // removes reports whether the step removes the destination.
@@ -577,51 +776,74 @@ func (step doNotDecryptListStep) bodyWithout(dropped map[string]struct{}) string
 	return body
 }
 
-// doNotDecryptListSplitIPs splits destinations into domain names and IP addresses or CIDR blocks.
-func doNotDecryptListSplitIPs(destinations []DoNotDecryptListDestinations) (domains, ips []DoNotDecryptListDestinations) {
-	for _, item := range destinations {
-		if doNotDecryptListIsIP(item.Destination.ValueString()) {
-			ips = append(ips, item)
-		} else {
-			domains = append(domains, item)
+// doNotDecryptListCidrRemovals returns the CIDR blocks that a change would remove from an existing list: the ones that
+// are not in the plan anymore (`removed`), and the ones whose comment is removed (`cleared`), which is done by removing and
+// adding them again. The API cannot remove a CIDR block (see doNotDecryptListCidrDiagnostics).
+func doNotDecryptListCidrRemovals(state, plan []DoNotDecryptListDestinations) (removed, cleared []string) {
+	_, gone, clearedItems := doNotDecryptListDestinationChanges(state, plan)
+	for _, item := range gone {
+		if destination := item.Destination.ValueString(); doNotDecryptListIsCIDR(destination) {
+			removed = append(removed, destination)
 		}
 	}
-	return domains, ips
+	for _, item := range clearedItems {
+		if destination := item.Destination.ValueString(); doNotDecryptListIsCIDR(destination) {
+			cleared = append(cleared, destination)
+		}
+	}
+	return removed, cleared
+}
+
+// doNotDecryptListKnownDestinations reads the destinations of the state and of the plan as lists, to compare them before
+// apply. It returns false if they cannot be compared yet: a set or one of its elements is unknown, or so is the value of a
+// destination of the plan. A null set is an empty list.
+func doNotDecryptListKnownDestinations(ctx context.Context, state, plan types.Set) (stateItems, planItems []DoNotDecryptListDestinations, ok bool) {
+	if !doNotDecryptListIsKnown(state) || !doNotDecryptListIsKnown(plan) {
+		return nil, nil, false
+	}
+	for _, read := range []struct {
+		set  types.Set
+		into *[]DoNotDecryptListDestinations
+	}{{state, &stateItems}, {plan, &planItems}} {
+		if read.set.IsNull() {
+			continue
+		}
+		if diags := read.set.ElementsAs(ctx, read.into, false); diags.HasError() {
+			return nil, nil, false
+		}
+	}
+	if slices.ContainsFunc(planItems, func(item DoNotDecryptListDestinations) bool { return item.Destination.IsUnknown() }) {
+		return nil, nil, false
+	}
+	return stateItems, planItems, true
 }
 
 // toUpdateSteps builds the requests for an update. The API does not take full lists on update, but lists of
 // destinations to add and to remove, and of applications and categories to add. Those are calculated from the state and
-// the plan. The API cannot remove applications and categories: a plan that would remove them is refused before any
-// request is built (see doNotDecryptListRemovalDiagnostics), so they are only ever added here.
+// the plan. The API cannot remove applications, categories and CIDR blocks: a plan that would remove them is refused before
+// any request is built (see doNotDecryptListRemovalDiagnostics and doNotDecryptListCidrDiagnostics), so applications and
+// categories are only ever added here, and only domain names and IP addresses are removed.
 // The requests are ordered so that a failure leaves as much as possible in place:
 //  1. additions, which are idempotent (an existing destination only gets its comment updated)
-//  2. removal of the destinations that are gone: domain names with the update request, IP addresses and CIDR blocks
-//     through the destination list (see doNotDecryptListStep)
-//  3. removal of the destinations whose comment is removed, in the same way
-//  4. adding those destinations again, without a comment
+//  2. removal of the destinations that are gone, and of the destinations whose comment is removed
+//  3. adding the destinations whose comment is removed again, without a comment
 //
 // If nothing but the name changes, a single request with the name is returned.
 func (data DoNotDecryptList) toUpdateSteps(ctx context.Context, state DoNotDecryptList) []doNotDecryptListStep {
 	name := data.Name.ValueString()
 
 	upsert, gone, cleared := doNotDecryptListDestinationChanges(state.Destinations, data.Destinations)
-	goneDomains, goneIPs := doNotDecryptListSplitIPs(gone)
-	clearedDomains, clearedIPs := doNotDecryptListSplitIPs(cleared)
 
 	steps := doNotDecryptListChangeSteps(name, true, upsert,
 		doNotDecryptListAdded(ctx, state.Applications, data.Applications),
-		doNotDecryptListAdded(ctx, state.DecryptExceptionCategories, data.DecryptExceptionCategories))
-	steps = append(steps, doNotDecryptListChangeSteps(name, false, goneDomains, nil, nil)...)
-	steps = append(steps, doNotDecryptListListRemovalSteps(goneIPs)...)
-	steps = append(steps, doNotDecryptListChangeSteps(name, false, clearedDomains, nil, nil)...)
-	steps = append(steps, doNotDecryptListListRemovalSteps(clearedIPs)...)
+		doNotDecryptListCategoriesAdded(state.DecryptExceptionCategories, data.DecryptExceptionCategories))
+	steps = append(steps, doNotDecryptListChangeSteps(name, false, slices.Concat(gone, cleared), nil, nil)...)
 	steps = append(steps, doNotDecryptListChangeSteps(name, true, cleared, nil, nil)...)
 
-	// The name is part of every PUT. If the name changed, it is sent before anything is removed through the destination
-	// list, so that a rejected name changes nothing.
-	if len(steps) == 0 || (steps[0].viaList && !data.Name.Equal(state.Name)) {
+	// The name is part of every PUT, so a name that changed is sent with the first request.
+	if len(steps) == 0 {
 		body, _ := sjson.Set("", "name", name)
-		steps = slices.Insert(steps, 0, doNotDecryptListStep{body: body})
+		steps = append(steps, doNotDecryptListStep{body: body})
 	}
 	return steps
 }
@@ -669,13 +891,44 @@ func doNotDecryptListRemovalDiagnostics(applications, categories []int64, asWarn
 		advice := "Add them back to the configuration, or replace the list, for instance with `terraform apply -replace=<resource address>`. " +
 			"Replacing creates a new list with a new id."
 		if asWarning {
-			diags.AddAttributeWarning(path.Root(attribute), summary, detail+"Unless the list is replaced, applying this plan fails. "+advice)
+			diags.AddAttributeWarning(path.Root(attribute), summary, detail+"If the list is not replaced, applying this plan fails. "+advice)
 		} else {
 			diags.AddAttributeError(path.Root(attribute), summary, detail+advice+" Nothing was changed.")
 		}
 	}
 	report("applications", "applications", applications)
 	report("decrypt_exception_categories", "content categories", categories)
+	return diags
+}
+
+// doNotDecryptListCidrDiagnostics reports CIDR blocks that a change would remove from an existing list, or whose comment
+// it would remove (which removes and adds the block again). The API cannot remove a CIDR block: the update request answers
+// "destination ... not found" for every one of them (observed for /16, /24 and /25 blocks), while it removes domain names
+// and IP addresses. The destination list behind the object cannot be used instead, it answers 400 "Update linked lists
+// through HTTPS Bypass or Do Not Decrypt." (that worked until 2026-11-09). To get rid of a block the list has to be replaced,
+// which gives it a new id. This was observed on the int environment of the API and is assumed to hold for production.
+//
+// The plan only gets a warning (`asWarning`), as an error would also block `terraform apply -replace`, which is the way
+// out. Update() refuses with an error before it sends anything.
+func doNotDecryptListCidrDiagnostics(removed, cleared []string, asWarning bool) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if len(removed) == 0 && len(cleared) == 0 {
+		return diags
+	}
+	detail := "The Secure Access API cannot remove CIDR blocks from an existing Do Not Decrypt List, it answers that the destination is not found. "
+	if len(removed) > 0 {
+		detail += "The configuration would remove: " + strings.Join(removed, ", ") + ". "
+	}
+	if len(cleared) > 0 {
+		detail += "The configuration would remove the comment of: " + strings.Join(cleared, ", ") + ", which removes and adds the destination again. "
+	}
+	advice := "Add them back to the configuration, or replace the list, for instance with `terraform apply -replace=<resource address>`. " +
+		"Replacing creates a new list with a new id."
+	if asWarning {
+		diags.AddAttributeWarning(path.Root("destinations"), "Removing CIDR blocks is not supported", detail+"If the list is not replaced, applying this plan fails. "+advice)
+	} else {
+		diags.AddAttributeError(path.Root("destinations"), "Removing CIDR blocks is not supported", detail+advice+" Nothing was changed.")
+	}
 	return diags
 }
 
@@ -699,11 +952,9 @@ func doNotDecryptListAddInt64(ctx context.Context, set types.Set, add []int64) t
 
 // applyStep applies the changes of a request that the API accepted to the model. It is used to keep track of what the
 // API holds if a later request of the same update fails. The next refresh would correct the destinations (they are read
-// from the destination list), but not the applications and categories, which are not read back.
+// from the destination list) and the names of the categories, but not the applications, which are not read back.
 func (data *DoNotDecryptList) applyStep(ctx context.Context, name types.String, step doNotDecryptListStep) {
-	if !step.viaList {
-		data.Name = name
-	}
+	data.Name = name
 	touched := make(map[string]struct{}, len(step.removeDestinations)+len(step.addDestinations))
 	for _, item := range step.removeDestinations {
 		touched[item.Destination.ValueString()] = struct{}{}
@@ -719,5 +970,5 @@ func (data *DoNotDecryptList) applyStep(ctx context.Context, name types.String, 
 	}
 	data.Destinations = append(destinations, step.addDestinations...)
 	data.Applications = doNotDecryptListAddInt64(ctx, data.Applications, step.addApplications)
-	data.DecryptExceptionCategories = doNotDecryptListAddInt64(ctx, data.DecryptExceptionCategories, step.addCategories)
+	data.DecryptExceptionCategories = doNotDecryptListAddCategories(data.DecryptExceptionCategories, step.addCategories)
 }

@@ -20,14 +20,14 @@ package provider
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"context"
-	"encoding/json"
+	"fmt"
 	"os"
 	"regexp"
-	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/netascode/go-secureaccess"
+	"github.com/tidwall/sjson"
 )
 
 // End of section. //template:end imports
@@ -94,8 +94,10 @@ func testAccSecureAccessDoNotDecryptListConfig_all() string {
 // End of section. //template:end testAccConfigAll
 
 // Manual test: adding, changing and removing destinations is done with separate add/remove lists in the API, which
-// returns only the totals with the object (the destinations are read from the destination list behind it). IP addresses
-// and CIDR blocks are removed through that destination list, as the update request of the API did not find some of them.
+// returns only the totals with the object (the destinations are read from the destination list behind it). Domain names
+// and IP addresses are removed with the update request. The API cannot remove CIDR blocks (see
+// TestAccSecureAccessDoNotDecryptList_CidrBlock), and it does not find some IP addresses that a list holds (10.10.10.10 and
+// 8.8.4.4 were observed on the int environment, always the same ones), so the tests use IP addresses that it removes.
 func TestAccSecureAccessDoNotDecryptList_Sequential(t *testing.T) {
 	config := func(name string, destinations ...string) string {
 		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {` + "\n" +
@@ -122,20 +124,20 @@ func TestAccSecureAccessDoNotDecryptList_Sequential(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				// create with and without comments: a domain, a private and a public IP address, a CIDR block
-				Config: config("my_do_not_decrypt_list_seq", "example.com", "first comment", "10.10.10.10", "", "203.0.113.5", "ip comment", "192.0.2.0/24", ""),
+				// create with and without comments: a domain, a private and a public IP address
+				Config: config("my_do_not_decrypt_list_seq", "example.com", "first comment", "10.20.30.40", "", "203.0.113.7", "ip comment"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet("secureaccess_do_not_decrypt_list.test", "id"),
-					totals("4", "1", "3"),
+					totals("3", "1", "2"),
 				),
 			},
 			{
-				// change a comment, set a comment, add a domain, remove an IP address (through the destination list)
-				Config: config("my_do_not_decrypt_list_seq", "example.com", "changed comment", "example2.com", "second", "10.10.10.10", "now with a comment", "192.0.2.0/24", ""),
-				Check:  totals("4", "2", "2"),
+				// change a comment, set a comment, add a domain, remove an IP address
+				Config: config("my_do_not_decrypt_list_seq", "example.com", "changed comment", "example2.com", "second", "10.20.30.40", "now with a comment"),
+				Check:  totals("3", "2", "1"),
 			},
 			{
-				// remove a comment (the destination is removed and added again), remove an IP address and a CIDR block
+				// remove a comment (the destination is removed and added again), remove an IP address
 				Config: config("my_do_not_decrypt_list_seq", "example.com", "", "example2.com", "second"),
 				Check:  totals("2", "2", "0"),
 			},
@@ -176,6 +178,34 @@ func TestAccSecureAccessDoNotDecryptList_DuplicateDestination(t *testing.T) {
 	})
 }
 
+// Manual test: the API cannot remove a CIDR block from a list ("destination ... not found"), so a configuration that removes one
+// is refused before anything is sent. The list keeps the block, and is destroyed with it at the end of the test.
+func TestAccSecureAccessDoNotDecryptList_CidrBlock(t *testing.T) {
+	config := func(destinations ...string) string {
+		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {` + "\n" +
+			`	name = "my_do_not_decrypt_list_cidr"` + "\n" +
+			`	destinations = [` + "\n"
+		for _, destination := range destinations {
+			cfg += `		{ destination = "` + destination + `" },` + "\n"
+		}
+		return cfg + `	]` + "\n" + `}` + "\n"
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("example.com", "192.0.2.0/24"),
+				Check:  testAccDoNotDecryptListTotals("2", "1", "1"),
+			},
+			{
+				Config:      config("example.com"),
+				ExpectError: regexp.MustCompile(`Removing CIDR blocks is not supported`),
+			},
+		},
+	})
+}
+
 // Manual test: destinations that the API cannot store as they are are rejected before any request is sent
 func TestAccSecureAccessDoNotDecryptList_InvalidDestination(t *testing.T) {
 	config := func(destination string) string {
@@ -202,8 +232,9 @@ func testAccDoNotDecryptListTotals(destinations, domains, ips string) resource.T
 	)
 }
 
-// removeDestinationsOutsideTerraform removes destinations from a Do Not Decrypt List the way someone in the portal would:
-// through the destination list behind the object.
+// removeDestinationsOutsideTerraform removes domain names and IP addresses from a Do Not Decrypt List with the update
+// request of the API, without Terraform. The destination list behind the object cannot be used for that anymore: it answers
+// 400 "Update linked lists through HTTPS Bypass or Do Not Decrypt.".
 func removeDestinationsOutsideTerraform(t *testing.T, listName string, destinations ...string) func() {
 	return func() {
 		url := os.Getenv("SECUREACCESS_URL")
@@ -222,28 +253,17 @@ func removeDestinationsOutsideTerraform(t *testing.T, listName string, destinati
 		listId := ""
 		for _, list := range lists.Array() {
 			if list.Get("name").String() == listName {
-				listId = list.Get("exceptiondomainlistId").String()
+				listId = list.Get("id").String()
 			}
 		}
 		if listId == "" {
 			t.Fatalf("list %q not found", listName)
 		}
-		path := "/policies/v2/destinationlists/" + listId + "/destinations"
-		items, err := client.GetAll(ctx, path)
-		if err != nil {
-			t.Fatal(err)
+		body, _ := sjson.Set("", "name", listName)
+		for i, destination := range destinations {
+			body, _ = sjson.Set(body, fmt.Sprintf("removeDestinations.%d.destination", i), destination)
 		}
-		var ids []int64
-		for _, item := range items.Array() {
-			if slices.Contains(destinations, item.Get("destination").String()) {
-				ids = append(ids, item.Get("id").Int())
-			}
-		}
-		if len(ids) != len(destinations) {
-			t.Fatalf("found %d of the %d destinations %v in list %s", len(ids), len(destinations), destinations, listId)
-		}
-		body, _ := json.Marshal(ids)
-		if res, err := client.DeleteWithBody(ctx, path+"/remove", string(body)); err != nil {
+		if res, err := client.Put(ctx, "/policies/v2/doNotDecryptLists/"+listId, body); err != nil {
 			t.Fatalf("%s, %s", err, res.String())
 		}
 	}
@@ -269,11 +289,11 @@ func TestAccSecureAccessDoNotDecryptList_RemovedOutsideTerraform(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: config("a.example.com", "b.example.com", "10.10.10.10"),
+				Config: config("a.example.com", "b.example.com", "10.20.30.40"),
 				Check:  testAccDoNotDecryptListTotals("3", "2", "1"),
 			},
 			{
-				PreConfig: removeDestinationsOutsideTerraform(t, "my_do_not_decrypt_list_gone", "b.example.com", "10.10.10.10"),
+				PreConfig: removeDestinationsOutsideTerraform(t, "my_do_not_decrypt_list_gone", "b.example.com", "10.20.30.40"),
 				Config:    config("a.example.com"),
 				Check:     testAccDoNotDecryptListTotals("1", "1", "0"),
 			},
@@ -289,7 +309,7 @@ func TestAccSecureAccessDoNotDecryptList_ReadBack(t *testing.T) {
 	destinations = [
 		{ destination = "a.example.com", comment = "with comment" },
 		{ destination = "b.example.com" },
-		{ destination = "10.10.10.10" },
+		{ destination = "10.20.30.40" },
 	]
 }
 `
@@ -300,7 +320,7 @@ func TestAccSecureAccessDoNotDecryptList_ReadBack(t *testing.T) {
 			{Config: config, Check: testAccDoNotDecryptListTotals("3", "2", "1")},
 			{
 				// the refresh sees that two destinations are gone, so the plan adds them again
-				PreConfig:          removeDestinationsOutsideTerraform(t, "my_do_not_decrypt_list_readback", "b.example.com", "10.10.10.10"),
+				PreConfig:          removeDestinationsOutsideTerraform(t, "my_do_not_decrypt_list_readback", "b.example.com", "10.20.30.40"),
 				Config:             config,
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
