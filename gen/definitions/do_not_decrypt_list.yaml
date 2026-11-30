@@ -14,6 +14,8 @@
 # APIBEHAVIOUR: GET returns `decryptExceptionCategories` as a list of `{categoryId, name}` (also in the list response, which the data source uses; observed on the int environment), while create takes a list of ids and update takes `addDecryptExceptionCategories`
 #               with ids: `category_id` is configured, `name` is computed, adjustBody() turns the objects into the list of ids
 # APIBEHAVIOUR: response JSON is not wrapped, list endpoint returns a bare array
+# APIBEHAVIOUR: the ids of the content categories are the `categoryId` of GET /policies/v2/categories (72 is "Academic Fraud", 415 is "Adult"). The content_categories data source reads /reports/v2/categories, whose `id` is another one (47 is
+#               "Academic Fraud" there, and 47 is "Software/Technology" for a list): its `legacyid` is the one used here (checked for all 179 categories, 175 have the same label), but the data source does not return it, so it cannot supply test values
 # APIBEHAVIOUR: adding a destination that exists updates its comment, adding it without a comment keeps the old comment
 # APIBEHAVIOUR: PUT `removeDestinations` removes domain names and most IP addresses (together in one request, with or without the comment of the destination), but never a CIDR block: it answers 400 "destination '...' not found" for
 #               every one (observed for /16, /24 and /25 blocks, a /32 block is stored as the plain address). It answers "not found" for a few IP addresses as well although the list holds them (observed for 10.10.10.10, 8.8.4.4, 10.20.30.42,
@@ -93,12 +95,11 @@ attributes:
     type: Set
     description: Content categories that are excluded from decryption. They can be added to an existing list, but not removed.
     ds_description: Content categories that are excluded from decryption.
-    exclude_test: true
     attributes:
       - model_name: categoryId
         tf_name: category_id
         type: Int64
-        description: ID of the content category.
+        description: ID of the content category, the `categoryId` of the policies API. It is not the `id` that the `secureaccess_content_categories` data source returns (that one is the `legacyid` of a category in the reports API).
         example: 72
         id: true
         mandatory: true

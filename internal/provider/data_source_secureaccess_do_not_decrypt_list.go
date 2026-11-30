@@ -103,7 +103,7 @@ func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"category_id": schema.Int64Attribute{
-							MarkdownDescription: "ID of the content category.",
+							MarkdownDescription: "ID of the content category, the `categoryId` of the policies API. It is not the `id` that the `secureaccess_content_categories` data source returns (that one is the `legacyid` of a category in the reports API).",
 							Computed:            true,
 						},
 						"name": schema.StringAttribute{

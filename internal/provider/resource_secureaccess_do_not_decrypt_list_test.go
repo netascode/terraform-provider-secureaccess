@@ -39,6 +39,7 @@ func TestAccSecureAccessDoNotDecryptList(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "name", "my_do_not_decrypt_list"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "destinations.0.destination", "example.com"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "destinations.0.comment", "This is a comment for the destination."))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.0.category_id", "72"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
@@ -86,6 +87,9 @@ func testAccSecureAccessDoNotDecryptListConfig_all() string {
 	config += `	destinations = [{` + "\n"
 	config += `		destination = "example.com"` + "\n"
 	config += `		comment = "This is a comment for the destination."` + "\n"
+	config += `	}]` + "\n"
+	config += `	decrypt_exception_categories = [{` + "\n"
+	config += `		category_id = 72` + "\n"
 	config += `	}]` + "\n"
 	config += `}` + "\n"
 	return config
@@ -201,6 +205,50 @@ func TestAccSecureAccessDoNotDecryptList_CidrBlock(t *testing.T) {
 			{
 				Config:      config("example.com"),
 				ExpectError: regexp.MustCompile(`Removing CIDR blocks is not supported`),
+			},
+		},
+	})
+}
+
+// Manual test: the content categories of a list are read back (the name is computed), an import reads them, a category can be
+// added, and removing one is refused before anything is sent, as the API cannot remove categories. The ids are the ones of the
+// policies API, 72 is "Academic Fraud" and 415 is "Adult": the names are checked, so a change of the ids is noticed. They cannot
+// come from the content categories data source, whose `id` is another one (it returns 47 for "Academic Fraud").
+func TestAccSecureAccessDoNotDecryptList_Categories(t *testing.T) {
+	config := func(categories ...string) string {
+		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {
+	name = "my_do_not_decrypt_list_categories"
+	destinations = [{ destination = "example.com" }]
+	decrypt_exception_categories = [
+`
+		for _, id := range categories {
+			cfg += `		{ category_id = ` + id + ` },` + "\n"
+		}
+		return cfg + `	]` + "\n" + `}` + "\n"
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("72"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.*", map[string]string{"category_id": "72", "name": "Academic Fraud"}),
+				),
+			},
+			// an import reads all categories of the list, with their names
+			{ResourceName: "secureaccess_do_not_decrypt_list.test", ImportState: true, ImportStateVerify: true},
+			{
+				Config: config("72", "415"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.*", map[string]string{"category_id": "415", "name": "Adult"}),
+				),
+			},
+			{
+				Config:      config("72"),
+				ExpectError: regexp.MustCompile(`Removing content categories is not supported`),
 			},
 		},
 	})

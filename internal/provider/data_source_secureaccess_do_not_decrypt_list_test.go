@@ -33,6 +33,7 @@ func TestAccDataSourceSecureAccessDoNotDecryptList(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "name", "my_do_not_decrypt_list"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "destinations.0.destination", "example.com"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "destinations.0.comment", "This is a comment for the destination."))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.0.category_id", "72"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -63,6 +64,9 @@ func testAccDataSourceSecureAccessDoNotDecryptListConfig() string {
 	config += `		destination = "example.com"` + "\n"
 	config += `		comment = "This is a comment for the destination."` + "\n"
 	config += `	}]` + "\n"
+	config += `	decrypt_exception_categories = [{` + "\n"
+	config += `		category_id = 72` + "\n"
+	config += `	}]` + "\n"
 	config += `}` + "\n"
 
 	config += `
@@ -79,6 +83,9 @@ func testAccNamedDataSourceSecureAccessDoNotDecryptListConfig() string {
 	config += `	destinations = [{` + "\n"
 	config += `		destination = "example.com"` + "\n"
 	config += `		comment = "This is a comment for the destination."` + "\n"
+	config += `	}]` + "\n"
+	config += `	decrypt_exception_categories = [{` + "\n"
+	config += `		category_id = 72` + "\n"
 	config += `	}]` + "\n"
 	config += `}` + "\n"
 

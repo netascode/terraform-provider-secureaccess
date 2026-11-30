@@ -41,7 +41,7 @@ data "secureaccess_do_not_decrypt_list" "example" {
 
 Read-Only:
 
-- `category_id` (Number) ID of the content category.
+- `category_id` (Number) ID of the content category, the `categoryId` of the policies API. It is not the `id` that the `secureaccess_content_categories` data source returns (that one is the `legacyid` of a category in the reports API).
 - `name` (String) Name of the content category.
 
 
