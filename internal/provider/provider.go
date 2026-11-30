@@ -327,9 +327,12 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewContentCategoryListsDataSource,
 		NewDestinationListDataSource,
 		NewDLPAIGuardrailsDataIdentifierDataSource,
+		NewDLPAIGuardrailsDataIdentifiersDataSource,
 		NewDLPAIGuardrailsRuleDataSource,
 		NewDLPBuiltinClassificationDataSource,
+		NewDLPBuiltinClassificationsDataSource,
 		NewDLPBuiltinDataIdentifierDataSource,
+		NewDLPBuiltinDataIdentifiersDataSource,
 		NewDLPCustomClassificationDataSource,
 		NewDLPCustomDataIdentifierDataSource,
 		NewDLPFileTypeGroupsDataSource,
@@ -354,6 +357,9 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewServiceObjectDataSource,
 		NewServiceObjectGroupDataSource,
 		NewSiteDataSource,
+		NewTenantControlDataSource,
+		NewTenantsDataSource,
+		NewThreatCategoryDataSource,
 	}
 }
 
