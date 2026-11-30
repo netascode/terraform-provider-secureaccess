@@ -338,6 +338,7 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewDLPFileTypeGroupsDataSource,
 		NewDLPFileTypesDataSource,
 		NewDLPRealTimeRuleDataSource,
+		NewDoNotDecryptListApplicationExceptionListDataSource,
 		NewGeolocationsDataSource,
 		NewIdentitiesDataSource,
 		NewIdentityTypesDataSource,
