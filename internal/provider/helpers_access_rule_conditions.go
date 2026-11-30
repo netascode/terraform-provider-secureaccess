@@ -572,6 +572,21 @@ func validateAccessRuleConditions(ctx context.Context, config tfsdk.Config, diag
 		diags.AddAttributeError(path.Root("action"), "Invalid Attribute Combination", fmt.Sprintf("action %q is only supported with traffic_type %q.", action, accessRulePublicInternet))
 	}
 
+	// Security settings available for one rule type only (portal restriction)
+	for name, settingTrafficType := range map[string]string{
+		"internet_security_profile_id":       accessRulePublicInternet,
+		"tenant_control_profile_id":          accessRulePublicInternet,
+		"private_security_profile_id":        accessRulePrivateNetwork,
+		"zta_user_reauthentication":          accessRulePrivateNetwork,
+		"zta_user_reauthentication_interval": accessRulePrivateNetwork,
+	} {
+		var v attr.Value
+		diags.Append(config.GetAttribute(ctx, path.Root(name), &v)...)
+		if v != nil && !v.IsNull() && trafficTypeKnown && trafficType != settingTrafficType {
+			diags.AddAttributeError(path.Root(name), "Invalid Attribute Combination", fmt.Sprintf("%s is only supported with traffic_type %q.", name, settingTrafficType))
+		}
+	}
+
 	// Source logical operator
 	if sourceOperatorKnown && sourceOperator == accessRuleOperatorAnd {
 		if groups[accessRuleSource][groupOther] {

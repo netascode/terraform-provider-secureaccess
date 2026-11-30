@@ -33,7 +33,7 @@ func TestAccSecureAccessServiceObject(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "name", "my_service_object"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "description", "This is my service object."))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "protocol", "tcp"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "protocol", "TCP"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "ports.0", "8080"))
 
 	var steps []resource.TestStep
@@ -68,7 +68,7 @@ func TestAccSecureAccessServiceObject(t *testing.T) {
 func testAccSecureAccessServiceObjectConfig_minimum() string {
 	config := `resource "secureaccess_service_object" "test" {` + "\n"
 	config += `	name = "my_service_object"` + "\n"
-	config += `	protocol = "tcp"` + "\n"
+	config += `	protocol = "TCP"` + "\n"
 	config += `	ports = ["8080"]` + "\n"
 	config += `}` + "\n"
 	return config
@@ -82,7 +82,7 @@ func testAccSecureAccessServiceObjectConfig_all() string {
 	config := `resource "secureaccess_service_object" "test" {` + "\n"
 	config += `	name = "my_service_object"` + "\n"
 	config += `	description = "This is my service object."` + "\n"
-	config += `	protocol = "tcp"` + "\n"
+	config += `	protocol = "TCP"` + "\n"
 	config += `	ports = ["8080"]` + "\n"
 	config += `}` + "\n"
 	return config

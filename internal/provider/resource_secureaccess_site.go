@@ -24,6 +24,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -151,6 +152,8 @@ func (r *SiteResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 	plan.Id = types.StringValue(res.Get("siteId").String())
 	plan.fromBodyUnknowns(ctx, res.Result)
+
+	time.Sleep(4 * time.Second)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Create finished successfully", plan.Id.ValueString()))
 
