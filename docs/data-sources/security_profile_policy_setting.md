@@ -3,12 +3,12 @@
 page_title: "secureaccess_security_profile_policy_setting Data Source - terraform-provider-secureaccess"
 subcategory: "Secure"
 description: |-
-  This data source reads the Policy Setting of a Security Profile, found by its id. The id of the Policy Setting of a Security Profile is the policySettingGroupId of that profile.
+  This data source reads the Policy Setting of a Security Profile. The id of the Policy Setting of a Security Profile is the policy_setting_group_id of that profile.
 ---
 
 # secureaccess_security_profile_policy_setting (Data Source)
 
-This data source reads the Policy Setting of a Security Profile, found by its `id`. The `id` of the Policy Setting of a Security Profile is the `policySettingGroupId` of that profile.
+This data source reads the Policy Setting of a Security Profile. The `id` of the Policy Setting of a Security Profile is the `policy_setting_group_id` of that profile.
 
 ## Example Usage
 
@@ -33,6 +33,6 @@ data "secureaccess_security_profile_policy_setting" "example" {
 - `ai_supply_chain_prohibited_suppliers` (Boolean) Specifies whether blocking of Prohibited Suppliers is enabled (Web UI AI Supply Chain Blocking, Prohibited Suppliers).
 - `decryption_enabled` (Boolean) Specifies whether Decryption is enabled (Web UI Decryption, Enabled).
 - `end_user_notification` (Boolean) Specifies whether the Block page mode of the End-User Notifications is enabled (Web UI End-User Notifications, Block page mode).
-- `name` (String) Name of the Policy Setting.
+- `name` (String) Name of the Security Profile Policy Setting.
 - `safe_search` (Boolean) Specifies whether SafeSearch is enabled.
 - `single_sign_on` (Boolean) Specifies whether Single Sign-On (SSO) is enabled.

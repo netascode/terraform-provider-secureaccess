@@ -55,7 +55,7 @@ func (d *SecurityProfilePolicySettingDataSource) Metadata(_ context.Context, req
 func (d *SecurityProfilePolicySettingDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the Policy Setting of a Security Profile, found by its `id`. The `id` of the Policy Setting of a Security Profile is the `policySettingGroupId` of that profile.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the Policy Setting of a Security Profile. The `id` of the Policy Setting of a Security Profile is the `policy_setting_group_id` of that profile.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -63,7 +63,7 @@ func (d *SecurityProfilePolicySettingDataSource) Schema(ctx context.Context, req
 				Required:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Policy Setting.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Security Profile Policy Setting.").String,
 				Computed:            true,
 			},
 			"decryption_enabled": schema.BoolAttribute{
