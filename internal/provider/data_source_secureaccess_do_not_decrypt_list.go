@@ -200,7 +200,7 @@ func (d *DoNotDecryptListDataSource) Read(ctx context.Context, req datasource.Re
 
 	// An object found by its name comes from the list, which carries the content categories like the object does. It is
 	// retrieved by its id if it lacks the destination list.
-	if _, listErr := doNotDecryptListDestinationListId(res.Result); !res.Exists() || listErr != nil {
+	if !doNotDecryptListIsComplete(res.Result) {
 		urlPath := config.getPath() + "/" + url.QueryEscape(config.Id.ValueString())
 		var err error
 		res, err = d.client.Get(ctx, urlPath, reqMods...)

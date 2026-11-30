@@ -61,6 +61,9 @@ func TestDoNotDecryptListCidrRemovals(t *testing.T) {
 			plan:    nil,
 			removed: []string{"192.0.2.0/24", "198.51.100.0/24"},
 		},
+		"a removed comment of a domain or an IP address is not a CIDR problem": {
+			plan: []DoNotDecryptListDestinations{dndDestination("a.com", ""), dndDestination("10.10.10.10", ""), dndDestination("192.0.2.0/24", "z"), dndDestination("198.51.100.0/24", "")},
+		},
 		"a block that is added is not a removal": {
 			plan: append(slices.Clone(state), dndDestination("203.0.113.0/25", "")),
 		},

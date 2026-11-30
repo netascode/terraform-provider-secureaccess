@@ -86,12 +86,14 @@ func TestDoNotDecryptListCategoryIds(t *testing.T) {
 	})
 }
 
-// The generated body has the categories as objects, the API takes a list of ids when the list is created.
+// The generated body has the categories as objects, the API takes a list of ids when the list is created: adjustBody() replaces
+// whatever the generated body holds. The input is what the generated toBody() writes for a category: an object.
 func TestDoNotDecryptListCategoriesInCreateBody(t *testing.T) {
 	ctx := context.Background()
+	generated := `{"name":"n","destinations":[],"decryptExceptionCategories":[{"categoryId":12},{"categoryId":13}]}`
 	body := func(categories []DoNotDecryptListDecryptExceptionCategories) string {
 		plan := DoNotDecryptList{Name: types.StringValue("n"), DecryptExceptionCategories: categories}
-		return plan.adjustBody(ctx, plan.toBody(ctx, DoNotDecryptList{}))
+		return plan.adjustBody(ctx, generated)
 	}
 
 	t.Run("the ids are sent as a list of numbers", func(t *testing.T) {
@@ -160,15 +162,18 @@ func TestDoNotDecryptListCategorySet(t *testing.T) {
 }
 
 // adjustBody must never let the objects of the generated body reach the API, also if none of the categories has a usable
-// id: the generated toBody() writes an unknown id as {"categoryId":0} and a null one as an empty object list.
+// id: the generated toBody() writes an unknown id as {"categoryId":0} and a null one as an empty object.
 func TestDoNotDecryptListCategoriesInCreateBodyWithoutIds(t *testing.T) {
 	ctx := context.Background()
-	for name, categories := range map[string][]DoNotDecryptListDecryptExceptionCategories{
-		"only an unknown id": {{CategoryId: types.Int64Unknown(), Name: types.StringUnknown()}},
-		"only a null id":     {{CategoryId: types.Int64Null(), Name: types.StringNull()}},
+	for name, tc := range map[string]struct {
+		categories []DoNotDecryptListDecryptExceptionCategories
+		generated  string
+	}{
+		"only an unknown id": {[]DoNotDecryptListDecryptExceptionCategories{{CategoryId: types.Int64Unknown(), Name: types.StringUnknown()}}, `{"name":"n","decryptExceptionCategories":[{"categoryId":0}]}`},
+		"only a null id":     {[]DoNotDecryptListDecryptExceptionCategories{{CategoryId: types.Int64Null(), Name: types.StringNull()}}, `{"name":"n","decryptExceptionCategories":[{}]}`},
 	} {
-		plan := DoNotDecryptList{Name: types.StringValue("n"), DecryptExceptionCategories: categories}
-		got := plan.adjustBody(ctx, plan.toBody(ctx, DoNotDecryptList{}))
+		plan := DoNotDecryptList{Name: types.StringValue("n"), DecryptExceptionCategories: tc.categories}
+		got := plan.adjustBody(ctx, tc.generated)
 		if gjson.Get(got, "decryptExceptionCategories").Exists() {
 			t.Errorf("%s: the field must not be sent, got %s", name, got)
 		}

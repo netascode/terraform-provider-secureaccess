@@ -23,7 +23,6 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -66,7 +65,7 @@ func (r *DoNotDecryptListResource) Metadata(ctx context.Context, req resource.Me
 func (r *DoNotDecryptListResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either. A configuration that removes them is rejected on apply, replace the list instead (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either (nor the comment of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -182,14 +181,7 @@ func (r *DoNotDecryptListResource) Create(ctx context.Context, req resource.Crea
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Create", plan.Id.ValueString()))
 
 	// Create object, the API accepts at most 500 destinations here, the rest is added with updates afterwards
-	createPlan := plan
-	var remaining []DoNotDecryptListDestinations
-	if len(plan.Destinations) > doNotDecryptListMaxItemsPerRequest {
-		createPlan.Destinations = plan.Destinations[:doNotDecryptListMaxItemsPerRequest]
-		remaining = plan.Destinations[doNotDecryptListMaxItemsPerRequest:]
-	}
-	body := createPlan.toBody(ctx, DoNotDecryptList{})
-	body = createPlan.adjustBody(ctx, body)
+	body, steps := plan.toCreateRequest(ctx)
 	res, err := r.client.Post(ctx, plan.getPath(), body, reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (POST), got error: %s, %s", err, res.String()))
@@ -201,7 +193,7 @@ func (r *DoNotDecryptListResource) Create(ctx context.Context, req resource.Crea
 	}
 	plan.Id = types.StringValue(res.Get("id").String())
 
-	for i, step := range doNotDecryptListChangeSteps(plan.Name.ValueString(), true, remaining, nil, nil) {
+	for i, step := range steps {
 		res, err = r.client.Put(ctx, plan.getPath()+"/"+url.QueryEscape(plan.Id.ValueString()), step.body, reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to add remaining destinations (PUT %d), got error: %s, %s", i+1, err, res.String()))
@@ -212,11 +204,7 @@ func (r *DoNotDecryptListResource) Create(ctx context.Context, req resource.Crea
 		}
 	}
 	current, err := r.readBack(ctx, plan.getPath()+"/"+url.QueryEscape(plan.Id.ValueString()), reqMods...)
-	if err != nil {
-		resp.Diagnostics.AddWarning("Destinations not read back", doNotDecryptListNotReadBack(err))
-		current = res.Result.Raw
-	}
-	plan.fromBodyUnknowns(ctx, gjson.Parse(current))
+	resp.Diagnostics.Append(plan.fromReadBack(ctx, current, err, res.Result)...)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Create finished successfully", plan.Id.ValueString()))
 
@@ -344,11 +332,7 @@ func (r *DoNotDecryptListResource) Update(ctx context.Context, req resource.Upda
 	}
 	warnSkipped()
 	current, err := r.readBack(ctx, objectPath, reqMods...)
-	if err != nil {
-		resp.Diagnostics.AddWarning("Destinations not read back", doNotDecryptListNotReadBack(err))
-		current = res.Result.Raw
-	}
-	plan.fromBodyUnknowns(ctx, gjson.Parse(current))
+	resp.Diagnostics.Append(plan.fromReadBack(ctx, current, err, res.Result)...)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Update finished successfully", plan.Id.ValueString()))
 
@@ -444,45 +428,44 @@ func (r *DoNotDecryptListResource) readBack(ctx context.Context, objectPath stri
 // does not exist (any more), for instance because it was removed in the portal, or by a request that was repeated after
 // its response got lost, the destination list is read to see which of the destinations are gone. They are left out and
 // the request is sent again: they are gone, which is what the plan asks for. The destinations that were left out are
-// returned. If the destination that the API reports is in the list, or any other error occurs, the error is returned
-// with the response of the API.
+// returned. If the destination that the API reports is in the list (see doNotDecryptListNotRemovableError), or any other
+// error occurs, the error is returned with the response of the API. The decisions are made by step.canRepeatWithout()
+// and step.withoutGone().
 func (r *DoNotDecryptListResource) putSkippingMissing(ctx context.Context, objectPath string, step doNotDecryptListStep, reqMods ...func(*secureaccess.Req)) (secureaccess.Res, []string, error) {
+	return putSkippingMissing(ctx, objectPath, step,
+		func(body string) (secureaccess.Res, error) { return r.client.Put(ctx, objectPath, body, reqMods...) },
+		func() (secureaccess.Res, []gjson.Result, error) {
+			object, _, destinations, err := r.readDestinationList(ctx, objectPath, reqMods...)
+			return object, destinations, err
+		})
+}
+
+// putSkippingMissing is the loop of the method above with the two requests injected: `put` sends the body of the step and
+// `readList` reads the object and the destinations of its destination list. The loop can be tested with plain functions.
+func putSkippingMissing(ctx context.Context, objectPath string, step doNotDecryptListStep, put func(body string) (secureaccess.Res, error), readList func() (secureaccess.Res, []gjson.Result, error)) (secureaccess.Res, []string, error) {
 	body := step.body
 	var skipped []string
 	for attempt := 0; ; attempt++ {
-		res, err := r.client.Put(ctx, objectPath, body, reqMods...)
+		res, err := put(body)
 		if err == nil {
 			return res, skipped, nil
 		}
 		failure := fmt.Errorf("%w, %s", err, res.String())
 		missing := doNotDecryptListMissingDestination(err.Error() + " " + res.String())
-		if missing == "" || attempt >= 3 || !step.removes(missing) {
+		if !step.canRepeatWithout(missing, attempt) {
 			return res, skipped, failure
 		}
 
-		_, _, destinations, readErr := r.readDestinationList(ctx, objectPath, reqMods...)
+		object, destinations, readErr := readList()
 		if readErr != nil {
 			return res, skipped, fmt.Errorf("%w (checking whether %s is gone failed: %s)", failure, missing, readErr)
 		}
-		present := make(map[string]struct{}, len(destinations))
-		for _, destination := range destinations {
-			present[destination.Get("destination").String()] = struct{}{}
+		nextBody, nextSkipped, err := step.withoutGone(failure, missing, object.Result, destinations)
+		if err != nil {
+			return res, skipped, err
 		}
-		if _, ok := present[missing]; ok {
-			return res, skipped, doNotDecryptListNotRemovableError(failure, missing)
-		}
-		dropped := map[string]struct{}{}
-		skipped = nil
-		for _, item := range step.removeDestinations {
-			if destination := item.Destination.ValueString(); !slices.Contains(skipped, destination) {
-				if _, ok := present[destination]; !ok {
-					dropped[destination] = struct{}{}
-					skipped = append(skipped, destination)
-				}
-			}
-		}
+		body, skipped = nextBody, nextSkipped
 		tflog.Warn(ctx, fmt.Sprintf("%s: %s are not in the list anymore, removing the others", objectPath, strings.Join(skipped, ", ")))
-		body = step.bodyWithout(dropped)
 	}
 }
 
@@ -518,7 +501,7 @@ func (r *DoNotDecryptListResource) ValidateConfig(ctx context.Context, req resou
 // API cannot do that, so applying the plan as an update fails (see Update()). It is a warning and not an error, as an error
 // would also block `terraform apply -replace`, which is how they can be removed. Nothing is checked on create and on
 // destroy, and a set that is not completely known yet (it, one of its elements, or the id of one of its content categories
-// or the value of one of its destinations is unknown) is checked by Update().
+// or the value or the comment of one of its destinations is unknown) is checked by Update().
 func (r *DoNotDecryptListResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
 		return

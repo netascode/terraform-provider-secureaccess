@@ -100,8 +100,9 @@ func testAccSecureAccessDoNotDecryptListConfig_all() string {
 // Manual test: adding, changing and removing destinations is done with separate add/remove lists in the API, which
 // returns only the totals with the object (the destinations are read from the destination list behind it). Domain names
 // and IP addresses are removed with the update request. The API cannot remove CIDR blocks (see
-// TestAccSecureAccessDoNotDecryptList_CidrBlock), and it does not find some IP addresses that a list holds (10.10.10.10 and
-// 8.8.4.4 were observed on the int environment, always the same ones), so the tests use IP addresses that it removes.
+// TestAccSecureAccessDoNotDecryptList_CidrBlock), and it does not find some IP addresses that a list holds (for example 10.10.10.10 and
+// 8.8.4.4, five values were observed on the int environment, always the same ones, see the YAML), so the tests use IP addresses
+// that it removes.
 func TestAccSecureAccessDoNotDecryptList_Sequential(t *testing.T) {
 	config := func(name string, destinations ...string) string {
 		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {` + "\n" +
@@ -321,7 +322,7 @@ func removeDestinationsOutsideTerraform(t *testing.T, listName string, destinati
 // behind the object), so removing them from the configuration afterwards is a clean plan. Removing a destination that does
 // not exist is an error of the API, which Update() checks against the destination list and treats as removed; that
 // safeguard only matters if the destination disappears between the refresh and the apply, which is covered by
-// TestDoNotDecryptListUpdateRemovals.
+// TestDoNotDecryptListPutSkippingMissingLoop, TestDoNotDecryptListWithoutGone and TestDoNotDecryptListCanRepeatWithout.
 func TestAccSecureAccessDoNotDecryptList_RemovedOutsideTerraform(t *testing.T) {
 	config := func(destinations ...string) string {
 		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {` + "\n" +

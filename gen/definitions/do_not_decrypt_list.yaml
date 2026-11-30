@@ -20,8 +20,9 @@
 # APIBEHAVIOUR: PUT `removeDestinations` removes domain names and most IP addresses (together in one request, with or without the comment of the destination), but never a CIDR block: it answers 400 "destination '...' not found" for
 #               every one (observed for /16, /24 and /25 blocks, a /32 block is stored as the plain address). It answers "not found" for a few IP addresses as well although the list holds them (observed for 10.10.10.10, 8.8.4.4, 10.20.30.42,
 #               10.60.0.42 and 10.60.1.42, every time, 18 others were removed; a `type`, an empty comment, a plain string or the `id` instead of the value change nothing). Update() then fails with the answer of the API and says that the list has to be replaced
-# APIBEHAVIOUR: the destination list behind the object (`exceptiondomainlistId`) cannot be used to remove them: DELETE on it answers 400 "Update linked lists through HTTPS Bypass or Do Not Decrypt." (it worked until 2026-11-09)
-# APIBEHAVIOUR: removing a destination that does not exist is an error, Update() checks the destination list and leaves such destinations out (an IP address or CIDR block that is in the list is not left out, the error is returned)
+# APIBEHAVIOUR: the destination list behind the object (`exceptiondomainlistId`) cannot be used to remove them: DELETE on it answers 400 "Update linked lists through HTTPS Bypass or Do Not Decrypt." (it worked on 2026-11-09 and answered 400 on 2026-11-30)
+# APIBEHAVIOUR: DELETE of a list that holds CIDR blocks or IP addresses that cannot be removed works (204, then 404, observed 2026-11-30), so replacing the list is a way out
+# APIBEHAVIOUR: removing a destination that does not exist is an error, Update() checks the destination list and leaves such destinations out (a destination that is in the list is not left out, the error is returned)
 # APIBEHAVIOUR: domain names are stored in lowercase, URLs are rejected, a failed PUT does not change anything
 # APIBEHAVIOUR: applications and categories can be added, but not removed, and neither can CIDR blocks (see above): PUT rejects `removeApplications` and `removeDecryptExceptionCategories` with 400 "is not an allowed field",
 #               also together with other changes, PATCH is not routed, and the application list behind the object (`exceptionapplicationlistId`) cannot be read through /policies/v2/applicationLists.
@@ -42,7 +43,7 @@ res_description: >-
   Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of
   the list, so the configuration of an imported list has to contain all of them, as they cannot be removed.
   Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove
-  CIDR blocks from a list either. A configuration that removes them is rejected on apply, replace the list instead
+  CIDR blocks from a list either (nor the comment of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead
   (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses
   (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.
 attributes:

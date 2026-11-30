@@ -567,25 +567,68 @@ func doNotDecryptListDestinationListId(object gjson.Result) (string, error) {
 func doNotDecryptListWithDestinations(ctx context.Context, client *secureaccess.Client, object gjson.Result, reqMods ...func(*secureaccess.Req)) (gjson.Result, error) {
 	listId, err := doNotDecryptListDestinationListId(object)
 	if err != nil {
-		domains, ips := object.Get("totalDomains"), object.Get("totalIps")
-		if !domains.Exists() || !ips.Exists() || domains.Int()+ips.Int() != 0 {
-			return object, err
-		}
-		body, err := sjson.SetRaw(object.Raw, "destinations", "[]")
-		if err != nil {
-			return object, fmt.Errorf("failed to add the destinations to the object: %w", err)
-		}
-		return gjson.Parse(body), nil
+		return doNotDecryptListWithoutDestinationList(object, err)
 	}
 	destinations, err := destinationListReadDestinations(ctx, client, listId, reqMods...)
 	if err != nil {
 		return object, err
 	}
-	body, err := sjson.SetRaw(object.Raw, "destinations", doNotDecryptListWithoutEmptyComments(destinations))
+	return doNotDecryptListAddDestinations(object, doNotDecryptListWithoutEmptyComments(destinations))
+}
+
+// doNotDecryptListWithoutDestinationList is what an object that has no destination list (`listErr` is the error of
+// doNotDecryptListDestinationListId) is read as: one without destinations if its totals say that it has none, otherwise the
+// error.
+func doNotDecryptListWithoutDestinationList(object gjson.Result, listErr error) (gjson.Result, error) {
+	domains, ips := object.Get("totalDomains"), object.Get("totalIps")
+	if !domains.Exists() || !ips.Exists() || domains.Int()+ips.Int() != 0 {
+		return object, listErr
+	}
+	return doNotDecryptListAddDestinations(object, "[]")
+}
+
+// doNotDecryptListAddDestinations puts the destinations (a JSON array) into the object as `destinations`.
+func doNotDecryptListAddDestinations(object gjson.Result, destinations string) (gjson.Result, error) {
+	body, err := sjson.SetRaw(object.Raw, "destinations", destinations)
 	if err != nil {
 		return object, fmt.Errorf("failed to add the destinations to the object: %w", err)
 	}
 	return gjson.Parse(body), nil
+}
+
+// doNotDecryptListIsComplete reports whether an object that was found in the answer of the list request can be used as it
+// is: it exists and has a destination list. Otherwise it has to be retrieved by its id.
+func doNotDecryptListIsComplete(object gjson.Result) bool {
+	_, err := doNotDecryptListDestinationListId(object)
+	return object.Exists() && err == nil
+}
+
+// toCreateRequest builds the POST body of a create and the PUT requests that add the destinations that the POST cannot
+// take, the API accepts at most doNotDecryptListMaxItemsPerRequest destinations in one request. The plan is not changed.
+func (data DoNotDecryptList) toCreateRequest(ctx context.Context) (body string, steps []doNotDecryptListStep) {
+	createPlan := data
+	var remaining []DoNotDecryptListDestinations
+	if len(data.Destinations) > doNotDecryptListMaxItemsPerRequest {
+		createPlan.Destinations = data.Destinations[:doNotDecryptListMaxItemsPerRequest]
+		remaining = data.Destinations[doNotDecryptListMaxItemsPerRequest:]
+	}
+	body = createPlan.toBody(ctx, DoNotDecryptList{})
+	body = createPlan.adjustBody(ctx, body)
+	return body, doNotDecryptListChangeSteps(data.Name.ValueString(), true, remaining, nil, nil)
+}
+
+// fromReadBack fills the values that are unknown after Create() and Update() (the `id` of every destination and the totals)
+// from the object that was read again (`readBack`, a JSON object with the destinations). If that read failed (`readErr`), the
+// object is kept anyway: the answer of the last request is used (it has no destinations, so their ids stay empty and the next
+// refresh reads them), and the returned diagnostics hold a warning.
+func (data *DoNotDecryptList) fromReadBack(ctx context.Context, readBack string, readErr error, answer gjson.Result) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if readErr != nil {
+		diags.AddWarning("Destinations not read back", doNotDecryptListNotReadBack(readErr))
+		readBack = answer.Raw
+	}
+	data.fromBodyUnknowns(ctx, gjson.Parse(readBack))
+	return diags
 }
 
 // doNotDecryptListNotReadBack is the text of the warning for a read after Create() or Update() that failed. The object is
@@ -745,12 +788,56 @@ func doNotDecryptListMissingDestination(message string) string {
 }
 
 // doNotDecryptListNotRemovableError is the error for a removal that the API refuses with "destination ... not found" while the
-// destination is in the list. The API does that for some IP addresses (10.10.10.10 and 8.8.4.4 were observed, always the same
-// ones, with every request shape that was tried) and for every CIDR block, so such a destination cannot be removed from a list.
+// destination is in the list. The API does that for some IP addresses (for example 10.10.10.10 and 8.8.4.4, five values were
+// observed, always the same ones, with every request shape that was tried, see the YAML) and for every CIDR block, so such a
+// destination cannot be removed from a list.
 func doNotDecryptListNotRemovableError(failure error, destination string) error {
 	return fmt.Errorf("%w (%s is in the list: the API cannot find some destinations that a list holds, it was observed for IP addresses and "+
 		"for CIDR blocks, so it cannot remove them. Replace the list, for instance with `terraform apply -replace=<resource address>`, "+
 		"which creates a new list with a new id)", failure, destination)
+}
+
+// doNotDecryptListMaxRepeats is how often a removal that the API refused with "destination ... not found" is sent again
+// without the destinations that are gone.
+const doNotDecryptListMaxRepeats = 3
+
+// canRepeatWithout reports whether a removal that the API refused may be sent again without the destinations that are gone:
+// the answer of the API names a destination (`missing` is not empty), the step removes it, and it was not repeated
+// doNotDecryptListMaxRepeats times already (`attempt` counts the requests so far, from 0). The bound is the only guard against
+// an endless loop of requests if the API keeps reporting a destination that is left out.
+func (step doNotDecryptListStep) canRepeatWithout(missing string, attempt int) bool {
+	return missing != "" && attempt < doNotDecryptListMaxRepeats && step.removes(missing)
+}
+
+// withoutGone is what is done after the API refused a removal because it did not find the destination `missing`
+// (`failure` is the error of the request), with the object and the destinations that the destination list holds now:
+//   - `missing` is in the list: the API cannot find a destination that it holds, the error says so (see
+//     doNotDecryptListNotRemovableError). Nothing is left out.
+//   - the list was read incompletely (it holds fewer destinations than the totals of the object say): a destination that is
+//     not in it may still exist, so it cannot be treated as gone, which is an error.
+//   - otherwise the destinations of the step that are not in the list are gone. They are returned as `skipped`, in the order of
+//     the step and once each, together with the body of the step without them.
+func (step doNotDecryptListStep) withoutGone(failure error, missing string, object gjson.Result, destinations []gjson.Result) (body string, skipped []string, err error) {
+	present := make(map[string]struct{}, len(destinations))
+	for _, destination := range destinations {
+		present[destination.Get("destination").String()] = struct{}{}
+	}
+	if _, ok := present[missing]; ok {
+		return "", nil, doNotDecryptListNotRemovableError(failure, missing)
+	}
+	if total := object.Get("totalDomains").Int() + object.Get("totalIps").Int(); int64(len(destinations)) < total {
+		return "", nil, fmt.Errorf("%w (the destination list was read incompletely, %d of %d destinations, so %s cannot be treated as removed)", failure, len(destinations), total, missing)
+	}
+	dropped := map[string]struct{}{}
+	for _, item := range step.removeDestinations {
+		if destination := item.Destination.ValueString(); !slices.Contains(skipped, destination) {
+			if _, ok := present[destination]; !ok {
+				dropped[destination] = struct{}{}
+				skipped = append(skipped, destination)
+			}
+		}
+	}
+	return step.bodyWithout(dropped), skipped, nil
 }
 
 // removes reports whether the step removes the destination.
@@ -905,7 +992,7 @@ func doNotDecryptListRemovalDiagnostics(applications, categories []int64, asWarn
 // it would remove (which removes and adds the block again). The API cannot remove a CIDR block: the update request answers
 // "destination ... not found" for every one of them (observed for /16, /24 and /25 blocks), while it removes domain names
 // and IP addresses. The destination list behind the object cannot be used instead, it answers 400 "Update linked lists
-// through HTTPS Bypass or Do Not Decrypt." (that worked until 2026-11-09). To get rid of a block the list has to be replaced,
+// through HTTPS Bypass or Do Not Decrypt." (that worked on 2026-11-09 and answered 400 on 2026-11-30). To get rid of a block the list has to be replaced,
 // which gives it a new id. This was observed on the int environment of the API and is assumed to hold for production.
 //
 // The plan only gets a warning (`asWarning`), as an error would also block `terraform apply -replace`, which is the way
