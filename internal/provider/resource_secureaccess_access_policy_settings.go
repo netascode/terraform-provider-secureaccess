@@ -69,12 +69,12 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"zero_trust_access_authentication": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Enable ZTA authentication timeout.").String,
+			"zta_user_reauthentication": schema.BoolAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Enable ZTA users reauthentication at regular intervals.").String,
 				Optional:            true,
 			},
-			"zero_trust_access_authentication_timeout": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Set the ZTA authentication timeout in minutes.").AddIntegerRangeDescription(1, 43200).String,
+			"zta_user_reauthentication_interval": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Frequency in minutes with which ZTA users verify their identity.").AddIntegerRangeDescription(1, 43200).String,
 				Optional:            true,
 				Validators: []validator.Int64{
 					int64validator.Between(1, 43200),
@@ -94,8 +94,20 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 					int64validator.Between(0, 15),
 				},
 			},
-			"global_ips_profile_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Set the IPS posture profile ID.").String,
+			"ips_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default IPS profile.").String,
+				Optional:            true,
+			},
+			"internet_security_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Security Profile for internet access.").String,
+				Optional:            true,
+			},
+			"private_security_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Security Profile for private access.").String,
+				Optional:            true,
+			},
+			"tenant_control_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Tenant Control profile.").String,
 				Optional:            true,
 			},
 			"microsoft_365_compatibility": schema.BoolAttribute{

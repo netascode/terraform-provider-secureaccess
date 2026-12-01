@@ -1,0 +1,39 @@
+# Manual data source
+# Read() - single Get() instead of GetAll(), items read from `regions`
+#        - warns about names in `items` not found, as fromBody() drops them silently
+# APIBEHAVIOUR: no pagination, the response is a single JSON object, `regions` is a list in it and `bgp` is an object next to it
+# APIBEHAVIOUR: the names of the regions are unique (also ignoring case), observed on the int environment, so the name is the key of the map
+# Not exposed: `bgp` (`asNumber`, `peerIPs` and `peerRange`) and `datacenters` of a region, a Network Tunnel Group needs only the `region` of a region
+# APIBEHAVIOUR: the endpoint is read-only and needs the `deployments.regions:read` scope
+# APIBEHAVIOUR: the API also takes a `filters` query parameter (JSON object as a string), it is not used by this data source
+---
+name: Regions
+rest_endpoint: /deployments/v2/regions
+doc_category: Connect
+no_resource: true
+no_import: true
+no_id: true
+is_bulk: true
+ds_description: >-
+  This data source reads the regions that Secure Access offers for Network Tunnel Groups.\n
+  If `items` is empty, all regions are returned, otherwise only the listed ones.\n
+  It requires an API key with the `deployments.regions:read` scope.\n
+attributes:
+  - tf_name: items
+    type: Map
+    description: >-
+      Map of regions. The key of the map is the display name of the individual region. To select a region for a Network Tunnel Group use its `region`, not the key.
+    map_key_example: US East 1
+    attributes:
+      - model_name: region
+        type: String
+        description: Identifier of the region. This is the value to use for the `region` of a Network Tunnel Group.
+        computed: true
+      - model_name: description
+        type: String
+        description: Country and location of the region.
+        computed: true
+      - model_name: continent
+        type: String
+        description: Continent of the region.
+        computed: true

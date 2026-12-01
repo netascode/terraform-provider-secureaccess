@@ -19,6 +19,7 @@ package provider
 
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -32,7 +33,7 @@ func TestAccDataSourceSecureAccessServiceObjectGroup(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object_group.test", "name", "my_service_object_group"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object_group.test", "description", "This is my service object group."))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object_group.test", "literals.0.protocol", "tcp"))
+	checks = append(checks, resource.TestMatchResourceAttr("data.secureaccess_service_object_group.test", "literals.0.protocol", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("TCP")+`$`)))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object_group.test", "literals.0.ports.0", "8443"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -57,7 +58,7 @@ func TestAccDataSourceSecureAccessServiceObjectGroup(t *testing.T) {
 const testAccDataSourceSecureAccessServiceObjectGroupPrerequisitesConfig = `
 resource "secureaccess_service_object" test {
   name     = "my_service_object_group"
-  protocol = "tcp"
+  protocol = "TCP"
   ports    = ["8080"]
 }
 
@@ -65,7 +66,7 @@ resource "secureaccess_service_object_group" test_prereq {
   name = "my_service_object_group_prereq"
   literals = [
     {
-      protocol = "tcp"
+      protocol = "TCP"
       ports    = ["9090"]
     }
   ]
@@ -87,7 +88,7 @@ func testAccDataSourceSecureAccessServiceObjectGroupConfig() string {
 	config += `		id = secureaccess_service_object.test.id` + "\n"
 	config += `	}]` + "\n"
 	config += `	literals = [{` + "\n"
-	config += `		protocol = "tcp"` + "\n"
+	config += `		protocol = "TCP"` + "\n"
 	config += `		ports = ["8443"]` + "\n"
 	config += `	}]` + "\n"
 	config += `}` + "\n"
@@ -111,7 +112,7 @@ func testAccNamedDataSourceSecureAccessServiceObjectGroupConfig() string {
 	config += `		id = secureaccess_service_object.test.id` + "\n"
 	config += `	}]` + "\n"
 	config += `	literals = [{` + "\n"
-	config += `		protocol = "tcp"` + "\n"
+	config += `		protocol = "TCP"` + "\n"
 	config += `		ports = ["8443"]` + "\n"
 	config += `	}]` + "\n"
 	config += `}` + "\n"

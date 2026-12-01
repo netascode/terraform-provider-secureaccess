@@ -72,7 +72,7 @@ Required:
 
 - `ports` (String) The port number or list of comma-separated port numbers that you can use to connect to the Private Resource.
 - `protocol` (String) The protocol for the IP address destination.
-  - Choices: `Any`, `TCP`, `UDP`, `HTTP/HTTPS`
+  - Choices: `ANY`, `TCP`, `UDP`, `HTTP/HTTPS`
 
 
 

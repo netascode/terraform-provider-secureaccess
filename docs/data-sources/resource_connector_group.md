@@ -35,7 +35,7 @@ data "secureaccess_resource_connector_group" "example" {
 - `environment` (String) Environment in which agents will be deployed.
 - `failed_update_agents_attempts` (Number) The number of Connectors in the Resource Connector Group that failed to update their agents.
 - `need_update_connectors_count` (Number) The number of Connectors in the Resource Connector Group that need an update.
-- `private_resource_ids` (List of Number) The list of private resource IDs associated with the Resource Connector Group.
+- `private_resource_ids` (Set of Number) Private resource IDs associated with the Resource Connector Group.
 - `provisioning_key_expires_at` (String) The expiration date and time of the Resource Connector Group's provisioning key.
 - `region` (String) The region where to deploy Resource Connector Group on Cisco Secure Access.
 - `status` (String) The label that describes the status of the Resource Connector Group.

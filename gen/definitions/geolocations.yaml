@@ -1,0 +1,35 @@
+# Manual data source
+# Read() - single Get() instead of GetAll(), countries flattened from `results[].countries[]`
+#        - `continentName` of the parent continent copied into each country
+#        - duplicate country names (case-insensitive) raise a warning, first country is kept
+#        - warns about names in `items` not found, as fromBody() drops them silently
+# APIBEHAVIOUR: no pagination, single request returns all continents with their countries
+---
+name: Geolocations
+rest_endpoint: /policies/v2/geolocations
+doc_category: Resources
+no_resource: true
+no_import: true
+no_id: true
+is_bulk: true
+ds_description: >-
+  This resource reads Geolocations (countries).\n
+  If `items` is empty, all countries are returned, otherwise only the listed ones.\n
+attributes:
+  - tf_name: items
+    type: Map
+    description: >-
+      Map of countries. The key of the map is the name of the individual country.
+    map_key_example: Poland
+    map_key_model_name: countryName
+    attributes:
+      - model_name: countryCode
+        tf_name: code
+        type: String
+        description: ISO 3166-1 alpha-2 code of the country.
+        computed: true
+      - model_name: continentName
+        tf_name: continent
+        type: String
+        description: Name of the continent the country belongs to.
+        computed: true

@@ -28,7 +28,7 @@ resource "secureaccess_service_object_group" "example" {
   ]
   literals = [
     {
-      protocol = "tcp"
+      protocol = "TCP"
       ports    = ["8443"]
     }
   ]
@@ -59,7 +59,7 @@ resource "secureaccess_service_object_group" "example" {
 Required:
 
 - `protocol` (String) Protocol of the Service Object.
-  - Choices: `tcp`, `udp`, `icmp`, `any`
+  - Choices: `TCP`, `UDP`, `ICMP`, `ANY`
 
 Optional:
 

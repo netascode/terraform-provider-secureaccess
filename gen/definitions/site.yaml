@@ -8,6 +8,7 @@ doc_category: Deployments
 skip_minimum_test: true
 resource_id_model_name: siteId
 adjust_body: true
+delay_on_create: 4
 attributes:
   - model_name: name
     type: String
