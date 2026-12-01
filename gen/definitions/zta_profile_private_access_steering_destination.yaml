@@ -19,7 +19,7 @@ attributes:
     type: String
     mandatory: true
     description: Endpoint to steer privately. FQDN, wildcard FQDN, IP address and CIDR are allowed.
-    example: "internal.example.com"
+    example: "*.internal.example.com"
     data_source_query: true
   - model_name: exclusions
     type: Set

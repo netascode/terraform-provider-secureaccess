@@ -371,13 +371,13 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewServiceObjectDataSource,
 		NewServiceObjectGroupDataSource,
 		NewSiteDataSource,
+		NewTenantControlDataSource,
+		NewTenantsDataSource,
+		NewThreatCategoryDataSource,
 		NewZTANetworkLocationDataSource,
 		NewZTAProfileDataSource,
 		NewZTAProfilePrivateAccessSteeringDestinationDataSource,
 		NewZTATrustedNetworkDataSource,
-		NewTenantControlDataSource,
-		NewTenantsDataSource,
-		NewThreatCategoryDataSource,
 	}
 }
 

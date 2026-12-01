@@ -31,7 +31,7 @@ import (
 
 func TestAccSecureAccessZTAProfilePrivateAccessSteeringDestination(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_zta_profile_private_access_steering_destination.test", "destination", "internal.example.com"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_zta_profile_private_access_steering_destination.test", "destination", "*.internal.example.com"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("secureaccess_zta_profile_private_access_steering_destination.test", "destination_type"))
 
 	var steps []resource.TestStep
@@ -70,7 +70,7 @@ resource "secureaccess_zta_profile" "test" {
 func testAccSecureAccessZTAProfilePrivateAccessSteeringDestinationConfig_minimum() string {
 	config := `resource "secureaccess_zta_profile_private_access_steering_destination" "test" {` + "\n"
 	config += `	zta_profile_id = secureaccess_zta_profile.test.id` + "\n"
-	config += `	destination = "internal.example.com"` + "\n"
+	config += `	destination = "*.internal.example.com"` + "\n"
 	config += `}` + "\n"
 	return config
 }
@@ -82,7 +82,7 @@ func testAccSecureAccessZTAProfilePrivateAccessSteeringDestinationConfig_minimum
 func testAccSecureAccessZTAProfilePrivateAccessSteeringDestinationConfig_all() string {
 	config := `resource "secureaccess_zta_profile_private_access_steering_destination" "test" {` + "\n"
 	config += `	zta_profile_id = secureaccess_zta_profile.test.id` + "\n"
-	config += `	destination = "internal.example.com"` + "\n"
+	config += `	destination = "*.internal.example.com"` + "\n"
 	config += `	exclusions = ["app.internal.example.com"]` + "\n"
 	config += `}` + "\n"
 	return config

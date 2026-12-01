@@ -30,7 +30,7 @@ import (
 
 func TestAccDataSourceSecureAccessZTAProfilePrivateAccessSteeringDestination(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_zta_profile_private_access_steering_destination.test", "destination", "internal.example.com"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_zta_profile_private_access_steering_destination.test", "destination", "*.internal.example.com"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_zta_profile_private_access_steering_destination.test", "destination_type"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -66,7 +66,7 @@ resource "secureaccess_zta_profile" "test" {
 func testAccDataSourceSecureAccessZTAProfilePrivateAccessSteeringDestinationConfig() string {
 	config := `resource "secureaccess_zta_profile_private_access_steering_destination" "test" {` + "\n"
 	config += `	zta_profile_id = secureaccess_zta_profile.test.id` + "\n"
-	config += `	destination = "internal.example.com"` + "\n"
+	config += `	destination = "*.internal.example.com"` + "\n"
 	config += `	exclusions = ["app.internal.example.com"]` + "\n"
 	config += `}` + "\n"
 
@@ -82,7 +82,7 @@ func testAccDataSourceSecureAccessZTAProfilePrivateAccessSteeringDestinationConf
 func testAccNamedByDestinationDataSourceSecureAccessZTAProfilePrivateAccessSteeringDestinationConfig() string {
 	config := `resource "secureaccess_zta_profile_private_access_steering_destination" "test" {` + "\n"
 	config += `	zta_profile_id = secureaccess_zta_profile.test.id` + "\n"
-	config += `	destination = "internal.example.com"` + "\n"
+	config += `	destination = "*.internal.example.com"` + "\n"
 	config += `	exclusions = ["app.internal.example.com"]` + "\n"
 	config += `}` + "\n"
 
