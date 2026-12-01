@@ -5,6 +5,7 @@ name: ZTA Network Location
 rest_endpoint: /deployments/v2/ztna/networkLocations
 doc_category: Connect
 adjust_body: true
+skip_test: true # Public API not available yet
 resource_id_model_name: networkLocationId
 attributes:
   - model_name: networkLocationName
