@@ -16,21 +16,21 @@ attributes:
     tf_name: name
     type: String
     mandatory: true
-    description: The descriptive label for the Application List.
+    description: Descriptive label for the Application List.
     example: my_application_list
     data_source_query: true
   - model_name: applicationIds
     tf_name: application_ids
     type: Set
     element_type: Int64
-    description: The list of IDs of the Applications in the Application List.
+    description: IDs of the Applications in the Application List.
     example: 1
     test_value: '[data.secureaccess_applications.test.items["Google Docs"].id]'
   - model_name: applicationCategoryIds
     tf_name: application_category_ids
     type: Set
     element_type: Int64
-    description: The list of IDs of the Application Categories in the Application List.
+    description: IDs of the Application Categories in the Application List.
     example: 40
     test_value: '[data.secureaccess_application_categories.test.items["Search"].id]'
   - model_name: isDefault

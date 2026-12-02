@@ -89,7 +89,7 @@ func (d *IdentitiesDataSource) Schema(ctx context.Context, req datasource.Schema
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Id of the Identity.",
+							MarkdownDescription: "ID of the Identity.",
 							Computed:            true,
 						},
 						"type_id": schema.Int64Attribute{
@@ -97,7 +97,7 @@ func (d *IdentitiesDataSource) Schema(ctx context.Context, req datasource.Schema
 							Computed:            true,
 						},
 						"deleted": schema.BoolAttribute{
-							MarkdownDescription: "Deletion status of the Identity.",
+							MarkdownDescription: "Specifies whether the Identity is deleted.",
 							Computed:            true,
 						},
 					},

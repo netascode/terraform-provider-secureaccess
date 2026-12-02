@@ -57,7 +57,7 @@ func (d *DoNotDecryptListApplicationExceptionListDataSource) Metadata(_ context.
 func (d *DoNotDecryptListApplicationExceptionListDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the Application Exception List of a Do Not Decrypt list. The Secure Access API creates this list when the first application is added to a Do Not Decrypt List.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the Application Exception List of a Do Not Decrypt list. Secure Access creates this list when the first application is added to a Do Not Decrypt List.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -69,24 +69,24 @@ func (d *DoNotDecryptListApplicationExceptionListDataSource) Schema(ctx context.
 				Computed:            true,
 			},
 			"allowed_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Number of allowed applications in the full list.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of allowed applications in the full Application Exception List.").String,
 				Computed:            true,
 			},
 			"blocked_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Number of blocked applications in the full list.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of blocked applications in the full Application Exception List.").String,
 				Computed:            true,
 			},
 			"warned_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Number of warned applications in the full list.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of warned applications in the full Application Exception List.").String,
 				Computed:            true,
 			},
 			"applications": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Applications of the list.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Applications of the Application Exception List.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Id of the application. It is the id of an application of the type AVC of the `secureaccess_applications` data source.",
+							MarkdownDescription: "ID of the application. It is the ID of an application of the type AVC of the `secureaccess_applications` data source.",
 							Computed:            true,
 						},
 						"name": schema.StringAttribute{
@@ -94,7 +94,7 @@ func (d *DoNotDecryptListApplicationExceptionListDataSource) Schema(ctx context.
 							Computed:            true,
 						},
 						"group_id": schema.Int64Attribute{
-							MarkdownDescription: "Id of the group of the application, the id of an application category of the `secureaccess_application_categories` data source.",
+							MarkdownDescription: "ID of the group of the application, the ID of an application category of the `secureaccess_application_categories` data source.",
 							Computed:            true,
 						},
 						"group_name": schema.StringAttribute{

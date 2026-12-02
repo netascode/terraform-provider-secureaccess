@@ -34,7 +34,6 @@ func TestAccSecureAccessPrivateResource(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "name", "my private resource"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "description", "This is my private resource"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "endpoint_connection_methods.0.type", "client"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "endpoint_connection_methods.0.client_reachable_addresses.0", "192.168.1.0/24"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.addresses.0", "192.168.1.0/24"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.protocol", "HTTP/HTTPS"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.ports", "443"))

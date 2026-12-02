@@ -35,7 +35,7 @@ func TestAccDataSourceSecureAccessRoamingComputer(t *testing.T) {
 	}
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_roaming_computer.test", "device_id"))
-	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_roaming_computer.test", "anyconnect_device_id"))
+	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_roaming_computer.test", "secure_client_device_id"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_roaming_computer.test", "origin_id"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_roaming_computer.test", "applied_bundle"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_roaming_computer.test", "type"))

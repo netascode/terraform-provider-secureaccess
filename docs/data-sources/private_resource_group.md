@@ -29,4 +29,4 @@ data "secureaccess_private_resource_group" "example" {
 ### Read-Only
 
 - `description` (String) Description of the Private Resource Group.
-- `private_resource_ids` (Set of Number) The list of IDs of the Private Resources that belong to the group.
+- `private_resource_ids` (Set of Number) IDs of the Private Resources that belong to the Private Resource Group.

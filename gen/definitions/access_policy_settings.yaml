@@ -31,7 +31,7 @@ attributes:
   - setting_name: sse.ztaAuthnTimeoutEnabled
     tf_name: zta_user_reauthentication
     type: Bool
-    description: Enable ZTA users reauthentication at regular intervals.
+    description: Specifies whether ZTA users reauthenticate at regular intervals.
     example: true
   - setting_name: sse.ztaAuthnTimeoutMinutes
     tf_name: zta_user_reauthentication_interval
@@ -50,7 +50,7 @@ attributes:
   - setting_name: sse.policyEditSessionExtensionMinutes
     tf_name: editing_session_extension
     type: Int64
-    description: Allow admins to extend their editing session once it's close to expiring. (minutes per extension)
+    description: Allow admins to extend their editing session once it's close to expiring (minutes per extension).
     example: 6
     min_int: 0
     max_int: 15
@@ -89,12 +89,12 @@ attributes:
   - setting_name: umbrella.m365Compatibility
     tf_name: microsoft_365_compatibility
     type: Bool
-    description: Enable or disable Microsoft 365 compatibility.
+    description: Specifies whether Microsoft 365 compatibility is enabled.
     example: true
   - setting_name: sse.globalIPSEnabled
     tf_name: decryption_global
     type: Bool
-    description: Enable or disable global IPS.
+    description: Specifies whether global decryption is enabled.
     example: true
   - setting_name: global.setting.disableDecryptionSource
     tf_name: decryption_disable_for_sources
@@ -105,10 +105,10 @@ attributes:
   - setting_name: sse.decryption.logInternet
     tf_name: log_decrypted_internet_destinations
     type: Bool
-    description: Log decrypted traffic to internet destinations.
+    description: Specifies whether decrypted traffic to internet destinations is logged.
     example: true
   - setting_name: sse.decryption.logPrivate
     tf_name: log_decrypted_private_resources
     type: Bool
-    description: Log decrypted traffic to private resources.
+    description: Specifies whether decrypted traffic to private resources is logged.
     example: true

@@ -25,16 +25,16 @@ attributes:
       - model_name: id
         type: String
         resource_id: true
-        description: Id of the Application.
+        description: ID of the Application.
         exclude_example: true
         exclude_test: true
       - model_name: type
         type: String
-        description: Type of the Application
+        description: Type of the Application.
         computed: true
       - model_name: label
         tf_name: category
         data_path: ["category"]
         type: String
-        description: Category of the Application
+        description: Category of the Application.
         computed: true

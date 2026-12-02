@@ -86,7 +86,7 @@ func (d *DLPCustomClassificationDataSource) Schema(ctx context.Context, req data
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							MarkdownDescription: "Identifier of the data identifier.",
+							MarkdownDescription: "ID of the data identifier.",
 							Computed:            true,
 						},
 					},
@@ -98,7 +98,7 @@ func (d *DLPCustomClassificationDataSource) Schema(ctx context.Context, req data
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							MarkdownDescription: "Identifier of the data identifier.",
+							MarkdownDescription: "ID of the data identifier.",
 							Computed:            true,
 						},
 					},

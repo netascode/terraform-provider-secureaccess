@@ -89,7 +89,7 @@ func (r *PrivateResourceGroupResource) Schema(ctx context.Context, req resource.
 				},
 			},
 			"private_resource_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of IDs of the Private Resources that belong to the group.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Private Resources that belong to the Private Resource Group.").String,
 				ElementType:         types.Int64Type,
 				Required:            true,
 			},

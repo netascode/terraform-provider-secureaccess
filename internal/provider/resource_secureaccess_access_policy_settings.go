@@ -70,7 +70,7 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 				},
 			},
 			"zta_user_reauthentication": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Enable ZTA users reauthentication at regular intervals.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether ZTA users reauthenticate at regular intervals.").String,
 				Optional:            true,
 			},
 			"zta_user_reauthentication_interval": schema.Int64Attribute{
@@ -88,7 +88,7 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 				},
 			},
 			"editing_session_extension": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Allow admins to extend their editing session once it's close to expiring. (minutes per extension)").AddIntegerRangeDescription(0, 15).String,
+				MarkdownDescription: helpers.NewAttributeDescription("Allow admins to extend their editing session once it's close to expiring (minutes per extension).").AddIntegerRangeDescription(0, 15).String,
 				Optional:            true,
 				Validators: []validator.Int64{
 					int64validator.Between(0, 15),
@@ -111,11 +111,11 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 				Optional:            true,
 			},
 			"microsoft_365_compatibility": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Enable or disable Microsoft 365 compatibility.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Microsoft 365 compatibility is enabled.").String,
 				Optional:            true,
 			},
 			"decryption_global": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Enable or disable global IPS.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether global decryption is enabled.").String,
 				Optional:            true,
 			},
 			"decryption_disable_for_sources": schema.ListAttribute{
@@ -124,11 +124,11 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 				Optional:            true,
 			},
 			"log_decrypted_internet_destinations": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Log decrypted traffic to internet destinations.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether decrypted traffic to internet destinations is logged.").String,
 				Optional:            true,
 			},
 			"log_decrypted_private_resources": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Log decrypted traffic to private resources.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether decrypted traffic to private resources is logged.").String,
 				Optional:            true,
 			},
 		},

@@ -36,15 +36,15 @@ resource "secureaccess_dlp_custom_data_identifier" "example" {
 ### Required
 
 - `name` (String) Name of the DLP Custom Data Identifier.
-- `threshold_ranges` (Attributes List) Threshold ranges for the custom data identifier. (see [below for nested schema](#nestedatt--threshold_ranges))
+- `threshold_ranges` (Attributes List) Threshold ranges for the DLP Custom Data Identifier. (see [below for nested schema](#nestedatt--threshold_ranges))
 
 ### Optional
 
-- `description` (String) Description of the DLP Custom Identifier.
-- `patterns` (Set of String) The set of regex patterns for the custom data identifier. Each pattern must be at least three characters long and cannot start with ^ or end with $.  `terms` and/or `patterns` must be provided.
+- `description` (String) Description of the DLP Custom Data Identifier.
+- `patterns` (Set of String) Regex patterns for the DLP Custom Data Identifier. Each pattern must be at least three characters long and cannot start with ^ or end with $. `terms` and/or `patterns` must be provided.
 - `proximity` (Set of String) Proximity values.
-- `terms` (Set of String) Terms for the custom data identifier. `terms` and/or `patterns` must be provided.
-- `unique_threshold` (Boolean) Whether to count only unique matches.
+- `terms` (Set of String) Terms for the DLP Custom Data Identifier. `terms` and/or `patterns` must be provided.
+- `unique_threshold` (Boolean) Specifies whether only unique matches are counted.
 
 ### Read-Only
 
@@ -60,7 +60,7 @@ Required:
 
 Optional:
 
-- `severity` (String) Severity level of the threshold range. One of ["very-low", "low", "medium", "high", "critical"] or any custom value.'
+- `severity` (String) Severity level of the threshold range. One of ["very-low", "low", "medium", "high", "critical"] or any custom value.
 
 ## Import
 

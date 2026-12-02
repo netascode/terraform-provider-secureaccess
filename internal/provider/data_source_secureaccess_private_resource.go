@@ -64,75 +64,75 @@ func (d *PrivateResourceDataSource) Schema(ctx context.Context, req datasource.S
 				Required:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Private Resource").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Private Resource.").String,
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Description of the Private Resource").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Description of the Private Resource.").String,
 				Computed:            true,
 			},
 			"certificate_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The ID of the certificate you use to decrypt traffic to the Private Resource.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the certificate you use to decrypt traffic to the Private Resource.").String,
 				Computed:            true,
 			},
 			"dns_server_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The ID of the DNS server you use to resolve IP addresses.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the DNS server you use to resolve IP addresses.").String,
 				Computed:            true,
 			},
 			"endpoint_connection_methods": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of connection properties that describe how end users can access private resources in the organization.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Connection properties that describe how end users can access private resources in the organization.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"type": schema.StringAttribute{
-							MarkdownDescription: "The type of access for the private resource. Each type can be listed once only.",
+							MarkdownDescription: "Type of access for the private resource. Each type can be listed once only.",
 							Computed:            true,
 						},
-						"client_reachable_addresses": schema.ListAttribute{
-							MarkdownDescription: "The list of IP address, CIDRs, FQDN, or wildcard FQDN destinations.",
+						"client_reachable_addresses": schema.SetAttribute{
+							MarkdownDescription: "IP address, CIDRs, FQDN, or wildcard FQDN destinations.",
 							ElementType:         types.StringType,
 							Computed:            true,
 						},
 						"browser_external_fqdn_prefix": schema.StringAttribute{
-							MarkdownDescription: "The external fully qualified domain name (FQDN) prefix.",
+							MarkdownDescription: "External fully qualified domain name (FQDN) prefix.",
 							Computed:            true,
 						},
 						"browser_protocol": schema.StringAttribute{
-							MarkdownDescription: "The protocol that is used for the communication between the proxy and the Private Resource.",
+							MarkdownDescription: "Protocol that is used for the communication between the proxy and the Private Resource.",
 							Computed:            true,
 						},
 						"browser_sni": schema.StringAttribute{
-							MarkdownDescription: "The Server Name Indication (SNI) domain name.",
+							MarkdownDescription: "Server Name Indication (SNI) domain name.",
 							Computed:            true,
 						},
 						"browser_ssl_verification": schema.BoolAttribute{
-							MarkdownDescription: "Specify whether to enable upstream SSL verification for the internally hosted URL by the customer.",
+							MarkdownDescription: "Specifies whether upstream SSL verification is enabled for the URL hosted internally by the customer.",
 							Computed:            true,
 						},
 					},
 				},
 			},
 			"addresses": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of resource addresses for the Private Resources.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Resource addresses for the Private Resources.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"addresses": schema.ListAttribute{
-							MarkdownDescription: "The list of IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.",
+							MarkdownDescription: "IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.",
 							ElementType:         types.StringType,
 							Computed:            true,
 						},
 						"protocols_and_ports": schema.ListNestedAttribute{
-							MarkdownDescription: "The list of protocols and ports for the IP address destinations. The protocols must be unique.",
+							MarkdownDescription: "Protocols and ports for the IP address destinations. The protocols must be unique.",
 							Computed:            true,
 							NestedObject: schema.NestedAttributeObject{
 								Attributes: map[string]schema.Attribute{
 									"protocol": schema.StringAttribute{
-										MarkdownDescription: "The protocol for the IP address destination.",
+										MarkdownDescription: "Protocol for the IP address destination.",
 										Computed:            true,
 									},
 									"ports": schema.StringAttribute{
-										MarkdownDescription: "The port number or list of comma-separated port numbers that you can use to connect to the Private Resource.",
+										MarkdownDescription: "Port number or list of comma-separated port numbers that you can use to connect to the Private Resource.",
 										Computed:            true,
 									},
 								},

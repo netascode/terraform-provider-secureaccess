@@ -1,7 +1,7 @@
 # Manual resource
 # APIBEHAVIOUR: pages/limit pagination
-# -> ConfigValidators() (Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.)
-# -> ModifyPlan() (Switching between site_id / network_id / tunnel_id should trigger required_replace)
+# -> ConfigValidators() (Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.)
+# -> ModifyPlan() (Switching between site_id / network_id / network_tunnel_group_id should trigger required_replace)
 ---
 name: Internal Network
 rest_endpoint: /deployments/v2/internalnetworks
@@ -31,20 +31,22 @@ attributes:
     max_int: 32
     example: 24
   - model_name: networkId
+    tf_name: network_id
     type: Int64
-    description: Network ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.
+    description: ID of the Network associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.
     exclude_example: true
     exclude_test: true
   - model_name: siteId
+    tf_name: site_id
     type: Int64
-    description: Site ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.
+    description: ID of the Site associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.
     example: 1819818
     test_value: secureaccess_site.test.id
     minimum_test_value: secureaccess_site.test.id
   - model_name: tunnelId
-    type: Int64
     tf_name: network_tunnel_group_id
-    description: Network Tunnel Group ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.
+    type: Int64
+    description: ID of the Network Tunnel Group associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.
     exclude_example: true
     exclude_test: true
 

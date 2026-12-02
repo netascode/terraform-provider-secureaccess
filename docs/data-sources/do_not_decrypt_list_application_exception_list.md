@@ -3,12 +3,12 @@
 page_title: "secureaccess_do_not_decrypt_list_application_exception_list Data Source - terraform-provider-secureaccess"
 subcategory: "Resources"
 description: |-
-  This data source reads the Application Exception List of a Do Not Decrypt list. The Secure Access API creates this list when the first application is added to a Do Not Decrypt List.
+  This data source reads the Application Exception List of a Do Not Decrypt list. Secure Access creates this list when the first application is added to a Do Not Decrypt List.
 ---
 
 # secureaccess_do_not_decrypt_list_application_exception_list (Data Source)
 
-This data source reads the Application Exception List of a Do Not Decrypt list. The Secure Access API creates this list when the first application is added to a Do Not Decrypt List.
+This data source reads the Application Exception List of a Do Not Decrypt list. Secure Access creates this list when the first application is added to a Do Not Decrypt List.
 
 ## Example Usage
 
@@ -27,18 +27,18 @@ data "secureaccess_do_not_decrypt_list_application_exception_list" "example" {
 
 ### Read-Only
 
-- `allowed_count` (Number) Number of allowed applications in the full list.
-- `applications` (Attributes List) Applications of the list. (see [below for nested schema](#nestedatt--applications))
-- `blocked_count` (Number) Number of blocked applications in the full list.
+- `allowed_count` (Number) Number of allowed applications in the full Application Exception List.
+- `applications` (Attributes List) Applications of the Application Exception List. (see [below for nested schema](#nestedatt--applications))
+- `blocked_count` (Number) Number of blocked applications in the full Application Exception List.
 - `name` (String) Name of the Application Exception List.
-- `warned_count` (Number) Number of warned applications in the full list.
+- `warned_count` (Number) Number of warned applications in the full Application Exception List.
 
 <a id="nestedatt--applications"></a>
 ### Nested Schema for `applications`
 
 Read-Only:
 
-- `group_id` (Number) Id of the group of the application, the id of an application category of the `secureaccess_application_categories` data source.
+- `group_id` (Number) ID of the group of the application, the ID of an application category of the `secureaccess_application_categories` data source.
 - `group_name` (String) Name of the group of the application, the name of an application category.
-- `id` (Number) Id of the application. It is the id of an application of the type AVC of the `secureaccess_applications` data source.
+- `id` (Number) ID of the application. It is the ID of an application of the type AVC of the `secureaccess_applications` data source.
 - `name` (String) Name of the application.

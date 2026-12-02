@@ -19,14 +19,14 @@ attributes:
       - model_name: id
         type: String
         resource_id: true
-        description: Id of the Content Category List.
+        description: ID of the Content Category List.
         exclude_example: true
         exclude_test: true
       - model_name: type
         type: String
-        description: Type of the Content Category List
+        description: Type of the Content Category List.
         example: mixed
       - model_name: isDefault
         type: Bool
-        description: Indicates if the Content Category List is the default one
+        description: Specifies whether the Content Category List is the default one.
         example: false

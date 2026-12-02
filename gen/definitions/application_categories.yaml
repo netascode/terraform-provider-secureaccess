@@ -19,10 +19,10 @@ attributes:
       - model_name: id
         type: String
         resource_id: true
-        description: Id of the Application Category.
+        description: ID of the Application Category.
         exclude_example: true
         exclude_test: true
       - model_name: type
         type: String
-        description: Type of the Application Category
+        description: Type of the Application Category.
         example: mixed

@@ -66,15 +66,15 @@ func (d *ApplicationsDataSource) Schema(ctx context.Context, req datasource.Sche
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							MarkdownDescription: "Id of the Application.",
+							MarkdownDescription: "ID of the Application.",
 							Computed:            true,
 						},
 						"type": schema.StringAttribute{
-							MarkdownDescription: "Type of the Application",
+							MarkdownDescription: "Type of the Application.",
 							Computed:            true,
 						},
 						"category": schema.StringAttribute{
-							MarkdownDescription: "Category of the Application",
+							MarkdownDescription: "Category of the Application.",
 							Computed:            true,
 						},
 					},

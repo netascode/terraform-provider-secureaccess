@@ -20,7 +20,7 @@ attributes:
   - model_name: interfaceType
     tf_name: inspect
     type: Int64
-    description: "The interface type for the Trusted Network: `0` means physical interfaces only, `1` means physical and virtual interfaces."
+    description: "Interface type for the Trusted Network: `0` means physical interfaces only, `1` means physical and virtual interfaces."
     min_int: 0
     max_int: 1
     default_value: 0

@@ -69,16 +69,16 @@ func (d *DestinationListDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"destinations": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("List of destinations in the Destination List").String,
+				MarkdownDescription: helpers.NewAttributeDescription("List of destinations in the Destination List.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Unique identifier for the destination.",
+							MarkdownDescription: "ID of the destination.",
 							Computed:            true,
 						},
 						"destination": schema.StringAttribute{
-							MarkdownDescription: "The destination value (domain name, URL, or IPv4 address).",
+							MarkdownDescription: "Destination value (domain name, URL, or IPv4 address).",
 							Computed:            true,
 						},
 						"comment": schema.StringAttribute{

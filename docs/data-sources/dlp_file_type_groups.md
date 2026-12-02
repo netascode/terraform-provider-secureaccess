@@ -35,4 +35,4 @@ data "secureaccess_dlp_file_type_groups" "example" {
 
 Read-Only:
 
-- `id` (Number) Id of the DLP File Type Group.
+- `id` (Number) ID of the DLP File Type Group.

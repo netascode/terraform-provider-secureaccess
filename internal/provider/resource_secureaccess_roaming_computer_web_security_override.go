@@ -62,12 +62,12 @@ func (r *RoamingComputerWebSecurityOverrideResource) Schema(ctx context.Context,
 
 		Attributes: map[string]schema.Attribute{
 			"enabled_origin_ids": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of Roaming Computer origin IDs with Secure Web Gateway always enabled.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Origin IDs of the Roaming Computers with Secure Web Gateway always enabled.").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
 			"disabled_origin_ids": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of Roaming Computer origin IDs with Secure Web Gateway always disabled.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Origin IDs of the Roaming Computers with Secure Web Gateway always disabled.").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},

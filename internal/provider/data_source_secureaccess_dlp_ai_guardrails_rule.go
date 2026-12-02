@@ -73,15 +73,15 @@ func (d *DLPAIGuardrailsRuleDataSource) Schema(ctx context.Context, req datasour
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Description of the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Description of the DLP AI Guardrails Rule.").String,
 				Computed:            true,
 			},
 			"severity": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Severity of the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Severity of the DLP AI Guardrails Rule.").String,
 				Computed:            true,
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the rule is enabled.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the DLP AI Guardrails Rule is enabled.").String,
 				Computed:            true,
 			},
 			"data_classification_scannable_contexts": schema.SetAttribute{
@@ -106,7 +106,7 @@ func (d *DLPAIGuardrailsRuleDataSource) Schema(ctx context.Context, req datasour
 				},
 			},
 			"file_labels": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that this rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that the DLP AI Guardrails Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -195,7 +195,7 @@ func (d *DLPAIGuardrailsRuleDataSource) Schema(ctx context.Context, req datasour
 				},
 			},
 			"unclassified_files_scan": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Scan and log files with no labels. Applicable only when `file_labels` is unset.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.").String,
 				Computed:            true,
 			},
 			"identities_included": schema.SetNestedAttribute{
@@ -263,15 +263,15 @@ func (d *DLPAIGuardrailsRuleDataSource) Schema(ctx context.Context, req datasour
 				},
 			},
 			"action": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Action associated with the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Action of the DLP AI Guardrails Rule.").String,
 				Computed:            true,
 			},
 			"override_block": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Allow override with business justification. Requires `notification_popup` to be set to `true`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the user can override the block with a business justification. Requires `notification_popup` to be set to `true`.").String,
 				Computed:            true,
 			},
 			"notification_popup": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends endpoint notifications to the user's machine.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether endpoint notifications are sent to the user's machine.").String,
 				Computed:            true,
 			},
 			"notification_template_id": schema.StringAttribute{
@@ -279,11 +279,11 @@ func (d *DLPAIGuardrailsRuleDataSource) Schema(ctx context.Context, req datasour
 				Computed:            true,
 			},
 			"email_notify_actor": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the actor.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the actor.").String,
 				Computed:            true,
 			},
 			"email_notify_actors_manager": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the actors' manager.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the actor's manager.").String,
 				Computed:            true,
 			},
 			"email_notify_custom_recipients": schema.SetAttribute{
@@ -292,7 +292,7 @@ func (d *DLPAIGuardrailsRuleDataSource) Schema(ctx context.Context, req datasour
 				Computed:            true,
 			},
 			"email_notification_template_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("UUID of the notification template.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the email notification template.").String,
 				Computed:            true,
 			},
 		},

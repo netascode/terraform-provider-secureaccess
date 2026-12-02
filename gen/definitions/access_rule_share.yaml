@@ -26,7 +26,7 @@ attributes:
     mandatory: true
     requires_replace: true
     tf_only: true
-    description: Id of the Access Rule to share.
+    description: ID of the Access Rule to share.
     example: "123456"
     test_value: secureaccess_access_rule.test.id
   - model_name: childOrganisationIds
@@ -35,7 +35,7 @@ attributes:
     element_type: Int64
     mandatory: true
     min_list: 1
-    description: Ids of the child organizations (tenants) the Access Rule is shared with.
+    description: IDs of the child organizations (tenants) the Access Rule is shared with.
     example: 8359280
     test_value: var.child_organization_id
 test_prerequisites: |-

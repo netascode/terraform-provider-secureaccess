@@ -12,7 +12,7 @@ doc_category: Resources
 no_resource: true
 no_import: true
 ds_description: >-
-  This data source reads the Application Exception List of a Do Not Decrypt list. The Secure Access API creates this list when the first
+  This data source reads the Application Exception List of a Do Not Decrypt list. Secure Access creates this list when the first
   application is added to a Do Not Decrypt List.
 attributes:
   - model_name: name
@@ -22,26 +22,26 @@ attributes:
   - model_name: allowedCount
     tf_name: allowed_count
     type: Int64
-    description: Number of allowed applications in the full list.
+    description: Number of allowed applications in the full Application Exception List.
     example: 3
   - model_name: blockedCount
     tf_name: blocked_count
     type: Int64
-    description: Number of blocked applications in the full list.
+    description: Number of blocked applications in the full Application Exception List.
     example: 0
   - model_name: warnedCount
     tf_name: warned_count
     type: Int64
-    description: Number of warned applications in the full list.
+    description: Number of warned applications in the full Application Exception List.
     example: 0
   - model_name: applications
     type: List
-    description: Applications of the list.
+    description: Applications of the Application Exception List.
     attributes:
       - model_name: applicationId
         tf_name: id
         type: Int64
-        description: Id of the application. It is the id of an application of the type AVC of the `secureaccess_applications` data source.
+        description: ID of the application. It is the ID of an application of the type AVC of the `secureaccess_applications` data source.
         example: 445719
       - model_name: applicationName
         tf_name: name
@@ -51,7 +51,7 @@ attributes:
       - model_name: groupId
         tf_name: group_id
         type: Int64
-        description: Id of the group of the application, the id of an application category of the `secureaccess_application_categories` data source.
+        description: ID of the group of the application, the ID of an application category of the `secureaccess_application_categories` data source.
         example: 51
       - model_name: groupName
         tf_name: group_name

@@ -31,10 +31,10 @@ resource "secureaccess_internal_domain" "example" {
 
 ### Optional
 
-- `description` (String) Description.
-- `include_all_mobile_devices` (Boolean) Whether to include all mobile devices.
-- `include_all_virtual_appliances` (Boolean) Whether to include all virtual appliances.
-- `site_ids` (List of Number) The list of site IDs associated with the domain.
+- `description` (String) Description of the Internal Domain.
+- `include_all_mobile_devices` (Boolean) Specifies whether all mobile devices are included.
+- `include_all_virtual_appliances` (Boolean) Specifies whether all virtual appliances are included.
+- `site_ids` (Set of Number) IDs of the Sites associated with the Internal Domain.
 
 ### Read-Only
 

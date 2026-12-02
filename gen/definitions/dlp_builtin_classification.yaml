@@ -7,6 +7,6 @@ attributes:
   - model_name: name
     type: String
     mandatory: true
-    description: Name of the DLP Builtin Data Classification.
+    description: Name of the DLP Builtin Classification.
     example: Built-in PCI Classification
     data_source_query: true

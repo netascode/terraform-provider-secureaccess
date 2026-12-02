@@ -73,7 +73,7 @@ func (d *ZTATrustedNetworkDataSource) Schema(ctx context.Context, req datasource
 				Computed:            true,
 			},
 			"inspect": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The interface type for the Trusted Network: `0` means physical interfaces only, `1` means physical and virtual interfaces.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Interface type for the Trusted Network: `0` means physical interfaces only, `1` means physical and virtual interfaces.").String,
 				Computed:            true,
 			},
 			"dns_servers": schema.SetNestedAttribute{

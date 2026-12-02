@@ -66,7 +66,7 @@ func (d *DLPFileTypesDataSource) Schema(ctx context.Context, req datasource.Sche
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Id of the DLP File Type.",
+							MarkdownDescription: "ID of the DLP File Type.",
 							Computed:            true,
 						},
 						"mime_type": schema.StringAttribute{
@@ -78,7 +78,7 @@ func (d *DLPFileTypesDataSource) Schema(ctx context.Context, req datasource.Sche
 							Computed:            true,
 						},
 						"file_type_group_id": schema.Int64Attribute{
-							MarkdownDescription: "Id of the DLP File Type Group the DLP File Type belongs to.",
+							MarkdownDescription: "ID of the DLP File Type Group the DLP File Type belongs to.",
 							Computed:            true,
 						},
 					},

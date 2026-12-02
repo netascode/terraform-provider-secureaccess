@@ -35,4 +35,4 @@ data "secureaccess_dlp_builtin_data_identifiers" "example" {
 
 Read-Only:
 
-- `id` (String) Id of the DLP Builtin Data Identifier.
+- `id` (String) ID of the DLP Builtin Data Identifier.

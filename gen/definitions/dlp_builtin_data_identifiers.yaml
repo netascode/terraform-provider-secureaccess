@@ -19,6 +19,6 @@ attributes:
       - model_name: id
         type: String
         resource_id: true
-        description: Id of the DLP Builtin Data Identifier.
+        description: ID of the DLP Builtin Data Identifier.
         exclude_example: true
         exclude_test: true
