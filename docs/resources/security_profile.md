@@ -4,16 +4,12 @@ page_title: "secureaccess_security_profile Resource - terraform-provider-securea
 subcategory: "Secure"
 description: |-
   This resource manages an Internet Security Profile.
-  The Threat Category, the Notification Page and the Do Not Decrypt list are referenced by their IDs, see the data sources secureaccess_threat_category and secureaccess_notification_page.
-  The options follow the Web UI. Like in the Web UI, Single Sign-On (SSO) needs decryption enabled, and the Do Not Decrypt list only exists with decryption enabled.
   The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
 ---
 
 # secureaccess_security_profile (Resource)
 
 This resource manages an Internet Security Profile.
- The Threat Category, the Notification Page and the Do Not Decrypt list are referenced by their IDs, see the data sources `secureaccess_threat_category` and `secureaccess_notification_page`.
- The options follow the Web UI. Like in the Web UI, Single Sign-On (SSO) needs `decryption` `enabled`, and the Do Not Decrypt list only exists with `decryption` `enabled`.
  The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
 
 ## Example Usage
@@ -38,12 +34,12 @@ resource "secureaccess_security_profile" "example" {
 
 ### Required
 
-- `name` (String) Name of the Security Profile (Web UI Profile name). A change of the name replaces the Security Profile, the old one is deleted first unless `create_before_destroy` is set.
+- `name` (String) Name of the Security Profile (Web UI Profile name). A change of the name replaces the Security Profile.
 - `threat_category_id` (Number) ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories), see the `secureaccess_threat_category` data source.
 
 ### Optional
 
-- `blocked_file_type_ids` (Set of Number) IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types). File Type Blocking is on with at least one ID, and off without any. The API rejects an ID that it does not know.
+- `blocked_file_type_ids` (Set of Number) IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types). File Type Blocking is on with at least one ID, and off without any.
 - `decryption` (String) Decryption of the Security Profile (Web UI Decryption): `enabled` is Enable Decryption, `end_user_notification_only` is End-User Notification Only and `disabled` is Disable Decryption. With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.
   - Choices: `enabled`, `end_user_notification_only`, `disabled`
   - Default value: `disabled`
@@ -56,7 +52,7 @@ resource "secureaccess_security_profile" "example" {
   - Default value: `4`
 - `safe_search` (Boolean) Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch).
   - Default value: `false`
-- `single_sign_on` (Boolean) Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Decryption must be enabled for SSO enforcement, so `decryption` must be `enabled`, like in the Web UI, which does not offer End-User Notification Only and Disable Decryption while SSO is checked.
+- `single_sign_on` (Boolean) Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = "enabled"`.
   - Default value: `false`
 
 ### Read-Only

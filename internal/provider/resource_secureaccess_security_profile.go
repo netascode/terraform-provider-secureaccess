@@ -68,7 +68,7 @@ func (r *SecurityProfileResource) Metadata(ctx context.Context, req resource.Met
 func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internet Security Profile.\n The Threat Category, the Notification Page and the Do Not Decrypt list are referenced by their IDs, see the data sources `secureaccess_threat_category` and `secureaccess_notification_page`.\n The options follow the Web UI. Like in the Web UI, Single Sign-On (SSO) needs `decryption` `enabled`, and the Do Not Decrypt list only exists with `decryption` `enabled`.\n The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internet Security Profile.\n The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -79,7 +79,7 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Security Profile (Web UI Profile name). A change of the name replaces the Security Profile, the old one is deleted first unless `create_before_destroy` is set.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Security Profile (Web UI Profile name). A change of the name replaces the Security Profile.").String,
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.RegexMatches(regexp.MustCompile(`^.+$`), ""),
@@ -99,7 +99,7 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Default:             int64default.StaticInt64(4),
 			},
 			"single_sign_on": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Decryption must be enabled for SSO enforcement, so `decryption` must be `enabled`, like in the Web UI, which does not offer End-User Notification Only and Disable Decryption while SSO is checked.").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`.").AddDefaultValueDescription("false").String,
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(false),
@@ -136,7 +136,7 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Default:             booldefault.StaticBool(false),
 			},
 			"blocked_file_type_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types). File Type Blocking is on with at least one ID, and off without any. The API rejects an ID that it does not know.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types). File Type Blocking is on with at least one ID, and off without any.").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},

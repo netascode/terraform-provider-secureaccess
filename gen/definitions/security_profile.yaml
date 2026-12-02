@@ -2,7 +2,7 @@
 # -> ValidateConfig() - the Web UI locks: Single Sign-On (SSO) needs Enable Decryption, the Do Not Decrypt list only exists under Enable Decryption and Malware Analytics needs File Inspection. Also: list and file type ids above 0
 # -> Create(), Read(), Update() - POST, then PUTs for the options that the POST rejects (planSecurityProfileSettings() plans them from a GET of what the API stores), Read is a GET with `optionalFields`, the profile is read back after a write
 # Manual model
-# -> adjustBody() - removes `id` and, in an Update, the fixed values `bundleTypeId`, `priority` and `aupSettingGroupId` (the generated toBody() writes them into every body)
+# -> adjustBody() - removes `id` and, in an Update, the attributes with a fixed `value` from the body (the generated toBody() writes them into every body)
 # -> adjustRead() - reads the `tf_only` options from the embedded `policySetting` and `fileInspectionSetting` and from `settingGroupBypassInspectionGroupId`, see securityProfileStateFromBody() in helpers_security_profile.go. `decryption` is made up
 # APIBEHAVIOUR: `policySetting` and `fileInspectionSetting` are only embedded in a GET with `optionalFields=["policySetting","fileInspectionSetting"]`, POST and PUT answer with the flat profile
 # APIBEHAVIOUR: POST accepts `name`, `bundleTypeId`, `priority` (required), `securitySettingGroupId`, `aupSettingGroupId`, `landerSettingGroupId` and `restrictionSettingId`, it rejects the options (`saml`, `safeSearch`, `fileEngines`, `swgDisplayBlockPage`,
@@ -48,8 +48,6 @@ adjust_body: true
 adjust_read: true
 res_description: >-
   This resource manages an Internet Security Profile.\n
-  The Threat Category, the Notification Page and the Do Not Decrypt list are referenced by their IDs, see the data sources `secureaccess_threat_category` and `secureaccess_notification_page`.\n
-  The options follow the Web UI. Like in the Web UI, Single Sign-On (SSO) needs `decryption` `enabled`, and the Do Not Decrypt list only exists with `decryption` `enabled`.\n
   The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
 attributes:
   # API fixed values
@@ -71,7 +69,7 @@ attributes:
     string_patterns: ["^.+$"]
     description: >-
       Name of the Security Profile (Web UI Profile name).
-      A change of the name replaces the Security Profile, the old one is deleted first unless `create_before_destroy` is set.
+      A change of the name replaces the Security Profile.
     example: my_security_profile
   - model_name: securitySettingGroupId
     tf_name: threat_category_id
@@ -97,9 +95,7 @@ attributes:
     type: Bool
     tf_only: true
     default_value: false
-    description: >-
-      Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)).
-      Decryption must be enabled for SSO enforcement, so `decryption` must be `enabled`, like in the Web UI, which does not offer End-User Notification Only and Disable Decryption while SSO is checked.
+    description: 'Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`.'
     example: true
     test_value: false
   - model_name: decryption
@@ -153,7 +149,6 @@ attributes:
     tf_only: true
     description: >-
       IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types). File Type Blocking is on with at least one ID, and off without any.
-      The API rejects an ID that it does not know.
     example: 16
     test_value: '[16, 18]'
   - model_name: mcpSemanticInspection
