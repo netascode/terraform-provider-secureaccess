@@ -16,16 +16,19 @@ This resource manages Access Policy Rule Defaults and Global Settings.
 
 ```terraform
 resource "secureaccess_access_policy_settings" "example" {
-  zero_trust_access_authentication         = true
-  zero_trust_access_authentication_timeout = 485
-  editing_session_duration                 = 55
-  editing_session_extension                = 6
-  global_ips_profile_id                    = "654321"
-  microsoft_365_compatibility              = true
-  decryption_global                        = true
-  decryption_disable_for_sources           = ["10.10.0.0/24"]
-  log_decrypted_internet_destinations      = true
-  log_decrypted_private_resources          = true
+  zta_user_reauthentication           = true
+  zta_user_reauthentication_interval  = 485
+  editing_session_duration            = 55
+  editing_session_extension           = 6
+  ips_profile_id                      = 654321
+  internet_security_profile_id        = 15256616
+  private_security_profile_id         = 15256616
+  tenant_control_profile_id           = 1281818
+  microsoft_365_compatibility         = true
+  decryption_global                   = true
+  decryption_disable_for_sources      = ["10.10.0.0/24"]
+  log_decrypted_internet_destinations = true
+  log_decrypted_private_resources     = true
 }
 ```
 
@@ -35,17 +38,20 @@ resource "secureaccess_access_policy_settings" "example" {
 ### Optional
 
 - `decryption_disable_for_sources` (List of String) List of sources for which decryption is disabled. Accepted formats include IP addresses and CIDR blocks.
-- `decryption_global` (Boolean) Enable or disable global IPS.
+- `decryption_global` (Boolean) Specifies whether global decryption is enabled.
 - `editing_session_duration` (Number) How long an editing session lasts before it automatically expires.
   - Range: `1`-`60`
-- `editing_session_extension` (Number) Allow admins to extend their editing session once it's close to expiring. (minutes per extension)
+- `editing_session_extension` (Number) Allow admins to extend their editing session once it's close to expiring (minutes per extension).
   - Range: `0`-`15`
-- `global_ips_profile_id` (String) Set the IPS posture profile ID.
-- `log_decrypted_internet_destinations` (Boolean) Log decrypted traffic to internet destinations.
-- `log_decrypted_private_resources` (Boolean) Log decrypted traffic to private resources.
-- `microsoft_365_compatibility` (Boolean) Enable or disable Microsoft 365 compatibility.
-- `zero_trust_access_authentication` (Boolean) Enable ZTA authentication timeout.
-- `zero_trust_access_authentication_timeout` (Number) Set the ZTA authentication timeout in minutes.
+- `internet_security_profile_id` (Number) ID of the default Security Profile for internet access.
+- `ips_profile_id` (Number) ID of the default IPS profile.
+- `log_decrypted_internet_destinations` (Boolean) Specifies whether decrypted traffic to internet destinations is logged.
+- `log_decrypted_private_resources` (Boolean) Specifies whether decrypted traffic to private resources is logged.
+- `microsoft_365_compatibility` (Boolean) Specifies whether Microsoft 365 compatibility is enabled.
+- `private_security_profile_id` (Number) ID of the default Security Profile for private access.
+- `tenant_control_profile_id` (Number) ID of the default Tenant Control profile.
+- `zta_user_reauthentication` (Boolean) Specifies whether ZTA users reauthenticate at regular intervals.
+- `zta_user_reauthentication_interval` (Number) Frequency in minutes with which ZTA users verify their identity.
   - Range: `1`-`43200`
 
 ### Read-Only

@@ -68,12 +68,12 @@ func (d *RegisteredNetworkDataSource) Schema(ctx context.Context, req datasource
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Network.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Registered Network.").String,
 				Optional:            true,
 				Computed:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Status of the Network.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Status of the Registered Network.").String,
 				Computed:            true,
 			},
 			"is_dynamic": schema.BoolAttribute{

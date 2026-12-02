@@ -37,7 +37,7 @@ attributes:
         type: String
         mandatory: true
         id: true
-        description: Identifier of the data identifier.
+        description: ID of the data identifier.
         example: c9023098-7717-40e5-8e94-1f0687f125f6
         minimum_test_value: secureaccess_dlp_custom_data_identifier.test1.id
         test_value: secureaccess_dlp_custom_data_identifier.test1.id
@@ -55,7 +55,7 @@ attributes:
         type: String
         id: true
         mandatory: true
-        description: Identifier of the data identifier.
+        description: ID of the data identifier.
         example: c9023098-7717-40e5-8e94-1f0687f125f6
         test_value: secureaccess_dlp_custom_data_identifier.test2.id
       # - model_name: name

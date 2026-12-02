@@ -70,7 +70,9 @@ type AccessRule struct {
 	DestinationOperatorNetworkService  types.String                       `tfsdk:"destination_operator_network_service"`
 	LogLevel                           types.String                       `tfsdk:"log_level"`
 	TrafficType                        types.String                       `tfsdk:"traffic_type"`
-	PublicSecurityProfileId            types.Int64                        `tfsdk:"public_security_profile_id"`
+	ZtaUserReauthentication            types.Bool                         `tfsdk:"zta_user_reauthentication"`
+	ZtaUserReauthenticationInterval    types.Int64                        `tfsdk:"zta_user_reauthentication_interval"`
+	InternetSecurityProfileId          types.Int64                        `tfsdk:"internet_security_profile_id"`
 	PrivateSecurityProfileId           types.Int64                        `tfsdk:"private_security_profile_id"`
 	TenantControlProfileId             types.Int64                        `tfsdk:"tenant_control_profile_id"`
 	IpsProfileId                       types.Int64                        `tfsdk:"ips_profile_id"`
@@ -293,8 +295,14 @@ func (data AccessRule) toBody(ctx context.Context, state AccessRule) string {
 	if !data.TrafficType.IsNull() {
 		body, _ = sjson.Set(body, "ruleSettings.-1", map[string]any{"settingName": "umbrella.default.traffic", "settingValue": data.TrafficType.ValueString()})
 	}
-	if !data.PublicSecurityProfileId.IsNull() {
-		body, _ = sjson.Set(body, "ruleSettings.-1", map[string]any{"settingName": "umbrella.posture.webProfileId", "settingValue": data.PublicSecurityProfileId.ValueInt64()})
+	if !data.ZtaUserReauthentication.IsNull() {
+		body, _ = sjson.Set(body, "ruleSettings.-1", map[string]any{"settingName": "sse.ztaAuthnTimeoutEnabled", "settingValue": data.ZtaUserReauthentication.ValueBool()})
+	}
+	if !data.ZtaUserReauthenticationInterval.IsNull() {
+		body, _ = sjson.Set(body, "ruleSettings.-1", map[string]any{"settingName": "sse.ztaAuthnTimeoutMinutes", "settingValue": data.ZtaUserReauthenticationInterval.ValueInt64()})
+	}
+	if !data.InternetSecurityProfileId.IsNull() {
+		body, _ = sjson.Set(body, "ruleSettings.-1", map[string]any{"settingName": "umbrella.posture.webProfileId", "settingValue": data.InternetSecurityProfileId.ValueInt64()})
 	}
 	if !data.PrivateSecurityProfileId.IsNull() {
 		body, _ = sjson.Set(body, "ruleSettings.-1", map[string]any{"settingName": "umbrella.posture.privateSecurityProfileId", "settingValue": data.PrivateSecurityProfileId.ValueInt64()})
@@ -504,10 +512,20 @@ func (data *AccessRule) fromBody(ctx context.Context, res gjson.Result) {
 	} else {
 		data.TrafficType = types.StringNull()
 	}
-	if value := res.Get(`ruleSettings.#(settingName=="umbrella.posture.webProfileId").settingValue`); value.Exists() && value.Type != gjson.Null {
-		data.PublicSecurityProfileId = types.Int64Value(value.Int())
+	if value := res.Get(`ruleSettings.#(settingName=="sse.ztaAuthnTimeoutEnabled").settingValue`); value.Exists() && value.Type != gjson.Null {
+		data.ZtaUserReauthentication = types.BoolValue(value.Bool())
 	} else {
-		data.PublicSecurityProfileId = types.Int64Null()
+		data.ZtaUserReauthentication = types.BoolNull()
+	}
+	if value := res.Get(`ruleSettings.#(settingName=="sse.ztaAuthnTimeoutMinutes").settingValue`); value.Exists() && value.Type != gjson.Null {
+		data.ZtaUserReauthenticationInterval = types.Int64Value(value.Int())
+	} else {
+		data.ZtaUserReauthenticationInterval = types.Int64Null()
+	}
+	if value := res.Get(`ruleSettings.#(settingName=="umbrella.posture.webProfileId").settingValue`); value.Exists() && value.Type != gjson.Null {
+		data.InternetSecurityProfileId = types.Int64Value(value.Int())
+	} else {
+		data.InternetSecurityProfileId = types.Int64Null()
 	}
 	if value := res.Get(`ruleSettings.#(settingName=="umbrella.posture.privateSecurityProfileId").settingValue`); value.Exists() && value.Type != gjson.Null {
 		data.PrivateSecurityProfileId = types.Int64Value(value.Int())
@@ -731,10 +749,20 @@ func (data *AccessRule) fromBodyPartial(ctx context.Context, res gjson.Result) {
 	} else {
 		data.TrafficType = types.StringNull()
 	}
-	if value := res.Get(`ruleSettings.#(settingName=="umbrella.posture.webProfileId").settingValue`); value.Exists() && value.Type != gjson.Null && !data.PublicSecurityProfileId.IsNull() {
-		data.PublicSecurityProfileId = types.Int64Value(value.Int())
+	if value := res.Get(`ruleSettings.#(settingName=="sse.ztaAuthnTimeoutEnabled").settingValue`); value.Exists() && value.Type != gjson.Null && !data.ZtaUserReauthentication.IsNull() {
+		data.ZtaUserReauthentication = types.BoolValue(value.Bool())
 	} else {
-		data.PublicSecurityProfileId = types.Int64Null()
+		data.ZtaUserReauthentication = types.BoolNull()
+	}
+	if value := res.Get(`ruleSettings.#(settingName=="sse.ztaAuthnTimeoutMinutes").settingValue`); value.Exists() && value.Type != gjson.Null && !data.ZtaUserReauthenticationInterval.IsNull() {
+		data.ZtaUserReauthenticationInterval = types.Int64Value(value.Int())
+	} else {
+		data.ZtaUserReauthenticationInterval = types.Int64Null()
+	}
+	if value := res.Get(`ruleSettings.#(settingName=="umbrella.posture.webProfileId").settingValue`); value.Exists() && value.Type != gjson.Null && !data.InternetSecurityProfileId.IsNull() {
+		data.InternetSecurityProfileId = types.Int64Value(value.Int())
+	} else {
+		data.InternetSecurityProfileId = types.Int64Null()
 	}
 	if value := res.Get(`ruleSettings.#(settingName=="umbrella.posture.privateSecurityProfileId").settingValue`); value.Exists() && value.Type != gjson.Null && !data.PrivateSecurityProfileId.IsNull() {
 		data.PrivateSecurityProfileId = types.Int64Value(value.Int())

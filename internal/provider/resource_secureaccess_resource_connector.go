@@ -72,18 +72,18 @@ func (r *ResourceConnectorResource) Schema(ctx context.Context, req resource.Sch
 				},
 			},
 			"instance_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The instance ID of the Resource Connector.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Instance ID of the Resource Connector.").String,
 				Required:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates whether the Connector can receive traffic.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Resource Connector can receive traffic.").String,
 				Optional:            true,
 			},
 			"confirmed": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates whether the Connector exists. Once confirmed, it cannot be changed.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Resource Connector exists. Once confirmed, it cannot be changed.").String,
 				Optional:            true,
 			},
 			"hostname": schema.StringAttribute{
@@ -94,25 +94,25 @@ func (r *ResourceConnectorResource) Schema(ctx context.Context, req resource.Sch
 				},
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The status of the Resource Connector.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Status of the Resource Connector.").String,
 				Computed:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"resource_connector_group_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The ID of the Resource Connector Group to which this connector belongs.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Resource Connector Group to which the Resource Connector belongs.").String,
 				Computed:            true,
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"version": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The version of the Resource Connector.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Version of the Resource Connector.").String,
 				Computed:            true,
 			},
 			"delete_on_destroy": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("When `true`, the Resource Connector is removed from Secure Access on destroy. When `false`, it is only removed from the Terraform state.").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Resource Connector is removed from Secure Access on destroy. When `false`, it is only removed from the Terraform state.").AddDefaultValueDescription("false").String,
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(false),

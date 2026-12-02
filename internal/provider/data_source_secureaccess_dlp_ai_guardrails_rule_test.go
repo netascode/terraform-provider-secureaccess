@@ -78,6 +78,8 @@ const testAccDataSourceSecureAccessDLPAIGuardrailsRulePrerequisitesConfig = `
 data "secureaccess_dlp_builtin_classification" "test" {
   name = "Privacy Guardrail"
 }
+# data "secureaccess_dlp_file_types" "all" {}
+# data "secureaccess_dlp_file_type_groups" "all" {}
 `
 
 // End of section. //template:end testPrerequisites

@@ -5,14 +5,12 @@ subcategory: "Resources"
 description: |-
   This resource reads Content Categories.
   If items is empty, all Content Categories are returned, otherwise only the listed ones.
-  If filter is provided, only Content Categories matching the filter are returned.
 ---
 
 # secureaccess_content_categories (Data Source)
 
 This resource reads Content Categories.
  If `items` is empty, all Content Categories are returned, otherwise only the listed ones.
- If `filter` is provided, only Content Categories matching the filter are returned.
 
 ## Example Usage
 
@@ -30,7 +28,6 @@ data "secureaccess_content_categories" "example" {
 
 ### Optional
 
-- `filter` (String) Case-insensitive substring used to filter content category lists by name.
 - `items` (Attributes Map) Map of Content Categories. The key of the map is the name of the individual Content Category. (see [below for nested schema](#nestedatt--items))
 
 <a id="nestedatt--items"></a>
@@ -38,6 +35,6 @@ data "secureaccess_content_categories" "example" {
 
 Read-Only:
 
-- `deprecated` (Boolean) Indicates if the Content Category is deprecated.
-- `id` (Number) Id of the Content Category.
+- `deprecated` (Boolean) Specifies whether the Content Category is deprecated.
+- `id` (Number) ID of the Content Category.
 - `type` (String) Type of the Content Category.

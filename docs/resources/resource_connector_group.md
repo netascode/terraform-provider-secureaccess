@@ -29,31 +29,31 @@ resource "secureaccess_resource_connector_group" "example" {
 - `environment` (String) Environment in which agents will be deployed.
   - Choices: `aws`, `azure`, `container`, `esx`
 - `name` (String) Name of the Resource Connector Group.
-- `region` (String) The region where to deploy Resource Connector Group on Cisco Secure Access.
+- `region` (String) Region where the Resource Connector Group is deployed in Cisco Secure Access.
 
 ### Optional
 
 - `dns_servers` (Attributes List) Use alternate DNS servers to resolve private resources based on domain. (see [below for nested schema](#nestedatt--dns_servers))
-- `private_resource_ids` (List of Number) The list of private resource IDs associated with the Resource Connector Group.
+- `private_resource_ids` (Set of Number) IDs of the Private Resources associated with the Resource Connector Group.
 
 ### Read-Only
 
-- `connected_connectors_count` (Number) The number of Connectors in the Resource Connector Group that are connected.
-- `connectors_count` (Number) The number of connectors in the Resource Connector Group.
-- `disconnected_connectors_count` (Number) The number of Connectors in the Resource Connector Group that are disconnected.
-- `failed_update_agents_attempts` (Number) The number of Connectors in the Resource Connector Group that failed to update their agents.
+- `connected_connectors_count` (Number) Number of Connectors in the Resource Connector Group that are connected.
+- `connectors_count` (Number) Number of connectors in the Resource Connector Group.
+- `disconnected_connectors_count` (Number) Number of Connectors in the Resource Connector Group that are disconnected.
+- `failed_update_agents_attempts` (Number) Number of Connectors in the Resource Connector Group that failed to update their agents.
 - `id` (String) Id of the object
-- `need_update_connectors_count` (Number) The number of Connectors in the Resource Connector Group that need an update.
-- `provisioning_key_expires_at` (String) The expiration date and time of the Resource Connector Group's provisioning key.
-- `status` (String) The label that describes the status of the Resource Connector Group.
-- `unable_to_sync_connectors_count` (Number) The number of Connectors in the Resource Connector Group that are unable to sync.
+- `need_update_connectors_count` (Number) Number of Connectors in the Resource Connector Group that need an update.
+- `provisioning_key_expires_at` (String) Expiration date and time of the Resource Connector Group's provisioning key.
+- `status` (String) Label that describes the status of the Resource Connector Group.
+- `unable_to_sync_connectors_count` (Number) Number of Connectors in the Resource Connector Group that are unable to sync.
 
 <a id="nestedatt--dns_servers"></a>
 ### Nested Schema for `dns_servers`
 
 Required:
 
-- `dns_server_id` (Number) The resource ID of the DNS server.
+- `dns_server_id` (Number) ID of the DNS server.
 - `domains` (String) A comma-separated list of domains.
 
 ## Import

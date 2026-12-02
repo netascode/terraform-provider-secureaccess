@@ -27,7 +27,7 @@ data "secureaccess_destination_list" "example" {
 
 ### Read-Only
 
-- `destinations` (Attributes Set) List of destinations in the Destination List (see [below for nested schema](#nestedatt--destinations))
+- `destinations` (Attributes Set) List of destinations in the Destination List. (see [below for nested schema](#nestedatt--destinations))
 - `name` (String) Name of the Destination List.
 
 <a id="nestedatt--destinations"></a>
@@ -36,6 +36,6 @@ data "secureaccess_destination_list" "example" {
 Read-Only:
 
 - `comment` (String) Comment for the destination.
-- `destination` (String) The destination value (domain name, URL, or IPv4 address).
-- `id` (Number) Unique identifier for the destination.
+- `destination` (String) Destination value (domain name, URL, or IPv4 address).
+- `id` (Number) ID of the destination.
 - `type` (String) Type of the destination.

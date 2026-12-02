@@ -59,11 +59,11 @@ attributes:
     - model_name: protocol
       type: String
       mandatory: true
-      enum_values: ["tcp", "udp", "icmp", "any"]
-      lowercase_response: true
+      enum_values: ["TCP", "UDP", "ICMP", "ANY"]
+      case_insensitive: true
       description: Protocol of the Service Object.
-      example: tcp
-      minimum_test_value: '"udp"'
+      example: TCP
+      minimum_test_value: '"UDP"'
     - model_name: ports
       type: List
       element_type: String
@@ -74,7 +74,7 @@ attributes:
 test_prerequisites: |-
   resource "secureaccess_service_object" test {
     name     = "my_service_object_group"
-    protocol = "tcp"
+    protocol = "TCP"
     ports    = ["8080"]
   }
 
@@ -82,7 +82,7 @@ test_prerequisites: |-
     name = "my_service_object_group_prereq"
     literals = [
       {
-        protocol = "tcp"
+        protocol = "TCP"
         ports    = ["9090"]
       }
     ]

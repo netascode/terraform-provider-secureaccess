@@ -38,7 +38,7 @@ data "secureaccess_dlp_custom_classification" "example" {
 
 Read-Only:
 
-- `id` (String) Identifier of the data identifier.
+- `id` (String) ID of the data identifier.
 
 
 <a id="nestedatt--included_data_identifiers"></a>
@@ -46,4 +46,4 @@ Read-Only:
 
 Read-Only:
 
-- `id` (String) Identifier of the data identifier.
+- `id` (String) ID of the data identifier.

@@ -68,7 +68,7 @@ func (d *DLPBuiltinClassificationDataSource) Schema(ctx context.Context, req dat
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the DLP Builtin Data Classification.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the DLP Builtin Classification.").String,
 				Optional:            true,
 				Computed:            true,
 			},

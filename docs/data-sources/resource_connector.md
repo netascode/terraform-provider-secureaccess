@@ -24,14 +24,14 @@ data "secureaccess_resource_connector" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `instance_id` (String) The instance ID of the Resource Connector.
+- `instance_id` (String) Instance ID of the Resource Connector.
 
 ### Read-Only
 
-- `confirmed` (Boolean) Indicates whether the Connector exists. Once confirmed, it cannot be changed.
-- `delete_on_destroy` (Boolean) When `true`, the Resource Connector is removed from Secure Access on destroy. When `false`, it is only removed from the Terraform state.
-- `enabled` (Boolean) Indicates whether the Connector can receive traffic.
+- `confirmed` (Boolean) Specifies whether the Resource Connector exists. Once confirmed, it cannot be changed.
+- `delete_on_destroy` (Boolean) Specifies whether the Resource Connector is removed from Secure Access on destroy. When `false`, it is only removed from the Terraform state.
+- `enabled` (Boolean) Specifies whether the Resource Connector can receive traffic.
 - `hostname` (String) Hostname of the Resource Connector.
-- `resource_connector_group_id` (Number) The ID of the Resource Connector Group to which this connector belongs.
-- `status` (String) The status of the Resource Connector.
-- `version` (String) The version of the Resource Connector.
+- `resource_connector_group_id` (Number) ID of the Resource Connector Group to which the Resource Connector belongs.
+- `status` (String) Status of the Resource Connector.
+- `version` (String) Version of the Resource Connector.

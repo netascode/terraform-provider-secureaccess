@@ -2,7 +2,9 @@
 # -> ValidateConfig() - checks source/destination combinations against `traffic_type` and the logical operators
 #                     and rejects lists together with their individual entries (portal restriction): `destination_application_list_ids`
 #                     with applications or application categories (accepted by the API), `destination_content_category_list_ids`
-#                     with content categories
+#                     with content categories, and the security settings not supported by `traffic_type`
+#                     (`internet_security_profile_id`, `tenant_control_profile_id`, `private_security_profile_id`,
+#                     `zta_user_reauthentication`, `zta_user_reauthentication_interval`)
 # -> Create(), Update() - POST/PUT are retried 3 times (10s, 20s, 30s) if the API rejects referenced IDs (retryAccessRuleInvalidIds)
 # -> Update() - `rulePriority` is read from the API if `priority` is not configured
 # Manual model
@@ -62,7 +64,7 @@ attributes:
     tf_name: name
     type: String
     mandatory: true
-    description: Name of the Access Control Rule.
+    description: Name of the Access Rule.
     example: my_internal_network
     string_min_length: 2
     string_max_length: 50
@@ -70,29 +72,29 @@ attributes:
   - model_name: ruleDescription
     tf_name: description
     type: String
-    description: Description of the Access Control Rule.
+    description: Description of the Access Rule.
     example: Allows access to internal network
     string_max_length: 255
   - model_name: ruleAction
     tf_name: action
     type: String
     mandatory: true
-    description: Action of the Access Control Rule.
+    description: Action of the Access Rule.
     example: allow
     enum_values: ["allow", "block", "warn", "isolate"]
   - model_name: rulePriority
     tf_name: priority
     type: Int64
     description: >-
-      Priority of the Access Control Rule.
+      Priority of the Access Rule.
       This value is respected on creation, but not tracked afterwards.
-      All rules with lower priorities must be created before this rule.
+      All rules with lower priorities must be created before this Access Rule.
     example: 1
     write_only: true
   - model_name: ruleIsEnabled
     tf_name: enabled
     type: Bool
-    description: Indicates whether the Access Control Rule is enabled.
+    description: Specifies whether the Access Rule is enabled.
     example: true
   # Rule Conditions - Sources
   - model_name: ruleConditions
@@ -280,7 +282,7 @@ attributes:
     condition_operator: "="
     tf_name: destination_security_group_tag_all
     type: Bool
-    description: Matches any destination Security Group Tag. Only `true` is supported, omit it otherwise. Only for `PRIVATE_NETWORK` rules.
+    description: Specifies whether the Access Rule matches any destination Security Group Tag. Only `true` is supported, omit it otherwise. Only for `PRIVATE_NETWORK` rules.
     example: true
     exclude_test: true
     exclude_example: true
@@ -329,7 +331,7 @@ attributes:
     type: Bool
     tf_only: true
     description: >-
-      Matches all destination Application Categories. Only `true` is supported, omit it otherwise.
+      Specifies whether the Access Rule matches all destination Application Categories. Only `true` is supported, omit it otherwise.
       Only for `PUBLIC_INTERNET` rules. Cannot be combined with `destination_application_list_ids`.
     example: true
     exclude_test: true
@@ -432,7 +434,7 @@ attributes:
     type: String
     mandatory: true
     enum_values: ["LOG_ALL", "LOG_SECURITY", "LOG_NONE"]
-    description: Logging level for traffic matching the Access Control Rule.
+    description: Logging level for traffic matching the Access Rule.
     example: LOG_ALL
   - model_name: ruleSettings
     setting_name: umbrella.default.traffic
@@ -441,57 +443,60 @@ attributes:
     enum_values: ["PRIVATE_NETWORK", "PUBLIC_INTERNET"]
     mandatory: true
     description: >-
-      Type of the Access Control Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`).
-      The available sources, destinations and actions depend on it.
+      Type of the Access Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`).
+      The available sources, destinations, actions and security settings depend on it.
     example: PRIVATE_NETWORK
-  # - model_name: ruleSettings
-  #   setting_name: sse.ztaAuthnTimeoutEnabled
-  #   tf_name: zero_trust_access_authentication
-  #   type: Bool
-  #   description: Enable ZTA authentication timeout.
-  #   example: true
-  # - model_name: ruleSettings
-  #   setting_name: sse.ztaAuthnTimeoutMinutes
-  #   tf_name: zero_trust_access_authentication_timeout
-  #   type: Int64
-  #   description: Set the ZTA authentication timeout in minutes.
-  #   example: 485
-  #   min_int: 1
-  #   max_int: 43200
+  - model_name: ruleSettings
+    setting_name: sse.ztaAuthnTimeoutEnabled
+    tf_name: zta_user_reauthentication
+    type: Bool
+    description: Specifies whether ZTA users reauthenticate at regular intervals. Only for `PRIVATE_NETWORK` rules.
+    example: true
+  - model_name: ruleSettings
+    setting_name: sse.ztaAuthnTimeoutMinutes
+    tf_name: zta_user_reauthentication_interval
+    type: Int64
+    description: Frequency in minutes with which ZTA users verify their identity. Only for `PRIVATE_NETWORK` rules.
+    example: 485
+    min_int: 1
+    max_int: 43200
   # - model_name: ruleSettings
   #   setting_name: umbrella.posture.profileIdClientbased
-  #   tf_name: zero_trust_access_client_based_profile_id
+  #   tf_name: zta_client_based_profile_id
   #   type: Int64
   #   description: Set the client-based posture profile ID.
   #   example: 789012
   #   exclude_test: true
   - model_name: ruleSettings
     setting_name: umbrella.posture.webProfileId
-    tf_name: public_security_profile_id
+    tf_name: internet_security_profile_id
     type: Int64
-    description: Set the public security profile ID.
+    description: ID of the Security Profile for internet access. Only for `PUBLIC_INTERNET` rules.
     example: 15256616
     exclude_test: true
+    exclude_example: true
   - model_name: ruleSettings
     setting_name: umbrella.posture.privateSecurityProfileId
     tf_name: private_security_profile_id
     type: Int64
-    description: Set the private security profile ID.
+    description: ID of the Security Profile for private access. Only for `PRIVATE_NETWORK` rules.
     example: 15256616
     exclude_test: true
   - model_name: ruleSettings
     setting_name: sse.tenantControlProfileId
     tf_name: tenant_control_profile_id
     type: Int64
-    description: Set the tenant control profile ID.
+    description: ID of the Tenant Control profile. Only for `PUBLIC_INTERNET` rules.
     example: 1281818
     exclude_test: true
+    exclude_example: true
   - model_name: ruleSettings
     setting_name: umbrella.posture.ipsProfileId
     tf_name: ips_profile_id
     type: Int64
-    description: Set the IPS posture profile ID.
+    description: ID of the IPS profile.
     example: 524837
+    exclude_test: true
 
 test_prerequisites: |-
   resource "secureaccess_network_object" test {
@@ -502,6 +507,6 @@ test_prerequisites: |-
 
   resource "secureaccess_service_object" test {
     name     = "my_access_rule_service_object"
-    protocol = "tcp"
+    protocol = "TCP"
     ports    = ["8080"]
   }

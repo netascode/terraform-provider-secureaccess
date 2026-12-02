@@ -76,11 +76,11 @@ func (r *RegisteredNetworkResource) Schema(ctx context.Context, req resource.Sch
 				},
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Network.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Registered Network.").String,
 				Required:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Status of the Network.").AddStringEnumDescription("OPEN", "CLOSED").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Status of the Registered Network.").AddStringEnumDescription("OPEN", "CLOSED").String,
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf("OPEN", "CLOSED"),

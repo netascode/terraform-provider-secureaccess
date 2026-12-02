@@ -24,9 +24,9 @@ data "secureaccess_content_category_list" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `name` (String) Name of the Content Category List
+- `name` (String) Name of the Content Category List.
 
 ### Read-Only
 
-- `is_default` (Boolean) Indicates if the Content Category List is the default one
-- `type` (String) Type of the Content Category List
+- `is_default` (Boolean) Specifies whether the Content Category List is the default one.
+- `type` (String) Type of the Content Category List.

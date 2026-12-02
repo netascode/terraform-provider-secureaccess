@@ -24,6 +24,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
@@ -86,7 +87,7 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				},
 			},
 			"device_type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The type of device that establishes the network tunnel.").AddStringEnumDescription("ASA", "AWS S2S VPN", "AZURE S2S VPN", "FTD", "ISR", "Meraki MX", "Viptela cEdge", "Viptela vEdge", "other").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of device that establishes the Network Tunnel Group.").AddStringEnumDescription("ASA", "AWS S2S VPN", "AZURE S2S VPN", "FTD", "ISR", "Meraki MX", "Viptela cEdge", "Viptela vEdge", "other").String,
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf("ASA", "AWS S2S VPN", "AZURE S2S VPN", "FTD", "ISR", "Meraki MX", "Viptela cEdge", "Viptela vEdge", "other"),
@@ -96,11 +97,11 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				},
 			},
 			"region": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.").String,
 				Required:            true,
 			},
 			"backup_region": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The name of the backup region.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the backup region.").String,
 				Optional:            true,
 			},
 			"tunnel_id_format_email": schema.StringAttribute{
@@ -121,7 +122,7 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				},
 			},
 			"preshared_key": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Passphrase for the network tunnel. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Passphrase for the Network Tunnel Group. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.").String,
 				Required:            true,
 				Sensitive:           true,
 				Validators: []validator.String{
@@ -133,7 +134,7 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				},
 			},
 			"routing_type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Type of routing for the network tunnel.").AddStringEnumDescription("static", "bgp", "nat").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of routing for the Network Tunnel Group.").AddStringEnumDescription("static", "bgp", "nat").String,
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf("static", "bgp", "nat"),
@@ -145,23 +146,23 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				Optional:            true,
 			},
 			"bgp_as_number": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").String,
 				Optional:            true,
 			},
 			"bgp_multihop_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("BGP hop count for the network tunnel.").AddIntegerRangeDescription(1, 64).String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP hop count for the Network Tunnel Group.").AddIntegerRangeDescription(1, 64).String,
 				Optional:            true,
 				Validators: []validator.Int64{
 					int64validator.Between(1, 64),
 				},
 			},
 			"bgp_multihop_ip_ranges": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Public and private address ranges used internally by your organization for BGP multihop configuration.").String,
 				ElementType:         types.StringType,
 				Optional:            true,
 			},
 			"bgp_peering_types": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("").AddStringEnumDescription("ipv4", "ipv6").String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP peering types for the Network Tunnel Group.").AddStringEnumDescription("ipv4", "ipv6").String,
 				ElementType:         types.StringType,
 				Optional:            true,
 				Validators: []validator.Set{
@@ -171,15 +172,46 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				},
 			},
 			"bgp_override_summarization": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates if BGP summarization should be overridden.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether BGP summarization is overridden.").String,
 				Optional:            true,
 			},
 			"ipv6_routing": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates if IPv6 is enabled for the network tunnel in addition to IPv4.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether IPv6 is enabled for the Network Tunnel Group in addition to IPv4.").String,
 				Optional:            true,
 			},
+			"nat_source_csa_to_site_cidr": schema.StringAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Translate All source IP addresses to provided range for CSA to Site communication.").String,
+				Optional:            true,
+			},
+			"nat_destination_mappings": schema.ListNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("NAT destination mappings.").String,
+				Optional:            true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"name": schema.StringAttribute{
+							MarkdownDescription: helpers.NewAttributeDescription("Name of the routing rule.").String,
+							Required:            true,
+						},
+						"direction": schema.StringAttribute{
+							MarkdownDescription: helpers.NewAttributeDescription("Direction of the routing rule.").AddStringEnumDescription("cloud-to-branch", "branch-to-cloud").String,
+							Required:            true,
+							Validators: []validator.String{
+								stringvalidator.OneOf("cloud-to-branch", "branch-to-cloud"),
+							},
+						},
+						"original_cidr": schema.StringAttribute{
+							MarkdownDescription: helpers.NewAttributeDescription("Original CIDR.").String,
+							Required:            true,
+						},
+						"translated_cidr": schema.StringAttribute{
+							MarkdownDescription: helpers.NewAttributeDescription("Translated CIDR.").String,
+							Required:            true,
+						},
+					},
+				},
+			},
 			"hubs": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Remote connection endpoints for connecting network tunnel group").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Remote connection endpoints of the Network Tunnel Group.").String,
 				Computed:            true,
 				PlanModifiers: []planmodifier.List{
 					planmodifiers.ConditionalUseStateForUnknownList("region"),
@@ -191,11 +223,11 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 							Computed:            true,
 						},
 						"is_primary": schema.BoolAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Indicates if the hub is the primary hub.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the hub is the primary hub.").String,
 							Computed:            true,
 						},
 						"tunnel_id": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Tunnel ID").String,
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the tunnel.").String,
 							Computed:            true,
 						},
 						"datacenter_name": schema.StringAttribute{
@@ -223,6 +255,20 @@ func (r *NetworkTunnelGroupResource) Configure(_ context.Context, req resource.C
 
 // End of section. //template:end model
 
+var _ resource.ResourceWithValidateConfig = &NetworkTunnelGroupResource{}
+
+// ValidateConfig requires `nat_source_csa_to_site_cidr` when `routing_type` is `nat`.
+func (r *NetworkTunnelGroupResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var config NetworkTunnelGroup
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() || config.RoutingType.IsUnknown() || config.NatSourceCsaToSiteCidr.IsUnknown() {
+		return
+	}
+	if config.RoutingType.ValueString() == "nat" && config.NatSourceCsaToSiteCidr.ValueString() == "" {
+		resp.Diagnostics.AddAttributeError(path.Root("nat_source_csa_to_site_cidr"), "Missing Attribute", "`nat_source_csa_to_site_cidr` is required when `routing_type` is `nat`.")
+	}
+}
+
 // Section below is generated&owned by "gen/generator.go". //template:begin create
 
 func (r *NetworkTunnelGroupResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -241,6 +287,7 @@ func (r *NetworkTunnelGroupResource) Create(ctx context.Context, req resource.Cr
 
 	// Create object
 	body := plan.toBody(ctx, NetworkTunnelGroup{})
+	body = plan.adjustBody(ctx, body)
 	res, err := r.client.Post(ctx, plan.getPath(), body, reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (POST/PUT), got error: %s, %s", err, res.String()))
@@ -248,6 +295,8 @@ func (r *NetworkTunnelGroupResource) Create(ctx context.Context, req resource.Cr
 	}
 	plan.Id = types.StringValue(res.Get("id").String())
 	plan.fromBodyUnknowns(ctx, res.Result)
+
+	time.Sleep(4 * time.Second)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Create finished successfully", plan.Id.ValueString()))
 

@@ -13,21 +13,21 @@ attributes:
     example: mydomain.local
   - model_name: description
     type: String
-    description: Description.
+    description: Description of the Internal Domain.
     example: My Internal Domain
   - model_name: includeAllMobileDevices
     type: Bool
-    description: Whether to include all mobile devices.
+    description: Specifies whether all mobile devices are included.
     example: false
   - model_name: includeAllVAs
     tf_name: include_all_virtual_appliances
     type: Bool
-    description: Whether to include all virtual appliances.
+    description: Specifies whether all virtual appliances are included.
     example: false
   - model_name: siteIds
-    type: List
+    type: Set
     element_type: Int64
-    description: The list of site IDs associated with the domain.
+    description: IDs of the Sites associated with the Internal Domain.
     example: "123"
     test_value: "[secureaccess_site.test.id]"
 

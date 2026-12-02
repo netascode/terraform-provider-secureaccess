@@ -20,11 +20,11 @@ attributes:
   - model_name: description
     empty_as_null: true
     type: String
-    description: Description of the rule.
+    description: Description of the DLP AI Guardrails Rule.
     example: My AI Guardrails rule
   - model_name: severity
     type: String
-    description: Severity of the rule.
+    description: Severity of the DLP AI Guardrails Rule.
     mandatory: true
     example: CRITICAL
     enum_values: ["CRITICAL", "ALERT", "WARNING", "INFO"]
@@ -35,7 +35,7 @@ attributes:
   - model_name: enabled
     type: Bool
     mandatory: true
-    description: Whether the rule is enabled.
+    description: Specifies whether the DLP AI Guardrails Rule is enabled.
     example: true
 
   # Data Classification
@@ -73,7 +73,7 @@ attributes:
     tf_name: file_labels
     type: Set
     element_type: String
-    description: Up to 10 labels that this rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
+    description: Up to 10 labels that the DLP AI Guardrails Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
     example: "Confidential"
     max_list: 10
   - model_name: fileSizeConfigType
@@ -121,6 +121,7 @@ attributes:
         type: Int64
         description: ID of the file type.
         example: 250
+        # test_value: data.secureaccess_dlp_file_types.all.items["cdr"].id
       - model_name: name
         type: String
         description: Name of the file type.
@@ -137,6 +138,7 @@ attributes:
         type: Int64
         description: ID of the file type group.
         example: 6
+        # test_value: data.secureaccess_dlp_file_type_groups.all.items["Documents"].id
       - model_name: name
         type: String
         description: Name of the file type group.
@@ -154,6 +156,7 @@ attributes:
         type: Int64
         description: ID of the file type.
         example: 156
+        # test_value: data.secureaccess_dlp_file_types.all.items["dbf"].id
       - model_name: name
         type: String
         description: Name of the file type.
@@ -170,6 +173,7 @@ attributes:
         type: Int64
         description: ID of the file type group.
         example: 2
+        # test_value: data.secureaccess_dlp_file_type_groups.all.items["Compressed files"].id
       - model_name: name
         type: String
         description: Name of the file type group.
@@ -178,7 +182,7 @@ attributes:
     default_value: false
     tf_name: unclassified_files_scan
     type: Bool
-    description: Scan and log files with no labels. Applicable only when `file_labels` is unset.
+    description: Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.
     example: false
   
   # Identities
@@ -267,13 +271,13 @@ attributes:
   - model_name: action
     type: String
     mandatory: true
-    description: Action associated with the rule.
+    description: Action of the DLP AI Guardrails Rule.
     example: BLOCK
     enum_values: ["BLOCK", "MONITOR"]
   - model_name: overrideBlock
     default_value: false
     type: Bool
-    description: Allow override with business justification. Requires `notification_popup` to be set to `true`.
+    description: Specifies whether the user can override the block with a business justification. Requires `notification_popup` to be set to `true`.
     example: false
 
   # User Notifications
@@ -281,7 +285,7 @@ attributes:
     empty_as_null: true
     tf_name: notification_popup
     type: Bool
-    description: Sends endpoint notifications to the user's machine.
+    description: Specifies whether endpoint notifications are sent to the user's machine.
     example: true
   - model_name: edlpNotificationTemplateId
     patch_merge_no_clear: true
@@ -295,13 +299,13 @@ attributes:
     empty_as_null: true
     tf_name: email_notify_actor
     type: Bool
-    description: Sends email notifications to the actor.
+    description: Specifies whether email notifications are sent to the actor.
     example: true
   - model_name: notifyManager
     empty_as_null: true
     tf_name: email_notify_actors_manager
     type: Bool
-    description: Sends email notifications to the actors' manager.
+    description: Specifies whether email notifications are sent to the actor's manager.
     example: true
   - model_name: customEmailsNotification
     empty_as_null: true
@@ -317,7 +321,7 @@ attributes:
     empty_as_null: true
     tf_name: email_notification_template_id
     type: String
-    description: UUID of the notification template.
+    description: ID of the email notification template.
     example: 00000000-0000-0000-0000-000000000000
     exclude_example: true
     exclude_test: true
@@ -326,3 +330,5 @@ test_prerequisites: |-
   data "secureaccess_dlp_builtin_classification" "test" {
     name = "Privacy Guardrail"
   }
+  # data "secureaccess_dlp_file_types" "all" {}
+  # data "secureaccess_dlp_file_type_groups" "all" {}

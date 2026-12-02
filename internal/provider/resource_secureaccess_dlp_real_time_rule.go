@@ -81,18 +81,18 @@ func (r *DLPRealTimeRuleResource) Schema(ctx context.Context, req resource.Schem
 				Required:            true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Description of the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Description of the DLP Real Time Rule.").String,
 				Optional:            true,
 			},
 			"severity": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Severity of the rule.").AddStringEnumDescription("CRITICAL", "ALERT", "WARNING", "INFO").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Severity of the DLP Real Time Rule.").AddStringEnumDescription("CRITICAL", "ALERT", "WARNING", "INFO").String,
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf("CRITICAL", "ALERT", "WARNING", "INFO"),
 				},
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the rule is enabled.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the DLP Real Time Rule is enabled.").String,
 				Required:            true,
 			},
 			"data_classification_scannable_contexts": schema.SetAttribute{
@@ -122,7 +122,7 @@ func (r *DLPRealTimeRuleResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"file_labels": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that this rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that the DLP Real Time Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
 				ElementType:         types.StringType,
 				Optional:            true,
 				Validators: []validator.Set{
@@ -225,7 +225,7 @@ func (r *DLPRealTimeRuleResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"unclassified_files_scan": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Scan and log files with no labels. Applicable only when `file_labels` is unset.").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.").AddDefaultValueDescription("false").String,
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(false),
@@ -270,12 +270,12 @@ func (r *DLPRealTimeRuleResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"destination_list_included_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Destination list IDs included for scanning.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Destination Lists included for scanning.").String,
 				ElementType:         types.StringType,
 				Optional:            true,
 			},
 			"destination_list_excluded_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Destination list IDs excluded from scanning.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Destination Lists excluded from scanning.").String,
 				ElementType:         types.StringType,
 				Optional:            true,
 			},
@@ -404,20 +404,20 @@ func (r *DLPRealTimeRuleResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"action": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Action associated with the rule.").AddStringEnumDescription("BLOCK", "MONITOR").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Action of the DLP Real Time Rule.").AddStringEnumDescription("BLOCK", "MONITOR").String,
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf("BLOCK", "MONITOR"),
 				},
 			},
 			"override_block": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Allow override with business justification. Requires `notification_popup` to be set to `true`.").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the user can override the block with a business justification. Requires `notification_popup` to be set to `true`.").AddDefaultValueDescription("false").String,
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(false),
 			},
 			"notification_popup": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends endpoint notifications to the user's machine.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether endpoint notifications are sent to the user's machine.").String,
 				Optional:            true,
 			},
 			"notification_template_id": schema.StringAttribute{
@@ -425,11 +425,11 @@ func (r *DLPRealTimeRuleResource) Schema(ctx context.Context, req resource.Schem
 				Optional:            true,
 			},
 			"email_notify_actor": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the actor.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the actor.").String,
 				Optional:            true,
 			},
 			"email_notify_actors_manager": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the actors' manager.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the actor's manager.").String,
 				Optional:            true,
 			},
 			"email_notify_custom_recipients": schema.SetAttribute{
@@ -438,7 +438,7 @@ func (r *DLPRealTimeRuleResource) Schema(ctx context.Context, req resource.Schem
 				Optional:            true,
 			},
 			"email_notification_template_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("UUID of the notification template.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the email notification template.").String,
 				Optional:            true,
 			},
 		},

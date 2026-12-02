@@ -5,14 +5,12 @@ subcategory: "Connect"
 description: |-
   This resource reads Resource Connector Groups.
   If items is empty, all Resource Connector Groups are returned, otherwise only the listed ones.
-  If filter is provided, only Resource Connector Groups matching the filter are returned.
 ---
 
 # secureaccess_resource_connector_groups (Data Source)
 
 This resource reads Resource Connector Groups.
  If `items` is empty, all Resource Connector Groups are returned, otherwise only the listed ones.
- If `filter` is provided, only Resource Connector Groups matching the filter are returned.
 
 ## Example Usage
 
@@ -30,7 +28,6 @@ data "secureaccess_resource_connector_groups" "example" {
 
 ### Optional
 
-- `filter` (String) Case-insensitive substring used to filter resource connector groups by name.
 - `items` (Attributes Map) Map of Resource Connector Groups. The key of the map is the name of the individual Resource Connector Group. (see [below for nested schema](#nestedatt--items))
 
 <a id="nestedatt--items"></a>
@@ -38,14 +35,14 @@ data "secureaccess_resource_connector_groups" "example" {
 
 Read-Only:
 
-- `connected_connectors_count` (Number) The number of Connectors in the Resource Connector Group that are connected.
-- `connectors_count` (Number) The number of connectors in the Resource Connector Group.
-- `disconnected_connectors_count` (Number) The number of Connectors in the Resource Connector Group that are disconnected.
+- `connected_connectors_count` (Number) Number of Connectors in the Resource Connector Group that are connected.
+- `connectors_count` (Number) Number of connectors in the Resource Connector Group.
+- `disconnected_connectors_count` (Number) Number of Connectors in the Resource Connector Group that are disconnected.
 - `environment` (String) Environment in which agents will be deployed.
-- `failed_update_agents_attempts` (Number) The number of Connectors in the Resource Connector Group that failed to update their agents.
-- `id` (String) Id of the Resource Connector Group.
-- `need_update_connectors_count` (Number) The number of Connectors in the Resource Connector Group that need an update.
-- `provisioning_key_expires_at` (String) The expiration date and time of the Resource Connector Group's provisioning key.
-- `region` (String) The region where to deploy Resource Connector Group on Cisco Secure Access.
-- `status` (String) The label that describes the status of the Resource Connector Group.
-- `unable_to_sync_connectors_count` (Number) The number of Connectors in the Resource Connector Group that are unable to sync.
+- `failed_update_agents_attempts` (Number) Number of Connectors in the Resource Connector Group that failed to update their agents.
+- `id` (String) ID of the Resource Connector Group.
+- `need_update_connectors_count` (Number) Number of Connectors in the Resource Connector Group that need an update.
+- `provisioning_key_expires_at` (String) Expiration date and time of the Resource Connector Group's provisioning key.
+- `region` (String) Region where the Resource Connector Group is deployed in Cisco Secure Access.
+- `status` (String) Label that describes the status of the Resource Connector Group.
+- `unable_to_sync_connectors_count` (Number) Number of Connectors in the Resource Connector Group that are unable to sync.

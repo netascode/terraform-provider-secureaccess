@@ -122,6 +122,7 @@ type YamlConfig struct {
 	AdjustRead          bool                  `yaml:"adjust_read"`
 	DeprecationMessage  string                `yaml:"deprecation_message"`
 	NoId                bool                  `yaml:"no_id"`
+	DelayOnCreate       int                   `yaml:"delay_on_create"`
 	DelayOnDelete       int                   `yaml:"delay_on_delete"`
 	ResourceIdModelName string                `yaml:"resource_id_model_name"`
 	SettingsList        bool                  `yaml:"settings_list"`
@@ -160,7 +161,6 @@ type YamlConfigAttribute struct {
 	MaxFloat                    float64               `yaml:"max_float"`
 	MapKeyExample               string                `yaml:"map_key_example"`
 	MapKeyModelName             string                `yaml:"map_key_model_name"`
-	MapOfMaps                   bool                  `yaml:"map_of_maps"`
 	OrderedList                 bool                  `yaml:"ordered_list"`
 	StringPatterns              []string              `yaml:"string_patterns"`
 	StringMinLength             int64                 `yaml:"string_min_length"`
@@ -168,7 +168,7 @@ type YamlConfigAttribute struct {
 	Computed                    bool                  `yaml:"computed"`
 	Optional                    bool                  `yaml:"optional"`
 	ComputedRefreshValue        bool                  `yaml:"computed_refresh_value"`
-	LowercaseResponse           bool                  `yaml:"lowercase_response"`
+	CaseInsensitive             bool                  `yaml:"case_insensitive"`
 	ComputedBodyParam           bool                  `yaml:"computed_body_param"`
 	ComputedDependsOn           []string              `yaml:"computed_depends_on"`
 	DefaultValue                string                `yaml:"default_value"`
@@ -673,8 +673,8 @@ func (attr *YamlConfigAttribute) init(parentGoTypeName string) error {
 		attr.MapKeyModelName = "name"
 	}
 
-	if attr.LowercaseResponse && attr.Type != "String" {
-		return fmt.Errorf("%q: `lowercase_response: true` can only be used with `type: String`", attr.TfName)
+	if attr.CaseInsensitive && attr.Type != "String" {
+		return fmt.Errorf("%q: `case_insensitive: true` can only be used with `type: String`", attr.TfName)
 	}
 
 	if attr.ComputedRefreshValue && !attr.Computed {
@@ -842,9 +842,6 @@ func validateBulk(config YamlConfig) error {
 	}
 	if items := GetAttributeByTfName(config.Attributes, "items"); !IsNestedMap(items) {
 		return fmt.Errorf("`is_bulk: true` requires a top level nested Map attribute with `tf_name: items`")
-	}
-	if filter := GetAttributeByTfName(config.Attributes, "filter"); filter.TfName != "" && (filter.Type != "String" || !filter.TfOnly || !filter.DataSourceOptionalParameter) {
-		return fmt.Errorf("`is_bulk: true` requires the `filter` attribute to be a `tf_only` String with `data_source_optional_parameter: true`")
 	}
 	return nil
 }

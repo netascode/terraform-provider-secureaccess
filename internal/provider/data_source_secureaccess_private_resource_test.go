@@ -19,6 +19,7 @@ package provider
 
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -33,9 +34,8 @@ func TestAccDataSourceSecureAccessPrivateResource(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "name", "my private resource"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "description", "This is my private resource"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "endpoint_connection_methods.0.type", "client"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "endpoint_connection_methods.0.client_reachable_addresses.0", "192.168.1.0/24"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "addresses.0.addresses.0", "192.168.1.0/24"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.protocol", "http/https"))
+	checks = append(checks, resource.TestMatchResourceAttr("data.secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.protocol", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("HTTP/HTTPS")+`$`)))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.ports", "443"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -67,7 +67,7 @@ func testAccDataSourceSecureAccessPrivateResourceConfig() string {
 	config += `	addresses = [{` + "\n"
 	config += `		addresses = ["192.168.1.0/24"]` + "\n"
 	config += `		protocols_and_ports = [{` + "\n"
-	config += `			protocol = "http/https"` + "\n"
+	config += `			protocol = "HTTP/HTTPS"` + "\n"
 	config += `			ports = "443"` + "\n"
 	config += `		}]` + "\n"
 	config += `	}]` + "\n"

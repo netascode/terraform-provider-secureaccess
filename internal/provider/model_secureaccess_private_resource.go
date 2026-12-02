@@ -47,7 +47,7 @@ type PrivateResource struct {
 
 type PrivateResourceEndpointConnectionMethods struct {
 	Type                      types.String `tfsdk:"type"`
-	ClientReachableAddresses  types.List   `tfsdk:"client_reachable_addresses"`
+	ClientReachableAddresses  types.Set    `tfsdk:"client_reachable_addresses"`
 	BrowserExternalFqdnPrefix types.String `tfsdk:"browser_external_fqdn_prefix"`
 	BrowserProtocol           types.String `tfsdk:"browser_protocol"`
 	BrowserSni                types.String `tfsdk:"browser_sni"`
@@ -208,9 +208,9 @@ func (data *PrivateResource) fromBody(ctx context.Context, res gjson.Result) {
 				data.Type = types.StringNull()
 			}
 			if value := res.Get("reachableAddresses"); value.Exists() {
-				data.ClientReachableAddresses = helpers.GetStringList(value.Array())
+				data.ClientReachableAddresses = helpers.GetStringSet(value.Array())
 			} else {
-				data.ClientReachableAddresses = types.ListNull(types.StringType)
+				data.ClientReachableAddresses = types.SetNull(types.StringType)
 			}
 			if value := res.Get("externalFQDNPrefix"); value.Exists() {
 				data.BrowserExternalFqdnPrefix = types.StringValue(value.String())
@@ -252,7 +252,10 @@ func (data *PrivateResource) fromBody(ctx context.Context, res gjson.Result) {
 					parent := &data
 					data := PrivateResourceAddressesProtocolsAndPorts{}
 					if value := res.Get("protocol"); value.Exists() {
-						data.Protocol = types.StringValue(value.String())
+						// Case-insensitive comparison, keep the configured value if it differs only in case
+						if data.Protocol.IsNull() || !strings.EqualFold(data.Protocol.ValueString(), value.String()) {
+							data.Protocol = types.StringValue(value.String())
+						}
 					} else {
 						data.Protocol = types.StringNull()
 					}
@@ -342,9 +345,9 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 			data.Type = types.StringNull()
 		}
 		if value := res.Get("reachableAddresses"); value.Exists() && !data.ClientReachableAddresses.IsNull() {
-			data.ClientReachableAddresses = helpers.GetStringList(value.Array())
+			data.ClientReachableAddresses = helpers.GetStringSet(value.Array())
 		} else {
-			data.ClientReachableAddresses = types.ListNull(types.StringType)
+			data.ClientReachableAddresses = types.SetNull(types.StringType)
 		}
 		if value := res.Get("externalFQDNPrefix"); value.Exists() && !data.BrowserExternalFqdnPrefix.IsNull() {
 			data.BrowserExternalFqdnPrefix = types.StringValue(value.String())
@@ -411,8 +414,8 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 		}
 		protocolsAndPortsArray := res.Get("protocolPorts")
 		for i := 0; i < len(data.ProtocolsAndPorts); i++ {
-			keys := [...]string{"protocol", "ports"}
-			keyValues := [...]string{data.ProtocolsAndPorts[i].Protocol.ValueString(), data.ProtocolsAndPorts[i].Ports.ValueString()}
+			keys := [...]string{"protocol|@case:lower", "ports"}
+			keyValues := [...]string{strings.ToLower(data.ProtocolsAndPorts[i].Protocol.ValueString()), data.ProtocolsAndPorts[i].Ports.ValueString()}
 
 			parent := &data
 			data := (*parent).ProtocolsAndPorts[i]
@@ -446,7 +449,10 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 				continue
 			}
 			if value := res.Get("protocol"); value.Exists() && !data.Protocol.IsNull() {
-				data.Protocol = types.StringValue(value.String())
+				// Case-insensitive comparison, keep the configured value if it differs only in case
+				if !strings.EqualFold(data.Protocol.ValueString(), value.String()) {
+					data.Protocol = types.StringValue(value.String())
+				}
 			} else {
 				data.Protocol = types.StringNull()
 			}

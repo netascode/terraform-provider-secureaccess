@@ -21,11 +21,11 @@ attributes:
     example: My Notification Page
   - model_name: isDefault
     type: Bool
-    description: Specifies whether this is the default Notification Page.
+    description: Specifies whether the Notification Page is the default one.
     example: true
   - model_name: isSwgDefault
     type: Bool
-    description: Specifies whether this is the default Notification Page for the secure web gateway (SWG). The API returns null if it is not set, which is read as `false`.
+    description: Specifies whether the Notification Page is the default one for the secure web gateway (SWG).
     example: false
   - model_name: contactForm
     type: Bool

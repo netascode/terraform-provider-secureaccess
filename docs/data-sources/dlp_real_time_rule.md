@@ -28,7 +28,7 @@ data "secureaccess_dlp_real_time_rule" "example" {
 
 ### Read-Only
 
-- `action` (String) Action associated with the rule.
+- `action` (String) Action of the DLP Real Time Rule.
 - `all_destinations_scope` (String) Scan traffic for all destinations specified by the scope. Use `NONE` to specify destinations manually.
 - `application_categories_excluded` (Set of String) Application categories excluded from scanning.
 - `application_categories_included` (Attributes Set) Application categories included for scanning. (see [below for nested schema](#nestedatt--application_categories_included))
@@ -36,15 +36,15 @@ data "secureaccess_dlp_real_time_rule" "example" {
 - `applications_included` (Attributes Set) Applications included for scanning. (see [below for nested schema](#nestedatt--applications_included))
 - `data_classification_scannable_contexts` (Set of String) Select where to search for the selected data classifications.
 - `data_classifications` (Attributes Set) Classifications to scan using OR boolean logic. (see [below for nested schema](#nestedatt--data_classifications))
-- `description` (String) Description of the rule.
-- `destination_list_excluded_ids` (Set of String) Destination list IDs excluded from scanning.
-- `destination_list_included_ids` (Set of String) Destination list IDs included for scanning.
-- `email_notification_template_id` (String) UUID of the notification template.
-- `email_notify_actor` (Boolean) Sends email notifications to the actor.
-- `email_notify_actors_manager` (Boolean) Sends email notifications to the actors' manager.
+- `description` (String) Description of the DLP Real Time Rule.
+- `destination_list_excluded_ids` (Set of String) IDs of the Destination Lists excluded from scanning.
+- `destination_list_included_ids` (Set of String) IDs of the Destination Lists included for scanning.
+- `email_notification_template_id` (String) ID of the email notification template.
+- `email_notify_actor` (Boolean) Specifies whether email notifications are sent to the actor.
+- `email_notify_actors_manager` (Boolean) Specifies whether email notifications are sent to the actor's manager.
 - `email_notify_custom_recipients` (Set of String) Sends email notifications to custom email addresses.
-- `enabled` (Boolean) Whether the rule is enabled.
-- `file_labels` (Set of String) Up to 10 labels that this rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
+- `enabled` (Boolean) Specifies whether the DLP Real Time Rule is enabled.
+- `file_labels` (Set of String) Up to 10 labels that the DLP Real Time Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
 - `file_size_configuration_type` (String) Configuration type for file size control. With `RANGE`, all `file_size_*` attributes are required. With `ALL`, none of them can be set.
 - `file_size_from` (Number) Minimum file size for file control. Required with `file_size_configuration_type` `RANGE`.
 - `file_size_from_unit` (String) Unit of the minimum file size for file control. Required with `file_size_configuration_type` `RANGE`.
@@ -56,15 +56,15 @@ data "secureaccess_dlp_real_time_rule" "example" {
 - `file_types_included` (Attributes Set) File types included for file control. (see [below for nested schema](#nestedatt--file_types_included))
 - `identities_excluded` (Attributes Set) Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. Network Tunnel Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_excluded))
 - `identities_included` (Attributes Set) Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. Network Tunnel Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_included))
-- `notification_popup` (Boolean) Sends endpoint notifications to the user's machine.
+- `notification_popup` (Boolean) Specifies whether endpoint notifications are sent to the user's machine.
 - `notification_template_id` (String) ID of the notification template for custom notifications.
-- `override_block` (Boolean) Allow override with business justification. Requires `notification_popup` to be set to `true`.
+- `override_block` (Boolean) Specifies whether the user can override the block with a business justification. Requires `notification_popup` to be set to `true`.
 - `private_resource_groups_excluded` (Attributes Set) Private resource groups excluded from scanning. (see [below for nested schema](#nestedatt--private_resource_groups_excluded))
 - `private_resource_groups_included` (Attributes Set) Private resource groups included for scanning. (see [below for nested schema](#nestedatt--private_resource_groups_included))
 - `private_resources_excluded` (Attributes Set) Private resources excluded from scanning. (see [below for nested schema](#nestedatt--private_resources_excluded))
 - `private_resources_included` (Attributes Set) Private resources included for scanning. (see [below for nested schema](#nestedatt--private_resources_included))
-- `severity` (String) Severity of the rule.
-- `unclassified_files_scan` (Boolean) Scan and log files with no labels. Applicable only when `file_labels` is unset.
+- `severity` (String) Severity of the DLP Real Time Rule.
+- `unclassified_files_scan` (Boolean) Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.
 
 <a id="nestedatt--application_categories_included"></a>
 ### Nested Schema for `application_categories_included`
