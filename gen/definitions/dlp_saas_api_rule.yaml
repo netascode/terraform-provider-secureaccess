@@ -23,11 +23,11 @@ attributes:
   - model_name: description
     empty_as_null: true
     type: String
-    description: Description of the rule.
+    description: Description of the DLP SaaS API Rule.
     example: My SaaS API rule
   - model_name: severity
     type: String
-    description: Severity of the rule.
+    description: Severity of the DLP SaaS API Rule.
     mandatory: true
     example: CRITICAL
     enum_values: ["CRITICAL", "ALERT", "WARNING", "INFO"]
@@ -38,7 +38,7 @@ attributes:
   - model_name: enabled
     type: Bool
     mandatory: true
-    description: Whether the rule is enabled.
+    description: Specifies whether the DLP SaaS API Rule is enabled.
     example: true
 
   # Data Classification
@@ -47,7 +47,7 @@ attributes:
     type: Set
     element_type: String
     mandatory: true
-    description: Select where to search for the selected data classifications.
+    description: Places to search for the data classifications.
     example: "CONTENT"
     enum_values: ["CONTENT", "FILENAME"]
   - model_name: classifications
@@ -76,7 +76,7 @@ attributes:
     tf_name: platform_name
     mandatory: true
     type: String
-    description: Name of the platform.
+    description: Name of the SaaS API platform.
     example: spark
   - model_name: id
     data_path: ["incrementalConfig", "platforms.0", "instances.0"]
@@ -102,7 +102,7 @@ attributes:
     tf_name: file_mip_and_titus_labels
     type: Set
     element_type: String
-    description: Up to 10 labels that this rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
+    description: Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
     example: "Confidential"
     max_list: 10
   - model_name: fileSizeConfigType
@@ -207,7 +207,7 @@ attributes:
     default_value: false
     tf_name: unclassified_files_scan
     type: Bool
-    description: Scan and log files with no labels. Applicable only when `file_mip_and_titus_labels` is unset.
+    description: Specifies whether files with no labels are scanned and logged. Applicable only when `file_mip_and_titus_labels` is unset.
     example: false
   
   # Identities
@@ -259,7 +259,7 @@ attributes:
     tf_name: user_domain_destinations
     type: Set
     element_type: String
-    description: Manually add user domain destinations.
+    description: User domain destinations to scan.
     example: example.com
   - model_name: owners
     empty_as_null: true
@@ -267,7 +267,7 @@ attributes:
     tf_name: file_owner_email_addresses
     type: Set
     element_type: String
-    description: Manually add user email addresses.
+    description: Email addresses of the file owners to scan.
     example: owner@example.com
 
   # Resources
@@ -279,7 +279,7 @@ attributes:
     tf_name: exposures_included
     data_path: ["incrementalConfig", "exposures.0"]
     type: List
-    description: Select which file sharing exposure to consider in addition to this rule's other settings.
+    description: File sharing exposures to consider in addition to the other settings of the DLP SaaS API Rule.
     attributes:
       - model_name: type
         type: String
@@ -304,7 +304,7 @@ attributes:
   - model_name: action
     type: String
     mandatory: true
-    description: Action associated with the rule.
+    description: Action of the DLP SaaS API Rule.
     example: MONITOR
     enum_values: ["DELETE", "MONITOR"]
 
@@ -313,26 +313,26 @@ attributes:
     empty_as_null: true
     tf_name: email_notify_owner
     type: Bool
-    description: Sends email notifications to the owner.
+    description: Specifies whether email notifications are sent to the owner.
     example: true
   - model_name: notifyActor
     empty_as_null: true
     tf_name: email_notify_actor
     type: Bool
-    description: Sends email notifications to the actor.
+    description: Specifies whether email notifications are sent to the actor.
     example: true
   - model_name: notifyManager
     empty_as_null: true
     tf_name: email_notify_actors_manager
     type: Bool
-    description: Sends email notifications to the actors' manager.
+    description: Specifies whether email notifications are sent to the actor's manager.
     example: true
   - model_name: customEmailsNotification
     empty_as_null: true
     tf_name: email_notify_custom_recipients
     type: Set
     element_type: String
-    description: Sends email notifications to custom email addresses.
+    description: Email addresses of custom recipients of email notifications.
     example: user1@example.com
     exclude_test: true # This is failing on PATCH
   # notificationTemplateUuid conditionally added in model_secureaccess_dlp_saas_api_rule.go
@@ -341,7 +341,7 @@ attributes:
     empty_as_null: true
     tf_name: email_notification_template_id
     type: String
-    description: UUID of the notification template.
+    description: ID of the email notification template.
     example: 00000000-0000-0000-0000-000000000000
     exclude_example: true
     exclude_test: true

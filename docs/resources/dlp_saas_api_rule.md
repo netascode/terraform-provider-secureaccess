@@ -92,30 +92,30 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
 
 ### Required
 
-- `action` (String) Action associated with the rule.
+- `action` (String) Action of the DLP SaaS API Rule.
   - Choices: `DELETE`, `MONITOR`
-- `data_classification_scannable_contexts` (Set of String) Select where to search for the selected data classifications.
+- `data_classification_scannable_contexts` (Set of String) Places to search for the data classifications.
   - Choices: `CONTENT`, `FILENAME`
 - `data_classifications` (Attributes Set) Classifications to scan using OR boolean logic. (see [below for nested schema](#nestedatt--data_classifications))
-- `enabled` (Boolean) Whether the rule is enabled.
+- `enabled` (Boolean) Specifies whether the DLP SaaS API Rule is enabled.
 - `name` (String) Name of the DLP SaaS API Rule.
 - `platform_application_labels` (Set of String) Application labels for the platform instance.
 - `platform_id` (Number) ID of the platform instance.
-- `platform_name` (String) Name of the platform.
-- `severity` (String) Severity of the rule.
+- `platform_name` (String) Name of the SaaS API platform.
+- `severity` (String) Severity of the DLP SaaS API Rule.
   - Choices: `CRITICAL`, `ALERT`, `WARNING`, `INFO`
 
 ### Optional
 
-- `description` (String) Description of the rule.
-- `email_notification_template_id` (String) UUID of the notification template.
-- `email_notify_actor` (Boolean) Sends email notifications to the actor.
-- `email_notify_actors_manager` (Boolean) Sends email notifications to the actors' manager.
-- `email_notify_custom_recipients` (Set of String) Sends email notifications to custom email addresses.
-- `email_notify_owner` (Boolean) Sends email notifications to the owner.
-- `exposures_included` (Attributes List) Select which file sharing exposure to consider in addition to this rule's other settings. (see [below for nested schema](#nestedatt--exposures_included))
-- `file_mip_and_titus_labels` (Set of String) Up to 10 labels that this rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
-- `file_owner_email_addresses` (Set of String) Manually add user email addresses.
+- `description` (String) Description of the DLP SaaS API Rule.
+- `email_notification_template_id` (String) ID of the email notification template.
+- `email_notify_actor` (Boolean) Specifies whether email notifications are sent to the actor.
+- `email_notify_actors_manager` (Boolean) Specifies whether email notifications are sent to the actor's manager.
+- `email_notify_custom_recipients` (Set of String) Email addresses of custom recipients of email notifications.
+- `email_notify_owner` (Boolean) Specifies whether email notifications are sent to the owner.
+- `exposures_included` (Attributes List) File sharing exposures to consider in addition to the other settings of the DLP SaaS API Rule. (see [below for nested schema](#nestedatt--exposures_included))
+- `file_mip_and_titus_labels` (Set of String) Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
+- `file_owner_email_addresses` (Set of String) Email addresses of the file owners to scan.
 - `file_size_configuration_type` (String) Configuration type for file size control. With `RANGE`, all `file_size_*` attributes are required. With `ALL`, none of them can be set.
   - Choices: `ALL`, `RANGE`
   - Default value: `ALL`
@@ -131,9 +131,9 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
 - `file_types_included` (Attributes Set) File types included for file control. (see [below for nested schema](#nestedatt--file_types_included))
 - `identities_excluded` (Attributes Set) Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_excluded))
 - `identities_included` (Attributes Set) Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_included))
-- `unclassified_files_scan` (Boolean) Scan and log files with no labels. Applicable only when `file_mip_and_titus_labels` is unset.
+- `unclassified_files_scan` (Boolean) Specifies whether files with no labels are scanned and logged. Applicable only when `file_mip_and_titus_labels` is unset.
   - Default value: `false`
-- `user_domain_destinations` (Set of String) Manually add user domain destinations.
+- `user_domain_destinations` (Set of String) User domain destinations to scan.
 
 ### Read-Only
 

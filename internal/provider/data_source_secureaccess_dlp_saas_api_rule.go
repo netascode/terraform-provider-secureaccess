@@ -73,19 +73,19 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Description of the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Description of the DLP SaaS API Rule.").String,
 				Computed:            true,
 			},
 			"severity": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Severity of the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Severity of the DLP SaaS API Rule.").String,
 				Computed:            true,
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the rule is enabled.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the DLP SaaS API Rule is enabled.").String,
 				Computed:            true,
 			},
 			"data_classification_scannable_contexts": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Select where to search for the selected data classifications.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Places to search for the data classifications.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -106,7 +106,7 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				},
 			},
 			"platform_name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the platform.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the SaaS API platform.").String,
 				Computed:            true,
 			},
 			"platform_id": schema.Int64Attribute{
@@ -119,7 +119,7 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"file_mip_and_titus_labels": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that this rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -208,7 +208,7 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				},
 			},
 			"unclassified_files_scan": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Scan and log files with no labels. Applicable only when `file_mip_and_titus_labels` is unset.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether files with no labels are scanned and logged. Applicable only when `file_mip_and_titus_labels` is unset.").String,
 				Computed:            true,
 			},
 			"identities_included": schema.SetNestedAttribute{
@@ -244,17 +244,17 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				},
 			},
 			"user_domain_destinations": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Manually add user domain destinations.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("User domain destinations to scan.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"file_owner_email_addresses": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Manually add user email addresses.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Email addresses of the file owners to scan.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"exposures_included": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Select which file sharing exposure to consider in addition to this rule's other settings.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("File sharing exposures to consider in addition to the other settings of the DLP SaaS API Rule.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -276,28 +276,28 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				},
 			},
 			"action": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Action associated with the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Action of the DLP SaaS API Rule.").String,
 				Computed:            true,
 			},
 			"email_notify_owner": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the owner.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the owner.").String,
 				Computed:            true,
 			},
 			"email_notify_actor": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the actor.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the actor.").String,
 				Computed:            true,
 			},
 			"email_notify_actors_manager": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the actors' manager.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the actor's manager.").String,
 				Computed:            true,
 			},
 			"email_notify_custom_recipients": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to custom email addresses.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Email addresses of custom recipients of email notifications.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"email_notification_template_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("UUID of the notification template.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the email notification template.").String,
 				Computed:            true,
 			},
 		},
