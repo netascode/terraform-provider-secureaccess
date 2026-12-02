@@ -30,11 +30,13 @@ attributes:
     type: String
     description: The name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.
     example: us-east-1
+    test_value: 'data.secureaccess_regions.test.items["US (Virginia)"].region'
     mandatory: true
   - model_name: backupRegion
     type: String
     description: The name of the backup region.
     example: us-east-2
+    test_value: 'data.secureaccess_regions.test.items["US (Midwest)"].region'
   - model_name: authIdPrefix
     type: String
     tf_name: tunnel_id_format_email
@@ -215,3 +217,6 @@ attributes:
         computed: true
         example: "192.168.0.1"
         description: IP address of the datacenter.
+
+test_prerequisites: |-
+  data "secureaccess_regions" "test" {}

@@ -9,7 +9,7 @@ Documentation: <https://registry.terraform.io/providers/netascode/secureaccess/l
 ## Requirements
 
 - [Terraform](https://www.terraform.io/downloads.html) >= 1.0
-- [Go](https://golang.org/doc/install) >= 1.25
+- [Go](https://golang.org/doc/install) >= 1.26.6
 
 ## Building The Provider
 

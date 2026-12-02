@@ -32,8 +32,6 @@ func TestAccSecureAccessNetworkTunnelGroup(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "name", "my network tunnel group"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "device_type", "ASA"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "region", "us-east-1"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "backup_region", "us-east-2"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "routing_type", "static"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "ipv6_routing", "true"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("secureaccess_network_tunnel_group.test", "hubs.#"))
@@ -45,7 +43,7 @@ func TestAccSecureAccessNetworkTunnelGroup(t *testing.T) {
 
 	var steps []resource.TestStep
 	steps = append(steps, resource.TestStep{
-		Config: testAccSecureAccessNetworkTunnelGroupConfig_all(),
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + testAccSecureAccessNetworkTunnelGroupConfig_all(),
 		Check:  resource.ComposeTestCheckFunc(checks...),
 	})
 	steps = append(steps, resource.TestStep{
@@ -63,6 +61,11 @@ func TestAccSecureAccessNetworkTunnelGroup(t *testing.T) {
 // End of section. //template:end testAcc
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
+
+const testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig = `
+data "secureaccess_regions" "test" {}
+`
+
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccConfigMinimal
@@ -74,8 +77,8 @@ func testAccSecureAccessNetworkTunnelGroupConfig_all() string {
 	config := `resource "secureaccess_network_tunnel_group" "test" {` + "\n"
 	config += `	name = "my network tunnel group"` + "\n"
 	config += `	device_type = "ASA"` + "\n"
-	config += `	region = "us-east-1"` + "\n"
-	config += `	backup_region = "us-east-2"` + "\n"
+	config += `	region = data.secureaccess_regions.test.items["US (Virginia)"].region` + "\n"
+	config += `	backup_region = data.secureaccess_regions.test.items["US (Midwest)"].region` + "\n"
 	config += `	tunnel_id_format_email = "my_prefix"` + "\n"
 	config += `	preshared_key = "t3stingTunn3lNow"` + "\n"
 	config += `	routing_type = "static"` + "\n"
@@ -92,7 +95,7 @@ func TestAccSecureAccessNetworkTunnelGroup_Sequential(t *testing.T) {
 	step_01 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
 		`	name = "my network tunnel group seq"` + "\n" +
 		`	device_type = "ASA"` + "\n" +
-		`	region = "us-east-1"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (Germany)"].region` + "\n" +
 		`	tunnel_id_format_email = "my_prefix"` + "\n" +
 		`	preshared_key = "t3stingTunn3lNow"` + "\n" +
 		`	routing_type = "static"` + "\n" +
@@ -102,7 +105,7 @@ func TestAccSecureAccessNetworkTunnelGroup_Sequential(t *testing.T) {
 	step_02 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
 		`	name = "my network tunnel group seq rename"` + "\n" +
 		`	device_type = "ASA"` + "\n" +
-		`	region = "us-east-1"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
 		`	tunnel_id_format_email = "my_prefix_new"` + "\n" +
 		`	preshared_key = "t3stingTunn3lNow2"` + "\n" +
 		`	routing_type = "static"` + "\n" +
@@ -110,9 +113,9 @@ func TestAccSecureAccessNetworkTunnelGroup_Sequential(t *testing.T) {
 		`}` + "\n"
 
 	steps := []resource.TestStep{{
-		Config: step_01,
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_01,
 	}, {
-		Config: step_02,
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_02,
 	}}
 
 	resource.Test(t, resource.TestCase{

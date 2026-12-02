@@ -313,6 +313,17 @@ func (p *SecureAccessProvider) Resources(ctx context.Context) []func() resource.
 		NewServiceObjectResource,
 		NewServiceObjectGroupResource,
 		NewSiteResource,
+		NewZTANetworkLocationResource,
+		NewZTAProfileResource,
+		NewZTAProfileGroupMappingsResource,
+		NewZTAProfileInternetAccessDestinationListMappingsResource,
+		NewZTAProfileInternetAccessExceptionsResource,
+		NewZTAProfileInternetAccessTrustedNetworkMappingsResource,
+		NewZTAProfilePrivateAccessSteeringDestinationResource,
+		NewZTAProfilePrivateAccessSteeringPrivateResourceMappingsResource,
+		NewZTAProfilePrivateAccessTrustedNetworkMappingsResource,
+		NewZTAProfileUserMappingsResource,
+		NewZTATrustedNetworkResource,
 	}
 }
 
@@ -352,6 +363,7 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewNotificationPageDataSource,
 		NewPrivateResourceDataSource,
 		NewPrivateResourceGroupDataSource,
+		NewRegionsDataSource,
 		NewRegisteredNetworkDataSource,
 		NewResourceConnectorDataSource,
 		NewResourceConnectorGroupDataSource,
@@ -364,6 +376,10 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewTenantControlDataSource,
 		NewTenantsDataSource,
 		NewThreatCategoryDataSource,
+		NewZTANetworkLocationDataSource,
+		NewZTAProfileDataSource,
+		NewZTAProfilePrivateAccessSteeringDestinationDataSource,
+		NewZTATrustedNetworkDataSource,
 	}
 }
 
