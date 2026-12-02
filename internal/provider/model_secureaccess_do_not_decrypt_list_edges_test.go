@@ -1,0 +1,271 @@
+// Copyright © 2023 Cisco Systems, Inc. and its affiliates.
+// All rights reserved.
+//
+// Licensed under the Mozilla Public License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://mozilla.org/MPL/2.0/
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: MPL-2.0
+
+package provider
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
+	"github.com/tidwall/gjson"
+)
+
+// ---- withoutGone: totals, boundary, order, comments -------------------------------------------------------------------
+
+func TestDoNotDecryptListEdgeWithoutGone(t *testing.T) {
+	failure := errors.New(`HTTP Request failed: StatusCode 400, {"message":"destination 'b.com' not found"}`)
+	listed := func(destinations ...string) []gjson.Result {
+		var out []gjson.Result
+		for _, destination := range destinations {
+			out = append(out, gjson.Parse(`{"id":1,"destination":"`+destination+`"}`))
+		}
+		return out
+	}
+	object := func(domains, ips int) gjson.Result {
+		return gjson.Parse(fmt.Sprintf(`{"totalDomains":%d,"totalIps":%d}`, domains, ips))
+	}
+	removal := func(items ...DoNotDecryptListDestinations) doNotDecryptListStep {
+		return doNotDecryptListChangeSteps("n", false, items, nil, nil)[0]
+	}
+
+	t.Run("IP addresses count towards the totals, and the message names the numbers", func(t *testing.T) {
+		// 1 domain and 1 IP address exist, the list holds one destination: it was read incompletely
+		_, skipped, err := removal(dndDestination("a.com", ""), dndDestination("b.com", "")).withoutGone(failure, "b.com", object(1, 1), listed("a.com"))
+		if err == nil || !strings.Contains(err.Error(), "incompletely, 1 of 2 destinations") || skipped != nil {
+			t.Errorf("err = %v, skipped %v", err, skipped)
+		}
+	})
+	t.Run("a list that holds more than the totals say was not read incompletely", func(t *testing.T) {
+		_, skipped, err := removal(dndDestination("a.com", ""), dndDestination("b.com", "")).withoutGone(failure, "b.com", object(1, 0), listed("a.com", "c.com"))
+		if err != nil || !slices.Equal(skipped, []string{"b.com"}) {
+			t.Errorf("err = %v, skipped %v", err, skipped)
+		}
+	})
+	t.Run("skipped keeps the order of the step, it is not sorted", func(t *testing.T) {
+		_, skipped, err := removal(dndDestination("z.com", ""), dndDestination("a.com", ""), dndDestination("m.com", "")).withoutGone(failure, "z.com", object(1, 0), listed("a.com"))
+		if err != nil || !slices.Equal(skipped, []string{"z.com", "m.com"}) {
+			t.Errorf("err = %v, skipped %v", err, skipped)
+		}
+	})
+	t.Run("the repeated request carries no comments", func(t *testing.T) {
+		body, _, err := removal(dndDestination("a.com", "x"), dndDestination("b.com", "y")).withoutGone(failure, "b.com", object(1, 0), listed("a.com"))
+		if err != nil || body != `{"name":"n","removeDestinations":[{"destination":"a.com"}]}` {
+			t.Errorf("body = %s, err = %v", body, err)
+		}
+	})
+}
+
+// ---- ChangeSteps: applications / categories alone, first chunk only -----------------------------------------------------
+
+func TestDoNotDecryptListEdgeChangeStepsAlone(t *testing.T) {
+	t.Run("a category alone is a request", func(t *testing.T) {
+		steps := doNotDecryptListChangeSteps("n", true, nil, nil, []int64{2})
+		if len(steps) != 1 || steps[0].body != `{"name":"n","addDecryptExceptionCategories":[2]}` || !slices.Equal(steps[0].addCategories, []int64{2}) {
+			t.Errorf("got %+v", steps)
+		}
+	})
+	t.Run("an application alone is a request", func(t *testing.T) {
+		steps := doNotDecryptListChangeSteps("n", true, nil, []int64{1}, nil)
+		if len(steps) != 1 || steps[0].body != `{"name":"n","addApplications":[1]}` || !slices.Equal(steps[0].addApplications, []int64{1}) {
+			t.Errorf("got %+v", steps)
+		}
+	})
+	t.Run("an update that only adds a category is a request, not a rename", func(t *testing.T) {
+		state := DoNotDecryptList{Name: types.StringValue("n"), Applications: types.SetNull(types.Int64Type), ContentCategories: dndCategories(10)}
+		plan := state
+		plan.ContentCategories = dndCategories(10, 11)
+		steps := plan.toUpdateSteps(context.Background(), state)
+		if len(steps) != 1 || steps[0].body != `{"name":"n","addDecryptExceptionCategories":[11]}` {
+			t.Errorf("got %+v", steps)
+		}
+	})
+	t.Run("applications and categories belong to the first request only", func(t *testing.T) {
+		steps := doNotDecryptListChangeSteps("n", true, dndDestinations(501), []int64{1}, []int64{2})
+		if len(steps) != 2 {
+			t.Fatalf("got %d requests", len(steps))
+		}
+		if !slices.Equal(steps[0].addApplications, []int64{1}) || !slices.Equal(steps[0].addCategories, []int64{2}) {
+			t.Errorf("first request: %+v %+v", steps[0].addApplications, steps[0].addCategories)
+		}
+		if steps[1].addApplications != nil || steps[1].addCategories != nil {
+			t.Errorf("second request: %+v %+v", steps[1].addApplications, steps[1].addCategories)
+		}
+	})
+}
+
+// ---- toCreateRequest: the POST body is adjusted ---------------------------------------------------------------------------
+
+func TestDoNotDecryptListEdgeCreateRequestBody(t *testing.T) {
+	plan := DoNotDecryptList{Name: types.StringValue("n"), Applications: types.SetNull(types.Int64Type), ContentCategories: dndCategories(72, 415)}
+	body, steps := plan.toCreateRequest(context.Background())
+	if got := gjson.Get(body, "destinations").Raw; got != `[]` {
+		t.Errorf("the API requires destinations, also if there are none: %s", body)
+	}
+	if got := gjson.Get(body, "decryptExceptionCategories").Raw; got != `[72,415]` || len(steps) != 0 {
+		t.Errorf("categories are sent as ids: %s (steps %d)", body, len(steps))
+	}
+}
+
+// ---- ValidateConfig: severity and attribute ---------------------------------------------------------------------------
+
+func TestDoNotDecryptListEdgeValidateConfigDiagnostic(t *testing.T) {
+	ctx := context.Background()
+	s := dndTestSchema(t)
+	model := dndTestModel(types.SetNull(types.Int64Type), nil)
+	model.Destinations = []DoNotDecryptListDestinations{dndDestination("a.com", "first"), dndDestination("a.com", "second")}
+	state := dndTestState(t, s, &model)
+	resp := resource.ValidateConfigResponse{}
+	(&DoNotDecryptListResource{}).ValidateConfig(ctx, resource.ValidateConfigRequest{Config: tfsdk.Config{Schema: s, Raw: state.Raw}}, &resp)
+	if !resp.Diagnostics.HasError() || len(resp.Diagnostics) != 1 {
+		t.Fatalf("a duplicate must be an error: %v", resp.Diagnostics)
+	}
+	if withPath, ok := resp.Diagnostics[0].(diag.DiagnosticWithPath); !ok || !withPath.Path().Equal(path.Root("destinations")) {
+		t.Errorf("not attached to destinations: %#v", resp.Diagnostics[0])
+	}
+}
+
+func TestDoNotDecryptListEdgeValidateConfigNullDestinations(t *testing.T) {
+	ctx := context.Background()
+	s := dndTestSchema(t)
+	elem := s.Attributes["destinations"].GetType().(types.SetType).ElemType.(types.ObjectType)
+	object := func(comment string) attr.Value {
+		return types.ObjectValueMust(elem.AttrTypes, map[string]attr.Value{"id": types.Int64Unknown(), "destination": types.StringNull(), "description": types.StringValue(comment)})
+	}
+	model := dndTestModel(types.SetNull(types.Int64Type), nil)
+	state := dndTestState(t, s, &model)
+	set := types.SetValueMust(elem, []attr.Value{object("a"), object("b")})
+	if diags := state.SetAttribute(ctx, path.Root("destinations"), set); diags.HasError() {
+		t.Fatal(diags)
+	}
+	resp := resource.ValidateConfigResponse{}
+	(&DoNotDecryptListResource{}).ValidateConfig(ctx, resource.ValidateConfigRequest{Config: tfsdk.Config{Schema: s, Raw: state.Raw}}, &resp)
+	if len(resp.Diagnostics) != 0 {
+		t.Errorf("two null destinations are not a duplicate of each other: %v", resp.Diagnostics)
+	}
+}
+
+// ---- CIDR diagnostics: removed vs cleared are not swapped (ModifyPlan and Update) -------------------------------------------
+
+func TestDoNotDecryptListEdgeCidrDiagnosticsDetail(t *testing.T) {
+	ctx := context.Background()
+	s := dndTestSchema(t)
+	stateModel := dndTestModel(types.SetNull(types.Int64Type), nil)
+	stateModel.Destinations = []DoNotDecryptListDestinations{dndDestination("192.0.2.0/24", "x")}
+	for name, tc := range map[string]struct {
+		plan            []DoNotDecryptListDestinations
+		wantRemove      string // part of the detail that must be there
+		wantNotInDetail string
+	}{
+		"the block is removed":                {nil, "would remove: 192.0.2.0/24", "description of"},
+		"the comment of the block is removed": {[]DoNotDecryptListDestinations{dndDestination("192.0.2.0/24", "")}, "would remove the description of: 192.0.2.0/24", "would remove: "},
+	} {
+		check := func(t *testing.T, diags diag.Diagnostics) {
+			t.Helper()
+			if len(diags) != 1 || !strings.Contains(diags[0].Detail(), tc.wantRemove) || strings.Contains(diags[0].Detail(), tc.wantNotInDetail) {
+				t.Errorf("detail = %v", diags)
+			}
+		}
+		t.Run("ModifyPlan: "+name, func(t *testing.T) {
+			state := dndTestState(t, s, &stateModel)
+			model := dndTestModel(types.SetNull(types.Int64Type), nil)
+			model.Destinations = tc.plan
+			plan := dndTestPlan(t, s, &model)
+			resp := resource.ModifyPlanResponse{Plan: plan}
+			NewDoNotDecryptListResource().(resource.ResourceWithModifyPlan).ModifyPlan(ctx, resource.ModifyPlanRequest{State: state, Plan: plan}, &resp)
+			check(t, resp.Diagnostics)
+		})
+		t.Run("Update: "+name, func(t *testing.T) {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					t.Errorf("Update() sent a request: %v", recovered)
+				}
+			}()
+			model := stateModel
+			model.Destinations = tc.plan
+			resp := resource.UpdateResponse{State: dndTestState(t, s, &stateModel)}
+			(&DoNotDecryptListResource{}).Update(ctx, resource.UpdateRequest{Plan: dndTestPlan(t, s, &model), State: dndTestState(t, s, &stateModel)}, &resp)
+			check(t, resp.Diagnostics)
+		})
+	}
+}
+
+// ---- WithDestinations without a destination list (no client is used on this path) -------------------------------------------
+
+func TestDoNotDecryptListEdgeWithDestinationsWithoutList(t *testing.T) {
+	ctx := context.Background()
+	body, err := doNotDecryptListWithDestinations(ctx, nil, gjson.Parse(`{"id":5,"name":"n","totalDomains":0,"totalIps":0}`))
+	if err != nil || body.Get("destinations").Raw != `[]` || body.Get("name").String() != "n" {
+		t.Errorf("an empty object without a destination list: %s, %v", body.Raw, err)
+	}
+	if _, err := doNotDecryptListWithDestinations(ctx, nil, gjson.Parse(`{"id":5,"name":"n","totalDomains":2,"totalIps":0}`)); err == nil || !strings.Contains(err.Error(), "no destination list") {
+		t.Errorf("an object that has destinations but no destination list is an error, got %v", err)
+	}
+}
+
+// ---- small helpers ----------------------------------------------------------------------------------------------------------
+
+func TestDoNotDecryptListEdgeAddInt64(t *testing.T) {
+	got := doNotDecryptListAddInt64(context.Background(), dndInt64Set(1, 2), []int64{2, 3})
+	if n := len(got.Elements()); n != 3 {
+		t.Errorf("got %d elements, want 1, 2, 3 once each: %v", n, got)
+	}
+}
+
+func TestDoNotDecryptListEdgeDestinationsBody(t *testing.T) {
+	items := []DoNotDecryptListDestinations{
+		{Destination: types.StringValue("a.com"), Description: types.StringUnknown()},
+		{Destination: types.StringValue("b.com"), Description: types.StringNull()},
+		dndDestination("c.com", "x"),
+	}
+	if got := doNotDecryptListDestinationsBody(items, true); got != `[{"destination":"a.com"},{"destination":"b.com"},{"destination":"c.com","comment":"x"}]` {
+		t.Errorf("with comments: %s", got)
+	}
+	if got := doNotDecryptListDestinationsBody(items, false); got != `[{"destination":"a.com"},{"destination":"b.com"},{"destination":"c.com"}]` {
+		t.Errorf("without comments: %s", got)
+	}
+}
+
+// A destination list that cannot be read must fail the read, not read as an empty list: the refresh would drop every
+// destination from the state, and the next plan would add them all again. A client for a port that nothing listens on stands
+// in for the failing request (no server, no fake API).
+func TestDoNotDecryptListEdgeWithDestinationsFailingRead(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	client, err := secureaccess.NewClient("http://"+addr, "key", "secret", secureaccess.MaxRetries(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body, err := doNotDecryptListWithDestinations(context.Background(), client, gjson.Parse(`{"id":5,"exceptiondomainlistId":777,"totalDomains":2}`)); err == nil {
+		t.Errorf("a destination list that cannot be read must be an error, got %s", body.Raw)
+	}
+}
