@@ -41,15 +41,15 @@ import (
 func dndDestinations(n int) []DoNotDecryptListDestinations {
 	items := make([]DoNotDecryptListDestinations, n)
 	for i := range items {
-		items[i] = DoNotDecryptListDestinations{Destination: types.StringValue(fmt.Sprintf("host%d.example.com", i)), Comment: types.StringNull()}
+		items[i] = DoNotDecryptListDestinations{Destination: types.StringValue(fmt.Sprintf("host%d.example.com", i)), Description: types.StringNull()}
 	}
 	return items
 }
 
 func dndDestination(destination, comment string) DoNotDecryptListDestinations {
-	item := DoNotDecryptListDestinations{Destination: types.StringValue(destination), Comment: types.StringNull()}
+	item := DoNotDecryptListDestinations{Destination: types.StringValue(destination), Description: types.StringNull()}
 	if comment != "" {
-		item.Comment = types.StringValue(comment)
+		item.Description = types.StringValue(comment)
 	}
 	return item
 }
@@ -67,10 +67,10 @@ func dndInt64Set(values ...int64) types.Set {
 
 // dndCategories builds the content categories of the model, as the configuration holds them: only the ids, the names are
 // computed. Called without ids it returns nil, which is a null set.
-func dndCategories(ids ...int64) []DoNotDecryptListDecryptExceptionCategories {
-	var items []DoNotDecryptListDecryptExceptionCategories
+func dndCategories(ids ...int64) []DoNotDecryptListContentCategories {
+	var items []DoNotDecryptListContentCategories
 	for _, id := range ids {
-		items = append(items, DoNotDecryptListDecryptExceptionCategories{CategoryId: types.Int64Value(id), Name: types.StringNull()})
+		items = append(items, DoNotDecryptListContentCategories{Id: types.Int64Value(id), Name: types.StringNull()})
 	}
 	return items
 }
@@ -160,10 +160,10 @@ func TestDoNotDecryptListDestinationChanges(t *testing.T) {
 func TestDoNotDecryptListToUpdateSteps(t *testing.T) {
 	ctx := context.Background()
 	state := DoNotDecryptList{
-		Name:                       types.StringValue("old"),
-		Destinations:               []DoNotDecryptListDestinations{dndDestination("a.com", "x"), dndDestination("b.com", "y"), dndDestination("keep.com", "")},
-		Applications:               dndInt64Set(1, 2),
-		DecryptExceptionCategories: dndCategories(10),
+		Name:              types.StringValue("old"),
+		Destinations:      []DoNotDecryptListDestinations{dndDestination("a.com", "x"), dndDestination("b.com", "y"), dndDestination("keep.com", "")},
+		Applications:      dndInt64Set(1, 2),
+		ContentCategories: dndCategories(10),
 	}
 
 	t.Run("name only", func(t *testing.T) {
@@ -181,7 +181,7 @@ func TestDoNotDecryptListToUpdateSteps(t *testing.T) {
 		// a.com: comment changed, b.com: removed, c.com: added, keep.com: unchanged
 		plan.Destinations = []DoNotDecryptListDestinations{dndDestination("a.com", "changed"), dndDestination("keep.com", ""), dndDestination("c.com", "z")}
 		plan.Applications = dndInt64Set(2, 3)
-		plan.DecryptExceptionCategories = nil
+		plan.ContentCategories = nil
 		steps := plan.toUpdateSteps(ctx, state)
 		if len(steps) != 2 {
 			t.Fatalf("got %d requests, want 2: %+v", len(steps), steps)
@@ -191,7 +191,7 @@ func TestDoNotDecryptListToUpdateSteps(t *testing.T) {
 			t.Errorf("added destinations = %s", got)
 		}
 		if got := gjson.Get(add, "addDestinations.0.comment").String(); got != "changed" {
-			t.Errorf("added destination comment = %q", got)
+			t.Errorf("added destination description = %q", got)
 		}
 		if got := gjson.Get(add, "addApplications").Raw; got != `[3]` {
 			t.Errorf("added applications = %s", got)
@@ -319,16 +319,16 @@ func TestDoNotDecryptListToUpdateSteps(t *testing.T) {
 func TestDoNotDecryptListApplyStep(t *testing.T) {
 	ctx := context.Background()
 	state := DoNotDecryptList{
-		Name:                       types.StringValue("old"),
-		Destinations:               []DoNotDecryptListDestinations{dndDestination("a.com", "x"), dndDestination("b.com", "y"), dndDestination("10.10.10.10", "")},
-		Applications:               dndInt64Set(1, 2),
-		DecryptExceptionCategories: dndCategories(10),
+		Name:              types.StringValue("old"),
+		Destinations:      []DoNotDecryptListDestinations{dndDestination("a.com", "x"), dndDestination("b.com", "y"), dndDestination("10.10.10.10", "")},
+		Applications:      dndInt64Set(1, 2),
+		ContentCategories: dndCategories(10),
 	}
 	plan := state
 	plan.Name = types.StringValue("new")
 	plan.Destinations = []DoNotDecryptListDestinations{dndDestination("a.com", "changed"), dndDestination("c.com", "")}
 	plan.Applications = dndInt64Set(1, 2, 3) // applications and categories are only added, never removed
-	plan.DecryptExceptionCategories = dndCategories(10, 11)
+	plan.ContentCategories = dndCategories(10, 11)
 
 	steps := plan.toUpdateSteps(ctx, state) // add, remove (b.com and 10.10.10.10)
 	if len(steps) != 2 {
@@ -343,7 +343,7 @@ func TestDoNotDecryptListApplyStep(t *testing.T) {
 	}
 	var got []string
 	for _, item := range interim.Destinations {
-		got = append(got, item.Destination.ValueString()+"="+item.Comment.ValueString())
+		got = append(got, item.Destination.ValueString()+"="+item.Description.ValueString())
 	}
 	if want := []string{"b.com=y", "10.10.10.10=", "a.com=changed", "c.com="}; !slices.Equal(got, want) {
 		t.Errorf("after the addition request destinations = %v, want %v (an existing destination is updated, not duplicated)", got, want)
@@ -351,7 +351,7 @@ func TestDoNotDecryptListApplyStep(t *testing.T) {
 	if got := helpers.Int64SetElements(ctx, interim.Applications); !slices.Equal(got, []int64{1, 2, 3}) {
 		t.Errorf("applications = %v, want [1 2 3]", got)
 	}
-	if got := doNotDecryptListCategoryIds(interim.DecryptExceptionCategories); !slices.Equal(got, []int64{10, 11}) {
+	if got := doNotDecryptListCategoryIds(interim.ContentCategories); !slices.Equal(got, []int64{10, 11}) {
 		t.Errorf("categories = %v, want [10 11]", got)
 	}
 	if !slices.EqualFunc(original, state.Destinations, func(a, b DoNotDecryptListDestinations) bool { return a == b }) {
@@ -362,15 +362,15 @@ func TestDoNotDecryptListApplyStep(t *testing.T) {
 	if got := helpers.Int64SetElements(ctx, interim.Applications); !slices.Equal(got, []int64{1, 2, 3}) {
 		t.Errorf("applications = %v, want [1 2 3]", got)
 	}
-	if got := doNotDecryptListCategoryIds(interim.DecryptExceptionCategories); !slices.Equal(got, []int64{10, 11}) {
+	if got := doNotDecryptListCategoryIds(interim.ContentCategories); !slices.Equal(got, []int64{10, 11}) {
 		t.Errorf("categories = %v, want [10 11]", got)
 	}
 
 	// a step that carries no applications or categories leaves them null (applications after an import, categories of a list without any)
-	imported := DoNotDecryptList{Applications: types.SetNull(types.Int64Type), DecryptExceptionCategories: nil}
+	imported := DoNotDecryptList{Applications: types.SetNull(types.Int64Type), ContentCategories: nil}
 	imported.applyStep(ctx, plan.Name, steps[1])
-	if !imported.Applications.IsNull() || imported.DecryptExceptionCategories != nil {
-		t.Errorf("null sets must stay null, got %v and %v", imported.Applications, imported.DecryptExceptionCategories)
+	if !imported.Applications.IsNull() || imported.ContentCategories != nil {
+		t.Errorf("null sets must stay null, got %v and %v", imported.Applications, imported.ContentCategories)
 	}
 
 	got = nil
@@ -403,10 +403,10 @@ func TestDoNotDecryptListIsCIDR(t *testing.T) {
 func TestDoNotDecryptListToUpdateStepsEdgeCases(t *testing.T) {
 	ctx := context.Background()
 	state := DoNotDecryptList{
-		Name:                       types.StringValue("old"),
-		Destinations:               []DoNotDecryptListDestinations{dndDestination("a.com", "x"), dndDestination("10.10.10.10", "y")},
-		Applications:               dndInt64Set(1),
-		DecryptExceptionCategories: dndCategories(10),
+		Name:              types.StringValue("old"),
+		Destinations:      []DoNotDecryptListDestinations{dndDestination("a.com", "x"), dndDestination("10.10.10.10", "y")},
+		Applications:      dndInt64Set(1),
+		ContentCategories: dndCategories(10),
 	}
 
 	t.Run("no change sends a single request with the name", func(t *testing.T) {
@@ -418,7 +418,7 @@ func TestDoNotDecryptListToUpdateStepsEdgeCases(t *testing.T) {
 
 	t.Run("a category and an application are added in the first request", func(t *testing.T) {
 		plan := state
-		plan.DecryptExceptionCategories = dndCategories(10, 11)
+		plan.ContentCategories = dndCategories(10, 11)
 		plan.Applications = dndInt64Set(1, 2)
 		steps := plan.toUpdateSteps(ctx, state)
 		if len(steps) != 1 || gjson.Get(steps[0].body, "addDecryptExceptionCategories").Raw != `[11]` || gjson.Get(steps[0].body, "addApplications").Raw != `[2]` {
@@ -530,7 +530,7 @@ func TestDoNotDecryptListRemovalDiagnostics(t *testing.T) {
 			attribute, summary, ids string
 		}{
 			{"applications", "Removing applications is not supported", "1"},
-			{"decrypt_exception_categories", "Removing content categories is not supported", "72, 415"},
+			{"content_categories", "Removing content categories is not supported", "72, 415"},
 		} {
 			withPath, ok := diags[i].(diag.DiagnosticWithPath)
 			if !ok || !withPath.Path().Equal(path.Root(want.attribute)) {
@@ -568,16 +568,16 @@ func dndTestSchema(t *testing.T) schema.Schema {
 	return schemaResp.Schema
 }
 
-func dndTestModel(applications types.Set, categories []DoNotDecryptListDecryptExceptionCategories) DoNotDecryptList {
+func dndTestModel(applications types.Set, categories []DoNotDecryptListContentCategories) DoNotDecryptList {
 	return DoNotDecryptList{
-		Id:                         types.StringValue("1"),
-		Name:                       types.StringValue("n"),
-		Applications:               applications,
-		DecryptExceptionCategories: categories,
-		IsDefault:                  types.BoolValue(false),
-		TotalDomains:               types.Int64Value(0),
-		TotalIps:                   types.Int64Value(0),
-		TotalApplications:          types.Int64Value(0),
+		Id:                types.StringValue("1"),
+		Name:              types.StringValue("n"),
+		Applications:      applications,
+		ContentCategories: categories,
+		IsDefault:         types.BoolValue(false),
+		TotalDomains:      types.Int64Value(0),
+		TotalIps:          types.Int64Value(0),
+		TotalApplications: types.Int64Value(0),
 	}
 }
 
@@ -604,7 +604,7 @@ func TestDoNotDecryptListModifyPlan(t *testing.T) {
 	s := dndTestSchema(t)
 	stateModel := dndTestModel(dndInt64Set(1, 2), dndCategories(72, 415))
 	state := dndTestState(t, s, &stateModel)
-	plan := func(applications types.Set, categories []DoNotDecryptListDecryptExceptionCategories) tfsdk.Plan {
+	plan := func(applications types.Set, categories []DoNotDecryptListContentCategories) tfsdk.Plan {
 		model := dndTestModel(applications, categories)
 		return dndTestPlan(t, s, &model)
 	}
@@ -656,14 +656,14 @@ func TestDoNotDecryptListModifyPlan(t *testing.T) {
 		}
 	})
 	t.Run("a category with an unknown id is left to Update", func(t *testing.T) {
-		// decrypt_exception_categories = [{ category_id = <id of another resource> }]: the unknown id cannot be read, which
+		// content_categories = [{ id = <id of another resource> }]: the unknown id cannot be read, which
 		// must not look like the removal of 72 and 415
 		partlyUnknown := plan(dndInt64Set(1, 2), dndCategories(72, 415))
-		objectType := s.Attributes["decrypt_exception_categories"].GetType().(types.SetType).ElemType.(types.ObjectType)
+		objectType := s.Attributes["content_categories"].GetType().(types.SetType).ElemType.(types.ObjectType)
 		set := types.SetValueMust(objectType, []attr.Value{
-			types.ObjectValueMust(objectType.AttrTypes, map[string]attr.Value{"category_id": types.Int64Unknown(), "name": types.StringUnknown()}),
+			types.ObjectValueMust(objectType.AttrTypes, map[string]attr.Value{"id": types.Int64Unknown(), "name": types.StringUnknown()}),
 		})
-		if diags := partlyUnknown.SetAttribute(ctx, path.Root("decrypt_exception_categories"), set); diags.HasError() {
+		if diags := partlyUnknown.SetAttribute(ctx, path.Root("content_categories"), set); diags.HasError() {
 			t.Fatal(diags)
 		}
 		if diags := run(state, partlyUnknown); len(diags) != 0 {
@@ -672,7 +672,7 @@ func TestDoNotDecryptListModifyPlan(t *testing.T) {
 	})
 	t.Run("values that are not known yet are left to Update", func(t *testing.T) {
 		unknownPlan := plan(dndInt64Set(1, 2), dndCategories(72, 415))
-		if diags := unknownPlan.SetAttribute(ctx, path.Root("decrypt_exception_categories"), types.SetUnknown(s.Attributes["decrypt_exception_categories"].GetType().(types.SetType).ElemType)); diags.HasError() {
+		if diags := unknownPlan.SetAttribute(ctx, path.Root("content_categories"), types.SetUnknown(s.Attributes["content_categories"].GetType().(types.SetType).ElemType)); diags.HasError() {
 			t.Fatal(diags)
 		}
 		if diags := run(state, unknownPlan); len(diags) != 0 {

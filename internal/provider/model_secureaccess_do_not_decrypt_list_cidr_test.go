@@ -96,7 +96,7 @@ func TestDoNotDecryptListCidrDiagnostics(t *testing.T) {
 		if d.Summary() != "Removing CIDR blocks is not supported" {
 			t.Errorf("asWarning=%v: summary = %q", asWarning, d.Summary())
 		}
-		for _, part := range []string{"remove: 192.0.2.0/24, 198.51.100.0/24.", "comment of: 203.0.113.0/25", "-replace", "new id"} {
+		for _, part := range []string{"remove: 192.0.2.0/24, 198.51.100.0/24.", "description of: 203.0.113.0/25", "-replace", "new id"} {
 			if !strings.Contains(d.Detail(), part) {
 				t.Errorf("asWarning=%v: detail lacks %q: %s", asWarning, part, d.Detail())
 			}
@@ -109,8 +109,8 @@ func TestDoNotDecryptListCidrDiagnostics(t *testing.T) {
 		}
 	}
 	// only what is affected is mentioned
-	if d := doNotDecryptListCidrDiagnostics([]string{"192.0.2.0/24"}, nil, false)[0]; strings.Contains(d.Detail(), "comment") {
-		t.Errorf("no comment is removed, but the detail says so: %s", d.Detail())
+	if d := doNotDecryptListCidrDiagnostics([]string{"192.0.2.0/24"}, nil, false)[0]; strings.Contains(d.Detail(), "description") {
+		t.Errorf("no description is removed, but the detail says so: %s", d.Detail())
 	}
 	if d := doNotDecryptListCidrDiagnostics(nil, []string{"192.0.2.0/24"}, false)[0]; strings.Contains(d.Detail(), "would remove:") {
 		t.Errorf("no block is removed, but the detail says so: %s", d.Detail())
@@ -123,7 +123,7 @@ func TestDoNotDecryptListKnownDestinations(t *testing.T) {
 	elem := s.Attributes["destinations"].GetType().(types.SetType).ElemType.(types.ObjectType)
 	set := func(destination attr.Value) types.Set {
 		return types.SetValueMust(elem, []attr.Value{types.ObjectValueMust(elem.AttrTypes, map[string]attr.Value{
-			"id": types.Int64Unknown(), "destination": destination, "comment": types.StringNull(),
+			"id": types.Int64Unknown(), "destination": destination, "description": types.StringNull(),
 		})})
 	}
 	known := set(types.StringValue("a.com"))

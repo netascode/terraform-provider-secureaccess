@@ -65,7 +65,7 @@ func (r *DoNotDecryptListResource) Metadata(ctx context.Context, req resource.Me
 func (r *DoNotDecryptListResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either (nor the comment of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either (nor the description of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -102,8 +102,8 @@ func (r *DoNotDecryptListResource) Schema(ctx context.Context, req resource.Sche
 								stringvalidator.RegexMatches(regexp.MustCompile(`[^0-9./]|^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:/(?:3[0-2]|[12]?[0-9]))?$`), ""),
 							},
 						},
-						"comment": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Comment for the destination.").String,
+						"description": schema.StringAttribute{
+							MarkdownDescription: helpers.NewAttributeDescription("Description of the destination. The API calls it a comment.").String,
 							Optional:            true,
 							Validators: []validator.String{
 								stringvalidator.LengthBetween(1, 255),
@@ -117,13 +117,13 @@ func (r *DoNotDecryptListResource) Schema(ctx context.Context, req resource.Sche
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
-			"decrypt_exception_categories": schema.SetNestedAttribute{
+			"content_categories": schema.SetNestedAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Content categories that are excluded from decryption. They can be added to an existing list, but not removed.").String,
 				Optional:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"category_id": schema.Int64Attribute{
-							MarkdownDescription: helpers.NewAttributeDescription("ID of the content category, the `categoryId` of the policies API. It is not the `id` that the `secureaccess_content_categories` data source returns, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.").String,
+						"id": schema.Int64Attribute{
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the content category, the `categoryId` of the policies API. It is not the id that the `secureaccess_content_categories` data source returns for the same category, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.").String,
 							Required:            true,
 						},
 						"name": schema.StringAttribute{
@@ -292,7 +292,7 @@ func (r *DoNotDecryptListResource) Update(ctx context.Context, req resource.Upda
 	// checked here.
 	removals := doNotDecryptListRemovalDiagnostics(
 		doNotDecryptListRemoved(ctx, state.Applications, plan.Applications),
-		doNotDecryptListCategoriesRemoved(state.DecryptExceptionCategories, plan.DecryptExceptionCategories),
+		doNotDecryptListCategoriesRemoved(state.ContentCategories, plan.ContentCategories),
 		false)
 	cidrRemoved, cidrCleared := doNotDecryptListCidrRemovals(state.Destinations, plan.Destinations)
 	removals.Append(doNotDecryptListCidrDiagnostics(cidrRemoved, cidrCleared, false)...)
@@ -493,7 +493,7 @@ func (r *DoNotDecryptListResource) ValidateConfig(ctx context.Context, req resou
 	}
 	if duplicate, found := doNotDecryptListFirstDuplicate(values); found {
 		resp.Diagnostics.AddAttributeError(path.Root("destinations"), "Duplicate destination",
-			fmt.Sprintf("The destination %q is listed more than once. A destination can only be listed once, with a single comment.", duplicate))
+			fmt.Sprintf("The destination %q is listed more than once. A destination can only be listed once, with a single description.", duplicate))
 	}
 }
 
@@ -501,7 +501,7 @@ func (r *DoNotDecryptListResource) ValidateConfig(ctx context.Context, req resou
 // API cannot do that, so applying the plan as an update fails (see Update()). It is a warning and not an error, as an error
 // would also block `terraform apply -replace`, which is how they can be removed. Nothing is checked on create and on
 // destroy, and a set that is not completely known yet (it, one of its elements, or the id of one of its content categories
-// or the value or the comment of one of its destinations is unknown) is checked by Update().
+// or the value or the description of one of its destinations is unknown) is checked by Update().
 func (r *DoNotDecryptListResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
 		return
@@ -509,8 +509,8 @@ func (r *DoNotDecryptListResource) ModifyPlan(ctx context.Context, req resource.
 	var applicationsState, applicationsPlan, categoriesState, categoriesPlan, destinationsState, destinationsPlan types.Set
 	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("applications"), &applicationsState)...)
 	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("applications"), &applicationsPlan)...)
-	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("decrypt_exception_categories"), &categoriesState)...)
-	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("decrypt_exception_categories"), &categoriesPlan)...)
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("content_categories"), &categoriesState)...)
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("content_categories"), &categoriesPlan)...)
 	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("destinations"), &destinationsState)...)
 	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("destinations"), &destinationsPlan)...)
 	if resp.Diagnostics.HasError() {

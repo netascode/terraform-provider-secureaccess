@@ -85,8 +85,8 @@ func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.
 							MarkdownDescription: "The destination value, a domain name in lowercase, an IPv4 address or an IPv4 CIDR block. URLs, whitespace and a trailing dot are not allowed.",
 							Computed:            true,
 						},
-						"comment": schema.StringAttribute{
-							MarkdownDescription: "Comment for the destination.",
+						"description": schema.StringAttribute{
+							MarkdownDescription: "Description of the destination. The API calls it a comment.",
 							Computed:            true,
 						},
 					},
@@ -97,13 +97,13 @@ func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},
-			"decrypt_exception_categories": schema.SetNestedAttribute{
+			"content_categories": schema.SetNestedAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Content categories that are excluded from decryption.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"category_id": schema.Int64Attribute{
-							MarkdownDescription: "ID of the content category, the `categoryId` of the policies API. It is not the `id` that the `secureaccess_content_categories` data source returns, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.",
+						"id": schema.Int64Attribute{
+							MarkdownDescription: "ID of the content category, the `categoryId` of the policies API. It is not the id that the `secureaccess_content_categories` data source returns for the same category, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.",
 							Computed:            true,
 						},
 						"name": schema.StringAttribute{

@@ -1,3 +1,4 @@
+# Names of the attributes (the sketch of the review): the `comment` of a destination is `description`, `decryptExceptionCategories` is `content_categories` and its `categoryId` is `id`. The API names are the `model_name`s.
 # Manual resource: Create(), Read(), Update(), ModifyPlan() and ValidateConfig() are hand-written, the schema, toBody(), fromBody() and fromBodyPartial() are generated
 # Data source: Read() is hand-written, a list is found by `id` or by `name`, the object is taken from the list response, the schema and fromBody() are generated
 # -> adjustBody(): `destinations` is required on create, also if there are none. The content categories are written as a list of ids (`decryptExceptionCategories`), while the generated body has objects
@@ -12,7 +13,7 @@
 # APIBEHAVIOUR: GET does not return the destinations (only `totalDomains` and `totalIps`), they are read from the destination list `exceptiondomainlistId`
 # APIBEHAVIOUR: GET does not return the applications (only `totalApplications`), they are `write_only` and tracked in the Terraform state
 # APIBEHAVIOUR: GET returns `decryptExceptionCategories` as a list of `{categoryId, name}` (also in the list response, which the data source uses; observed on the int environment), while create takes a list of ids and update takes `addDecryptExceptionCategories`
-#               with ids: `category_id` is configured, `name` is computed, adjustBody() turns the objects into the list of ids
+#               with ids: `id` (the `categoryId` of the API) is configured, `name` is computed, adjustBody() turns the objects into the list of ids
 # APIBEHAVIOUR: response JSON is not wrapped, list endpoint returns a bare array
 # APIBEHAVIOUR: the ids of the content categories are the `categoryId` of GET /policies/v2/categories (72 is "Academic Fraud", 415 is "Adult"). The content_categories data source reads /reports/v2/categories, whose `id` is another one (47 is
 #               "Academic Fraud" there, and 47 is "Software/Technology" for a list): its `legacyid` is the one used here (checked for all 179 categories, 175 have the same label), but the data source does not return it, so it cannot supply test values
@@ -43,7 +44,7 @@ res_description: >-
   Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of
   the list, so the configuration of an imported list has to contain all of them, as they cannot be removed.
   Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove
-  CIDR blocks from a list either (nor the comment of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead
+  CIDR blocks from a list either (nor the description of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead
   (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses
   (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.
 attributes:
@@ -78,9 +79,10 @@ attributes:
           - '[^.]$'
           - '[^0-9./]|^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:/(?:3[0-2]|[12]?[0-9]))?$'
       - model_name: comment
+        tf_name: description
         type: String
-        description: Comment for the destination.
-        example: This is a comment for the destination.
+        description: Description of the destination. The API calls it a comment.
+        example: This is a description of the destination.
         string_min_length: 1
         string_max_length: 255
   - model_name: applications
@@ -92,15 +94,15 @@ attributes:
     example: 101
     exclude_test: true
   - model_name: decryptExceptionCategories
-    tf_name: decrypt_exception_categories
+    tf_name: content_categories
     type: Set
     description: Content categories that are excluded from decryption. They can be added to an existing list, but not removed.
     ds_description: Content categories that are excluded from decryption.
     attributes:
       - model_name: categoryId
-        tf_name: category_id
+        tf_name: id
         type: Int64
-        description: ID of the content category, the `categoryId` of the policies API. It is not the `id` that the `secureaccess_content_categories` data source returns, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.
+        description: ID of the content category, the `categoryId` of the policies API. It is not the id that the `secureaccess_content_categories` data source returns for the same category, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.
         example: 72
         id: true
         mandatory: true

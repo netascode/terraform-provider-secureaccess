@@ -200,7 +200,7 @@ func TestDoNotDecryptListFromReadBack(t *testing.T) {
 		return DoNotDecryptList{
 			Id:                types.StringValue("5"),
 			Name:              types.StringValue("n"),
-			Destinations:      []DoNotDecryptListDestinations{{Id: types.Int64Unknown(), Destination: types.StringValue("a.com"), Comment: types.StringNull()}},
+			Destinations:      []DoNotDecryptListDestinations{{Id: types.Int64Unknown(), Destination: types.StringValue("a.com"), Description: types.StringNull()}},
 			TotalDomains:      types.Int64Unknown(),
 			TotalIps:          types.Int64Unknown(),
 			TotalApplications: types.Int64Unknown(),
@@ -386,7 +386,7 @@ func TestDoNotDecryptListValidateConfig(t *testing.T) {
 		return resp.Diagnostics
 	}
 	object := func(destination attr.Value) attr.Value {
-		return types.ObjectValueMust(elem.AttrTypes, map[string]attr.Value{"id": types.Int64Unknown(), "destination": destination, "comment": types.StringNull()})
+		return types.ObjectValueMust(elem.AttrTypes, map[string]attr.Value{"id": types.Int64Unknown(), "destination": destination, "description": types.StringNull()})
 	}
 
 	t.Run("different destinations pass", func(t *testing.T) {

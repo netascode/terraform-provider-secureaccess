@@ -97,9 +97,9 @@ func TestDoNotDecryptListEdgeChangeStepsAlone(t *testing.T) {
 		}
 	})
 	t.Run("an update that only adds a category is a request, not a rename", func(t *testing.T) {
-		state := DoNotDecryptList{Name: types.StringValue("n"), Applications: types.SetNull(types.Int64Type), DecryptExceptionCategories: dndCategories(10)}
+		state := DoNotDecryptList{Name: types.StringValue("n"), Applications: types.SetNull(types.Int64Type), ContentCategories: dndCategories(10)}
 		plan := state
-		plan.DecryptExceptionCategories = dndCategories(10, 11)
+		plan.ContentCategories = dndCategories(10, 11)
 		steps := plan.toUpdateSteps(context.Background(), state)
 		if len(steps) != 1 || steps[0].body != `{"name":"n","addDecryptExceptionCategories":[11]}` {
 			t.Errorf("got %+v", steps)
@@ -122,7 +122,7 @@ func TestDoNotDecryptListEdgeChangeStepsAlone(t *testing.T) {
 // ---- toCreateRequest: the POST body is adjusted ---------------------------------------------------------------------------
 
 func TestDoNotDecryptListEdgeCreateRequestBody(t *testing.T) {
-	plan := DoNotDecryptList{Name: types.StringValue("n"), Applications: types.SetNull(types.Int64Type), DecryptExceptionCategories: dndCategories(72, 415)}
+	plan := DoNotDecryptList{Name: types.StringValue("n"), Applications: types.SetNull(types.Int64Type), ContentCategories: dndCategories(72, 415)}
 	body, steps := plan.toCreateRequest(context.Background())
 	if got := gjson.Get(body, "destinations").Raw; got != `[]` {
 		t.Errorf("the API requires destinations, also if there are none: %s", body)
@@ -155,7 +155,7 @@ func TestDoNotDecryptListEdgeValidateConfigNullDestinations(t *testing.T) {
 	s := dndTestSchema(t)
 	elem := s.Attributes["destinations"].GetType().(types.SetType).ElemType.(types.ObjectType)
 	object := func(comment string) attr.Value {
-		return types.ObjectValueMust(elem.AttrTypes, map[string]attr.Value{"id": types.Int64Unknown(), "destination": types.StringNull(), "comment": types.StringValue(comment)})
+		return types.ObjectValueMust(elem.AttrTypes, map[string]attr.Value{"id": types.Int64Unknown(), "destination": types.StringNull(), "description": types.StringValue(comment)})
 	}
 	model := dndTestModel(types.SetNull(types.Int64Type), nil)
 	state := dndTestState(t, s, &model)
@@ -182,8 +182,8 @@ func TestDoNotDecryptListEdgeCidrDiagnosticsDetail(t *testing.T) {
 		wantRemove      string // part of the detail that must be there
 		wantNotInDetail string
 	}{
-		"the block is removed":                {nil, "would remove: 192.0.2.0/24", "comment of"},
-		"the comment of the block is removed": {[]DoNotDecryptListDestinations{dndDestination("192.0.2.0/24", "")}, "would remove the comment of: 192.0.2.0/24", "would remove: "},
+		"the block is removed":                {nil, "would remove: 192.0.2.0/24", "description of"},
+		"the comment of the block is removed": {[]DoNotDecryptListDestinations{dndDestination("192.0.2.0/24", "")}, "would remove the description of: 192.0.2.0/24", "would remove: "},
 	} {
 		check := func(t *testing.T, diags diag.Diagnostics) {
 			t.Helper()
@@ -239,8 +239,8 @@ func TestDoNotDecryptListEdgeAddInt64(t *testing.T) {
 
 func TestDoNotDecryptListEdgeDestinationsBody(t *testing.T) {
 	items := []DoNotDecryptListDestinations{
-		{Destination: types.StringValue("a.com"), Comment: types.StringUnknown()},
-		{Destination: types.StringValue("b.com"), Comment: types.StringNull()},
+		{Destination: types.StringValue("a.com"), Description: types.StringUnknown()},
+		{Destination: types.StringValue("b.com"), Description: types.StringNull()},
 		dndDestination("c.com", "x"),
 	}
 	if got := doNotDecryptListDestinationsBody(items, true); got != `[{"destination":"a.com"},{"destination":"b.com"},{"destination":"c.com","comment":"x"}]` {

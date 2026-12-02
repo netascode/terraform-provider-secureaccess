@@ -3,13 +3,13 @@ resource "secureaccess_do_not_decrypt_list" "example" {
   destinations = [
     {
       destination = "example.com"
-      comment     = "This is a comment for the destination."
+      description = "This is a description of the destination."
     }
   ]
   applications = [101]
-  decrypt_exception_categories = [
+  content_categories = [
     {
-      category_id = 72
+      id = 72
     }
   ]
 }

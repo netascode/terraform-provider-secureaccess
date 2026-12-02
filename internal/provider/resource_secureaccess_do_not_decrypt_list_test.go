@@ -38,8 +38,8 @@ func TestAccSecureAccessDoNotDecryptList(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "name", "my_do_not_decrypt_list"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "destinations.0.destination", "example.com"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "destinations.0.comment", "This is a comment for the destination."))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.0.category_id", "72"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "destinations.0.description", "This is a description of the destination."))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "content_categories.0.id", "72"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
@@ -86,10 +86,10 @@ func testAccSecureAccessDoNotDecryptListConfig_all() string {
 	config += `	name = "my_do_not_decrypt_list"` + "\n"
 	config += `	destinations = [{` + "\n"
 	config += `		destination = "example.com"` + "\n"
-	config += `		comment = "This is a comment for the destination."` + "\n"
+	config += `		description = "This is a description of the destination."` + "\n"
 	config += `	}]` + "\n"
-	config += `	decrypt_exception_categories = [{` + "\n"
-	config += `		category_id = 72` + "\n"
+	config += `	content_categories = [{` + "\n"
+	config += `		id = 72` + "\n"
 	config += `	}]` + "\n"
 	config += `}` + "\n"
 	return config
@@ -113,7 +113,7 @@ func TestAccSecureAccessDoNotDecryptList_Sequential(t *testing.T) {
 				cfg += `		{` + "\n" +
 					`			destination = "` + destinations[i] + `"` + "\n"
 				if destinations[i+1] != "" {
-					cfg += `			comment = "` + destinations[i+1] + `"` + "\n"
+					cfg += `			description = "` + destinations[i+1] + `"` + "\n"
 				}
 				cfg += `		},` + "\n"
 			}
@@ -173,8 +173,8 @@ func TestAccSecureAccessDoNotDecryptList_DuplicateDestination(t *testing.T) {
 				Config: `resource "secureaccess_do_not_decrypt_list" "test" {` + "\n" +
 					`	name = "my_do_not_decrypt_list_dup"` + "\n" +
 					`	destinations = [` + "\n" +
-					`		{ destination = "example.com", comment = "first" },` + "\n" +
-					`		{ destination = "example.com", comment = "second" },` + "\n" +
+					`		{ destination = "example.com", description = "first" },` + "\n" +
+					`		{ destination = "example.com", description = "second" },` + "\n" +
 					`	]` + "\n" +
 					`}` + "\n",
 				ExpectError: regexp.MustCompile(`Duplicate destination`),
@@ -220,10 +220,10 @@ func TestAccSecureAccessDoNotDecryptList_Categories(t *testing.T) {
 		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {
 	name = "my_do_not_decrypt_list_categories"
 	destinations = [{ destination = "example.com" }]
-	decrypt_exception_categories = [
+	content_categories = [
 `
 		for _, id := range categories {
-			cfg += `		{ category_id = ` + id + ` },` + "\n"
+			cfg += `		{ id = ` + id + ` },` + "\n"
 		}
 		return cfg + `	]` + "\n" + `}` + "\n"
 	}
@@ -234,8 +234,8 @@ func TestAccSecureAccessDoNotDecryptList_Categories(t *testing.T) {
 			{
 				Config: config("72"),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.#", "1"),
-					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.*", map[string]string{"category_id": "72", "name": "Academic Fraud"}),
+					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "content_categories.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "content_categories.*", map[string]string{"id": "72", "name": "Academic Fraud"}),
 				),
 			},
 			// an import reads all categories of the list, with their names
@@ -243,8 +243,8 @@ func TestAccSecureAccessDoNotDecryptList_Categories(t *testing.T) {
 			{
 				Config: config("72", "415"),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.#", "2"),
-					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "decrypt_exception_categories.*", map[string]string{"category_id": "415", "name": "Adult"}),
+					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "content_categories.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "content_categories.*", map[string]string{"id": "415", "name": "Adult"}),
 				),
 			},
 			{
@@ -356,7 +356,7 @@ func TestAccSecureAccessDoNotDecryptList_ReadBack(t *testing.T) {
 	config := `resource "secureaccess_do_not_decrypt_list" "test" {
 	name = "my_do_not_decrypt_list_readback"
 	destinations = [
-		{ destination = "a.example.com", comment = "with comment" },
+		{ destination = "a.example.com", description = "with comment" },
 		{ destination = "b.example.com" },
 		{ destination = "10.20.30.40" },
 	]

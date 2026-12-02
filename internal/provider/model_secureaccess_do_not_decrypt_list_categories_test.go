@@ -31,8 +31,8 @@ import (
 // The content categories are configured by id and read back with their name. The helpers below translate between the
 // objects of the model and the plain ids that the API takes.
 func TestDoNotDecryptListCategoryIds(t *testing.T) {
-	unknown := DoNotDecryptListDecryptExceptionCategories{CategoryId: types.Int64Unknown(), Name: types.StringUnknown()}
-	null := DoNotDecryptListDecryptExceptionCategories{CategoryId: types.Int64Null(), Name: types.StringNull()}
+	unknown := DoNotDecryptListContentCategories{Id: types.Int64Unknown(), Name: types.StringUnknown()}
+	null := DoNotDecryptListContentCategories{Id: types.Int64Null(), Name: types.StringNull()}
 
 	t.Run("a category without a known id is left out", func(t *testing.T) {
 		categories := append(dndCategories(12), unknown, null)
@@ -46,9 +46,9 @@ func TestDoNotDecryptListCategoryIds(t *testing.T) {
 	})
 
 	t.Run("added and removed are calculated from the ids, the names do not matter", func(t *testing.T) {
-		state := []DoNotDecryptListDecryptExceptionCategories{
-			{CategoryId: types.Int64Value(1), Name: types.StringValue("One")},
-			{CategoryId: types.Int64Value(2), Name: types.StringValue("Two")},
+		state := []DoNotDecryptListContentCategories{
+			{Id: types.Int64Value(1), Name: types.StringValue("One")},
+			{Id: types.Int64Value(2), Name: types.StringValue("Two")},
 		}
 		plan := append(dndCategories(2, 3), unknown)
 		if got, want := doNotDecryptListCategoriesAdded(state, plan), []int64{3}; !slices.Equal(got, want) {
@@ -66,9 +66,9 @@ func TestDoNotDecryptListCategoryIds(t *testing.T) {
 	})
 
 	t.Run("adding keeps what is there and does not duplicate", func(t *testing.T) {
-		held := []DoNotDecryptListDecryptExceptionCategories{{CategoryId: types.Int64Value(5), Name: types.StringValue("Five")}}
+		held := []DoNotDecryptListContentCategories{{Id: types.Int64Value(5), Name: types.StringValue("Five")}}
 		got := doNotDecryptListAddCategories(held, []int64{5, 6, 6})
-		if len(got) != 2 || got[0].Name.ValueString() != "Five" || got[1].CategoryId.ValueInt64() != 6 || !got[1].Name.IsNull() {
+		if len(got) != 2 || got[0].Name.ValueString() != "Five" || got[1].Id.ValueInt64() != 6 || !got[1].Name.IsNull() {
 			t.Errorf("got %+v, want 5 with its name kept and 6 once with no name yet", got)
 		}
 		if len(held) != 1 {
@@ -77,10 +77,10 @@ func TestDoNotDecryptListCategoryIds(t *testing.T) {
 		if got := doNotDecryptListAddCategories(nil, nil); got != nil {
 			t.Errorf("nothing added to nothing must stay null, got %+v", got)
 		}
-		if got := doNotDecryptListAddCategories([]DoNotDecryptListDecryptExceptionCategories{}, nil); got != nil {
+		if got := doNotDecryptListAddCategories([]DoNotDecryptListContentCategories{}, nil); got != nil {
 			t.Errorf("an empty set that stays empty is null, got %+v", got)
 		}
-		if got := doNotDecryptListAddCategories(nil, []int64{7}); len(got) != 1 || got[0].CategoryId.ValueInt64() != 7 {
+		if got := doNotDecryptListAddCategories(nil, []int64{7}); len(got) != 1 || got[0].Id.ValueInt64() != 7 {
 			t.Errorf("got %+v", got)
 		}
 	})
@@ -91,8 +91,8 @@ func TestDoNotDecryptListCategoryIds(t *testing.T) {
 func TestDoNotDecryptListCategoriesInCreateBody(t *testing.T) {
 	ctx := context.Background()
 	generated := `{"name":"n","destinations":[],"decryptExceptionCategories":[{"categoryId":12},{"categoryId":13}]}`
-	body := func(categories []DoNotDecryptListDecryptExceptionCategories) string {
-		plan := DoNotDecryptList{Name: types.StringValue("n"), DecryptExceptionCategories: categories}
+	body := func(categories []DoNotDecryptListContentCategories) string {
+		plan := DoNotDecryptList{Name: types.StringValue("n"), ContentCategories: categories}
 		return plan.adjustBody(ctx, generated)
 	}
 
@@ -106,7 +106,7 @@ func TestDoNotDecryptListCategoriesInCreateBody(t *testing.T) {
 		}
 	})
 	t.Run("an id that is not known is not sent", func(t *testing.T) {
-		categories := append(dndCategories(12), DoNotDecryptListDecryptExceptionCategories{CategoryId: types.Int64Unknown(), Name: types.StringUnknown()})
+		categories := append(dndCategories(12), DoNotDecryptListContentCategories{Id: types.Int64Unknown(), Name: types.StringUnknown()})
 		if got := body(categories); gjson.Get(got, "decryptExceptionCategories").Raw != `[12]` {
 			t.Errorf("got %s", got)
 		}
@@ -121,9 +121,9 @@ func TestDoNotDecryptListCategoriesInCreateBody(t *testing.T) {
 // ModifyPlan reads the plan and the state before they fit into the model (a value can be unknown), so the categories are
 // read from the set itself.
 func TestDoNotDecryptListCategorySet(t *testing.T) {
-	elemType := types.ObjectType{AttrTypes: map[string]attr.Type{"category_id": types.Int64Type, "name": types.StringType}}
+	elemType := types.ObjectType{AttrTypes: map[string]attr.Type{"id": types.Int64Type, "name": types.StringType}}
 	category := func(id attr.Value) attr.Value {
-		return types.ObjectValueMust(elemType.AttrTypes, map[string]attr.Value{"category_id": id, "name": types.StringUnknown()})
+		return types.ObjectValueMust(elemType.AttrTypes, map[string]attr.Value{"id": id, "name": types.StringUnknown()})
 	}
 	set := func(elements ...attr.Value) types.Set { return types.SetValueMust(elemType, elements) }
 
@@ -166,13 +166,13 @@ func TestDoNotDecryptListCategorySet(t *testing.T) {
 func TestDoNotDecryptListCategoriesInCreateBodyWithoutIds(t *testing.T) {
 	ctx := context.Background()
 	for name, tc := range map[string]struct {
-		categories []DoNotDecryptListDecryptExceptionCategories
+		categories []DoNotDecryptListContentCategories
 		generated  string
 	}{
-		"only an unknown id": {[]DoNotDecryptListDecryptExceptionCategories{{CategoryId: types.Int64Unknown(), Name: types.StringUnknown()}}, `{"name":"n","decryptExceptionCategories":[{"categoryId":0}]}`},
-		"only a null id":     {[]DoNotDecryptListDecryptExceptionCategories{{CategoryId: types.Int64Null(), Name: types.StringNull()}}, `{"name":"n","decryptExceptionCategories":[{}]}`},
+		"only an unknown id": {[]DoNotDecryptListContentCategories{{Id: types.Int64Unknown(), Name: types.StringUnknown()}}, `{"name":"n","decryptExceptionCategories":[{"categoryId":0}]}`},
+		"only a null id":     {[]DoNotDecryptListContentCategories{{Id: types.Int64Null(), Name: types.StringNull()}}, `{"name":"n","decryptExceptionCategories":[{}]}`},
 	} {
-		plan := DoNotDecryptList{Name: types.StringValue("n"), DecryptExceptionCategories: tc.categories}
+		plan := DoNotDecryptList{Name: types.StringValue("n"), ContentCategories: tc.categories}
 		got := plan.adjustBody(ctx, tc.generated)
 		if gjson.Get(got, "decryptExceptionCategories").Exists() {
 			t.Errorf("%s: the field must not be sent, got %s", name, got)
@@ -183,20 +183,20 @@ func TestDoNotDecryptListCategoriesInCreateBodyWithoutIds(t *testing.T) {
 // The categories that Update() tracks in the interim state are built from the state it was copied from (`interim := state`
 // shares the backing array), so adding must not write into the array of the slice that is passed in.
 func TestDoNotDecryptListAddCategoriesDoesNotWriteIntoItsInput(t *testing.T) {
-	held := make([]DoNotDecryptListDecryptExceptionCategories, 1, 4) // spare capacity: an append would not reallocate
-	held[0] = DoNotDecryptListDecryptExceptionCategories{CategoryId: types.Int64Value(5), Name: types.StringValue("Five")}
+	held := make([]DoNotDecryptListContentCategories, 1, 4) // spare capacity: an append would not reallocate
+	held[0] = DoNotDecryptListContentCategories{Id: types.Int64Value(5), Name: types.StringValue("Five")}
 
 	got := doNotDecryptListAddCategories(held, []int64{6})
-	if len(got) != 2 || got[1].CategoryId.ValueInt64() != 6 {
+	if len(got) != 2 || got[1].Id.ValueInt64() != 6 {
 		t.Fatalf("got %+v", got)
 	}
-	if spare := held[:cap(held)][1]; !spare.CategoryId.IsNull() || !spare.Name.IsNull() {
+	if spare := held[:cap(held)][1]; !spare.Id.IsNull() || !spare.Name.IsNull() {
 		t.Errorf("the array of the input slice was written into: %+v", spare)
 	}
 
 	// two results from the same input must not influence each other
 	other := doNotDecryptListAddCategories(held, []int64{7})
-	if got[1].CategoryId.ValueInt64() != 6 || other[1].CategoryId.ValueInt64() != 7 {
+	if got[1].Id.ValueInt64() != 6 || other[1].Id.ValueInt64() != 7 {
 		t.Errorf("results share memory: %+v and %+v", got, other)
 	}
 }
@@ -217,12 +217,12 @@ func TestDoNotDecryptListFromBodyImportCategories(t *testing.T) {
 		var imported DoNotDecryptList
 		imported.fromBodyImport(ctx, gjson.Parse(tc.body))
 		if tc.want == nil {
-			if imported.DecryptExceptionCategories != nil {
-				t.Errorf("%s: want a nil slice (a null set), got %+v", name, imported.DecryptExceptionCategories)
+			if imported.ContentCategories != nil {
+				t.Errorf("%s: want a nil slice (a null set), got %+v", name, imported.ContentCategories)
 			}
 			continue
 		}
-		if got := doNotDecryptListCategoryIds(imported.DecryptExceptionCategories); !slices.Equal(got, tc.want) {
+		if got := doNotDecryptListCategoryIds(imported.ContentCategories); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: ids = %v, want %v", name, got, tc.want)
 		}
 	}

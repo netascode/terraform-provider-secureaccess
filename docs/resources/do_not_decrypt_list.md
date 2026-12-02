@@ -3,12 +3,12 @@
 page_title: "secureaccess_do_not_decrypt_list Resource - terraform-provider-secureaccess"
 subcategory: "Resources"
 description: |-
-  This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by terraform import. terraform import reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either (nor the comment of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead (terraform apply -replace=<resource address>), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.
+  This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by terraform import. terraform import reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either (nor the description of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead (terraform apply -replace=<resource address>), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.
 ---
 
 # secureaccess_do_not_decrypt_list (Resource)
 
-This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either (nor the comment of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.
+This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of the list, so the configuration of an imported list has to contain all of them, as they cannot be removed. Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove CIDR blocks from a list either (nor the description of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.
 
 ## Example Usage
 
@@ -18,13 +18,13 @@ resource "secureaccess_do_not_decrypt_list" "example" {
   destinations = [
     {
       destination = "example.com"
-      comment     = "This is a comment for the destination."
+      description = "This is a description of the destination."
     }
   ]
   applications = [101]
-  decrypt_exception_categories = [
+  content_categories = [
     {
-      category_id = 72
+      id = 72
     }
   ]
 }
@@ -40,7 +40,7 @@ resource "secureaccess_do_not_decrypt_list" "example" {
 ### Optional
 
 - `applications` (Set of Number) IDs of the applications that are excluded from decryption. They can be added to an existing list, but not removed.
-- `decrypt_exception_categories` (Attributes Set) Content categories that are excluded from decryption. They can be added to an existing list, but not removed. (see [below for nested schema](#nestedatt--decrypt_exception_categories))
+- `content_categories` (Attributes Set) Content categories that are excluded from decryption. They can be added to an existing list, but not removed. (see [below for nested schema](#nestedatt--content_categories))
 - `destinations` (Attributes Set) Destinations that are excluded from decryption, domain names (in lowercase), IPv4 addresses or CIDR blocks. URLs are not supported. Large lists are split into multiple requests automatically. (see [below for nested schema](#nestedatt--destinations))
 
 ### Read-Only
@@ -51,12 +51,12 @@ resource "secureaccess_do_not_decrypt_list" "example" {
 - `total_domains` (Number) Number of domains in the Do Not Decrypt List.
 - `total_ips` (Number) Number of IP addresses in the Do Not Decrypt List.
 
-<a id="nestedatt--decrypt_exception_categories"></a>
-### Nested Schema for `decrypt_exception_categories`
+<a id="nestedatt--content_categories"></a>
+### Nested Schema for `content_categories`
 
 Required:
 
-- `category_id` (Number) ID of the content category, the `categoryId` of the policies API. It is not the `id` that the `secureaccess_content_categories` data source returns, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.
+- `id` (Number) ID of the content category, the `categoryId` of the policies API. It is not the id that the `secureaccess_content_categories` data source returns for the same category, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.
 
 Read-Only:
 
@@ -72,7 +72,7 @@ Required:
 
 Optional:
 
-- `comment` (String) Comment for the destination.
+- `description` (String) Description of the destination. The API calls it a comment.
 
 Read-Only:
 

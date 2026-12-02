@@ -29,19 +29,19 @@ data "secureaccess_do_not_decrypt_list" "example" {
 ### Read-Only
 
 - `applications` (Set of Number) Always empty, the Secure Access API does not return the applications of a list.
-- `decrypt_exception_categories` (Attributes Set) Content categories that are excluded from decryption. (see [below for nested schema](#nestedatt--decrypt_exception_categories))
+- `content_categories` (Attributes Set) Content categories that are excluded from decryption. (see [below for nested schema](#nestedatt--content_categories))
 - `destinations` (Attributes Set) Destinations that are excluded from decryption, domain names (in lowercase), IPv4 addresses or CIDR blocks. URLs are not supported. Large lists are split into multiple requests automatically. (see [below for nested schema](#nestedatt--destinations))
 - `is_default` (Boolean) Specifies whether this is the default Do Not Decrypt List.
 - `total_applications` (Number) Number of applications in the Do Not Decrypt List.
 - `total_domains` (Number) Number of domains in the Do Not Decrypt List.
 - `total_ips` (Number) Number of IP addresses in the Do Not Decrypt List.
 
-<a id="nestedatt--decrypt_exception_categories"></a>
-### Nested Schema for `decrypt_exception_categories`
+<a id="nestedatt--content_categories"></a>
+### Nested Schema for `content_categories`
 
 Read-Only:
 
-- `category_id` (Number) ID of the content category, the `categoryId` of the policies API. It is not the `id` that the `secureaccess_content_categories` data source returns, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.
+- `id` (Number) ID of the content category, the `categoryId` of the policies API. It is not the id that the `secureaccess_content_categories` data source returns for the same category, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.
 - `name` (String) Name of the content category.
 
 
@@ -50,6 +50,6 @@ Read-Only:
 
 Read-Only:
 
-- `comment` (String) Comment for the destination.
+- `description` (String) Description of the destination. The API calls it a comment.
 - `destination` (String) The destination value, a domain name in lowercase, an IPv4 address or an IPv4 CIDR block. URLs, whitespace and a trailing dot are not allowed.
 - `id` (Number) Unique identifier for the destination.

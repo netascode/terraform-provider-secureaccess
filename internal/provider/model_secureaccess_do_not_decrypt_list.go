@@ -43,26 +43,26 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type DoNotDecryptList struct {
-	Id                         types.String                                 `tfsdk:"id"`
-	Name                       types.String                                 `tfsdk:"name"`
-	Destinations               []DoNotDecryptListDestinations               `tfsdk:"destinations"`
-	Applications               types.Set                                    `tfsdk:"applications"`
-	DecryptExceptionCategories []DoNotDecryptListDecryptExceptionCategories `tfsdk:"decrypt_exception_categories"`
-	IsDefault                  types.Bool                                   `tfsdk:"is_default"`
-	TotalDomains               types.Int64                                  `tfsdk:"total_domains"`
-	TotalIps                   types.Int64                                  `tfsdk:"total_ips"`
-	TotalApplications          types.Int64                                  `tfsdk:"total_applications"`
+	Id                types.String                        `tfsdk:"id"`
+	Name              types.String                        `tfsdk:"name"`
+	Destinations      []DoNotDecryptListDestinations      `tfsdk:"destinations"`
+	Applications      types.Set                           `tfsdk:"applications"`
+	ContentCategories []DoNotDecryptListContentCategories `tfsdk:"content_categories"`
+	IsDefault         types.Bool                          `tfsdk:"is_default"`
+	TotalDomains      types.Int64                         `tfsdk:"total_domains"`
+	TotalIps          types.Int64                         `tfsdk:"total_ips"`
+	TotalApplications types.Int64                         `tfsdk:"total_applications"`
 }
 
 type DoNotDecryptListDestinations struct {
 	Id          types.Int64  `tfsdk:"id"`
 	Destination types.String `tfsdk:"destination"`
-	Comment     types.String `tfsdk:"comment"`
+	Description types.String `tfsdk:"description"`
 }
 
-type DoNotDecryptListDecryptExceptionCategories struct {
-	CategoryId types.Int64  `tfsdk:"category_id"`
-	Name       types.String `tfsdk:"name"`
+type DoNotDecryptListContentCategories struct {
+	Id   types.Int64  `tfsdk:"id"`
+	Name types.String `tfsdk:"name"`
 }
 
 // End of section. //template:end types
@@ -93,8 +93,8 @@ func (data DoNotDecryptList) toBody(ctx context.Context, state DoNotDecryptList)
 			if !item.Destination.IsNull() {
 				itemBody, _ = sjson.Set(itemBody, "destination", item.Destination.ValueString())
 			}
-			if !item.Comment.IsNull() {
-				itemBody, _ = sjson.Set(itemBody, "comment", item.Comment.ValueString())
+			if !item.Description.IsNull() {
+				itemBody, _ = sjson.Set(itemBody, "comment", item.Description.ValueString())
 			}
 			if itemBody != "" {
 				if destinationsBody.Len() > 1 {
@@ -111,23 +111,23 @@ func (data DoNotDecryptList) toBody(ctx context.Context, state DoNotDecryptList)
 		data.Applications.ElementsAs(ctx, &values, false)
 		body, _ = sjson.Set(body, "applications", values)
 	}
-	if len(data.DecryptExceptionCategories) > 0 {
-		var decryptExceptionCategoriesBody strings.Builder
-		decryptExceptionCategoriesBody.WriteString("[")
-		for _, item := range data.DecryptExceptionCategories {
+	if len(data.ContentCategories) > 0 {
+		var contentCategoriesBody strings.Builder
+		contentCategoriesBody.WriteString("[")
+		for _, item := range data.ContentCategories {
 			itemBody := ""
-			if !item.CategoryId.IsNull() {
-				itemBody, _ = sjson.Set(itemBody, "categoryId", item.CategoryId.ValueInt64())
+			if !item.Id.IsNull() {
+				itemBody, _ = sjson.Set(itemBody, "categoryId", item.Id.ValueInt64())
 			}
 			if itemBody != "" {
-				if decryptExceptionCategoriesBody.Len() > 1 {
-					decryptExceptionCategoriesBody.WriteString(",")
+				if contentCategoriesBody.Len() > 1 {
+					contentCategoriesBody.WriteString(",")
 				}
-				decryptExceptionCategoriesBody.WriteString(itemBody)
+				contentCategoriesBody.WriteString(itemBody)
 			}
 		}
-		decryptExceptionCategoriesBody.WriteString("]")
-		body, _ = sjson.SetRaw(body, "decryptExceptionCategories", decryptExceptionCategoriesBody.String())
+		contentCategoriesBody.WriteString("]")
+		body, _ = sjson.SetRaw(body, "decryptExceptionCategories", contentCategoriesBody.String())
 	}
 	return body
 }
@@ -158,30 +158,30 @@ func (data *DoNotDecryptList) fromBody(ctx context.Context, res gjson.Result) {
 				data.Destination = types.StringNull()
 			}
 			if value := res.Get("comment"); value.Exists() {
-				data.Comment = types.StringValue(value.String())
+				data.Description = types.StringValue(value.String())
 			} else {
-				data.Comment = types.StringNull()
+				data.Description = types.StringNull()
 			}
 			(*parent).Destinations = append((*parent).Destinations, data)
 			return true
 		})
 	}
 	if value := res.Get("decryptExceptionCategories"); value.Exists() {
-		data.DecryptExceptionCategories = make([]DoNotDecryptListDecryptExceptionCategories, 0, int(value.Get("#").Int()))
+		data.ContentCategories = make([]DoNotDecryptListContentCategories, 0, int(value.Get("#").Int()))
 		value.ForEach(func(k, res gjson.Result) bool {
 			parent := &data
-			data := DoNotDecryptListDecryptExceptionCategories{}
+			data := DoNotDecryptListContentCategories{}
 			if value := res.Get("categoryId"); value.Exists() {
-				data.CategoryId = types.Int64Value(value.Int())
+				data.Id = types.Int64Value(value.Int())
 			} else {
-				data.CategoryId = types.Int64Null()
+				data.Id = types.Int64Null()
 			}
 			if value := res.Get("name"); value.Exists() {
 				data.Name = types.StringValue(value.String())
 			} else {
 				data.Name = types.StringNull()
 			}
-			(*parent).DecryptExceptionCategories = append((*parent).DecryptExceptionCategories, data)
+			(*parent).ContentCategories = append((*parent).ContentCategories, data)
 			return true
 		})
 	}
@@ -267,23 +267,23 @@ func (data *DoNotDecryptList) fromBodyPartial(ctx context.Context, res gjson.Res
 		} else {
 			data.Destination = types.StringNull()
 		}
-		if value := res.Get("comment"); value.Exists() && !data.Comment.IsNull() {
-			data.Comment = types.StringValue(value.String())
+		if value := res.Get("comment"); value.Exists() && !data.Description.IsNull() {
+			data.Description = types.StringValue(value.String())
 		} else {
-			data.Comment = types.StringNull()
+			data.Description = types.StringNull()
 		}
 		(*parent).Destinations[i] = data
 	}
-	decryptExceptionCategoriesArray := res.Get("decryptExceptionCategories")
-	for i := 0; i < len(data.DecryptExceptionCategories); i++ {
+	contentCategoriesArray := res.Get("decryptExceptionCategories")
+	for i := 0; i < len(data.ContentCategories); i++ {
 		keys := [...]string{"categoryId"}
-		keyValues := [...]string{strconv.FormatInt(data.DecryptExceptionCategories[i].CategoryId.ValueInt64(), 10)}
+		keyValues := [...]string{strconv.FormatInt(data.ContentCategories[i].Id.ValueInt64(), 10)}
 
 		parent := &data
-		data := (*parent).DecryptExceptionCategories[i]
+		data := (*parent).ContentCategories[i]
 		var res gjson.Result
 
-		decryptExceptionCategoriesArray.ForEach(
+		contentCategoriesArray.ForEach(
 			func(_, v gjson.Result) bool {
 				found := false
 				for ik := range keys {
@@ -301,26 +301,26 @@ func (data *DoNotDecryptList) fromBodyPartial(ctx context.Context, res gjson.Res
 			},
 		)
 		if !res.Exists() {
-			tflog.Debug(ctx, fmt.Sprintf("removing DecryptExceptionCategories[%d] = %+v",
+			tflog.Debug(ctx, fmt.Sprintf("removing ContentCategories[%d] = %+v",
 				i,
-				(*parent).DecryptExceptionCategories[i],
+				(*parent).ContentCategories[i],
 			))
-			(*parent).DecryptExceptionCategories = slices.Delete((*parent).DecryptExceptionCategories, i, i+1)
+			(*parent).ContentCategories = slices.Delete((*parent).ContentCategories, i, i+1)
 			i--
 
 			continue
 		}
-		if value := res.Get("categoryId"); value.Exists() && !data.CategoryId.IsNull() {
-			data.CategoryId = types.Int64Value(value.Int())
+		if value := res.Get("categoryId"); value.Exists() && !data.Id.IsNull() {
+			data.Id = types.Int64Value(value.Int())
 		} else {
-			data.CategoryId = types.Int64Null()
+			data.Id = types.Int64Null()
 		}
 		if value := res.Get("name"); value.Exists() {
 			data.Name = types.StringValue(value.String())
 		} else {
 			data.Name = types.StringNull()
 		}
-		(*parent).DecryptExceptionCategories[i] = data
+		(*parent).ContentCategories[i] = data
 	}
 	if value := res.Get("isDefault"); value.Exists() && !data.IsDefault.IsNull() {
 		data.IsDefault = types.BoolValue(value.Bool())
@@ -383,13 +383,13 @@ func (data *DoNotDecryptList) fromBodyUnknowns(ctx context.Context, res gjson.Re
 			data.Destinations[i] = v
 		}
 	}
-	decryptExceptionCategoriesArray := res.Get("decryptExceptionCategories")
-	for i := range data.DecryptExceptionCategories {
+	contentCategoriesArray := res.Get("decryptExceptionCategories")
+	for i := range data.ContentCategories {
 		keys := [...]string{"categoryId"}
-		keyValues := [...]string{strconv.FormatInt(data.DecryptExceptionCategories[i].CategoryId.ValueInt64(), 10)}
+		keyValues := [...]string{strconv.FormatInt(data.ContentCategories[i].Id.ValueInt64(), 10)}
 
 		var r gjson.Result
-		decryptExceptionCategoriesArray.ForEach(
+		contentCategoriesArray.ForEach(
 			func(_, v gjson.Result) bool {
 				found := false
 				for ik := range keys {
@@ -406,13 +406,13 @@ func (data *DoNotDecryptList) fromBodyUnknowns(ctx context.Context, res gjson.Re
 				return true
 			},
 		)
-		if v := data.DecryptExceptionCategories[i]; v.Name.IsUnknown() {
+		if v := data.ContentCategories[i]; v.Name.IsUnknown() {
 			if value := r.Get("name"); value.Exists() {
 				v.Name = types.StringValue(value.String())
 			} else {
 				v.Name = types.StringNull()
 			}
-			data.DecryptExceptionCategories[i] = v
+			data.ContentCategories[i] = v
 		}
 	}
 	if data.IsDefault.IsUnknown() {
@@ -447,30 +447,30 @@ func (data *DoNotDecryptList) fromBodyUnknowns(ctx context.Context, res gjson.Re
 
 // adjustBody makes sure that `destinations` is part of the request, the API requires it also if there are none, and
 // writes the content categories the way the API takes them: a list of ids, while the generated body has objects (the API
-// returns objects, see `decrypt_exception_categories`).
+// returns objects, see `content_categories`).
 func (data DoNotDecryptList) adjustBody(ctx context.Context, req string) string {
 	if !gjson.Get(req, "destinations").Exists() {
 		req, _ = sjson.SetRaw(req, "destinations", "[]")
 	}
 	req, _ = sjson.Delete(req, "decryptExceptionCategories")
-	if ids := doNotDecryptListCategoryIds(data.DecryptExceptionCategories); len(ids) > 0 {
+	if ids := doNotDecryptListCategoryIds(data.ContentCategories); len(ids) > 0 {
 		req, _ = sjson.Set(req, "decryptExceptionCategories", ids)
 	}
 	return req
 }
 
 // doNotDecryptListCategoryIds returns the ids of the content categories, a category without a known id is left out.
-func doNotDecryptListCategoryIds(categories []DoNotDecryptListDecryptExceptionCategories) []int64 {
+func doNotDecryptListCategoryIds(categories []DoNotDecryptListContentCategories) []int64 {
 	var ids []int64
 	for _, category := range categories {
-		if !category.CategoryId.IsNull() && !category.CategoryId.IsUnknown() {
-			ids = append(ids, category.CategoryId.ValueInt64())
+		if !category.Id.IsNull() && !category.Id.IsUnknown() {
+			ids = append(ids, category.Id.ValueInt64())
 		}
 	}
 	return ids
 }
 
-// doNotDecryptListCategoryIdsOfSet returns the ids of the content categories of the set `decrypt_exception_categories`
+// doNotDecryptListCategoryIdsOfSet returns the ids of the content categories of the set `content_categories`
 // as the plan and the state hold it before they can be read into the model (ModifyPlan() has to cope with unknown values).
 func doNotDecryptListCategoryIdsOfSet(set types.Set) []int64 {
 	var ids []int64
@@ -479,15 +479,15 @@ func doNotDecryptListCategoryIdsOfSet(set types.Set) []int64 {
 		if !ok || object.IsNull() || object.IsUnknown() {
 			continue
 		}
-		if id, ok := object.Attributes()["category_id"].(types.Int64); ok && !id.IsNull() && !id.IsUnknown() {
+		if id, ok := object.Attributes()["id"].(types.Int64); ok && !id.IsNull() && !id.IsUnknown() {
 			ids = append(ids, id.ValueInt64())
 		}
 	}
 	return ids
 }
 
-// doNotDecryptListCategoriesKnown reports whether the set `decrypt_exception_categories` is completely known: the set,
-// all of its elements, and the `category_id` of each of them. During the plan an id can still be unknown, for instance one
+// doNotDecryptListCategoriesKnown reports whether the set `content_categories` is completely known: the set,
+// all of its elements, and the `id` of each of them. During the plan an id can still be unknown, for instance one
 // that comes from another resource.
 func doNotDecryptListCategoriesKnown(set types.Set) bool {
 	if set.IsUnknown() {
@@ -501,30 +501,30 @@ func doNotDecryptListCategoriesKnown(set types.Set) bool {
 		if object.IsNull() {
 			return false
 		}
-		id, ok := object.Attributes()["category_id"].(types.Int64)
+		id, ok := object.Attributes()["id"].(types.Int64)
 		return !ok || id.IsUnknown()
 	})
 }
 
 // doNotDecryptListCategoriesAdded returns the ids of the content categories of the plan that the state does not hold.
-func doNotDecryptListCategoriesAdded(state, plan []DoNotDecryptListDecryptExceptionCategories) []int64 {
+func doNotDecryptListCategoriesAdded(state, plan []DoNotDecryptListContentCategories) []int64 {
 	return helpers.DifferenceInt64(doNotDecryptListCategoryIds(plan), doNotDecryptListCategoryIds(state))
 }
 
 // doNotDecryptListCategoriesRemoved returns the ids of the content categories of the state that the plan does not hold.
-func doNotDecryptListCategoriesRemoved(state, plan []DoNotDecryptListDecryptExceptionCategories) []int64 {
+func doNotDecryptListCategoriesRemoved(state, plan []DoNotDecryptListContentCategories) []int64 {
 	return helpers.DifferenceInt64(doNotDecryptListCategoryIds(state), doNotDecryptListCategoryIds(plan))
 }
 
 // doNotDecryptListAddCategories returns the content categories with the ones of the given ids added, those that it holds
 // already are kept as they are. The name of an added category is not known, it is read at the next refresh. The result is
 // nil (a null set) if there are none.
-func doNotDecryptListAddCategories(categories []DoNotDecryptListDecryptExceptionCategories, add []int64) []DoNotDecryptListDecryptExceptionCategories {
+func doNotDecryptListAddCategories(categories []DoNotDecryptListContentCategories, add []int64) []DoNotDecryptListContentCategories {
 	result := slices.Clone(categories)
 	known := doNotDecryptListCategoryIds(categories)
 	for _, id := range add {
 		if !slices.Contains(known, id) {
-			result = append(result, DoNotDecryptListDecryptExceptionCategories{CategoryId: types.Int64Value(id), Name: types.StringNull()})
+			result = append(result, DoNotDecryptListContentCategories{Id: types.Int64Value(id), Name: types.StringNull()})
 			known = append(known, id)
 		}
 	}
@@ -539,8 +539,8 @@ func doNotDecryptListAddCategories(categories []DoNotDecryptListDecryptException
 // the next plan would show as a change.
 func (data *DoNotDecryptList) fromBodyImport(ctx context.Context, res gjson.Result) {
 	data.fromBody(ctx, res)
-	if len(data.DecryptExceptionCategories) == 0 {
-		data.DecryptExceptionCategories = nil
+	if len(data.ContentCategories) == 0 {
+		data.ContentCategories = nil
 	}
 }
 
@@ -661,8 +661,8 @@ func doNotDecryptListDestinationsBody(items []DoNotDecryptListDestinations, with
 	for _, item := range items {
 		itemBody := ""
 		itemBody, _ = sjson.Set(itemBody, "destination", item.Destination.ValueString())
-		if withComment && !item.Comment.IsNull() && !item.Comment.IsUnknown() {
-			itemBody, _ = sjson.Set(itemBody, "comment", item.Comment.ValueString())
+		if withComment && !item.Description.IsNull() && !item.Description.IsUnknown() {
+			itemBody, _ = sjson.Set(itemBody, "comment", item.Description.ValueString())
 		}
 		body, _ = sjson.SetRaw(body, "-1", itemBody)
 	}
@@ -696,7 +696,7 @@ func doNotDecryptListIsCIDR(destination string) bool {
 func doNotDecryptListDestinationChanges(state, plan []DoNotDecryptListDestinations) (upsert, gone, cleared []DoNotDecryptListDestinations) {
 	stateComments := make(map[string]types.String, len(state))
 	for _, item := range state {
-		stateComments[item.Destination.ValueString()] = item.Comment
+		stateComments[item.Destination.ValueString()] = item.Description
 	}
 	planned := make(map[string]struct{}, len(plan))
 	for _, item := range plan {
@@ -706,8 +706,8 @@ func doNotDecryptListDestinationChanges(state, plan []DoNotDecryptListDestinatio
 		switch {
 		case !exists:
 			upsert = append(upsert, item)
-		case item.Comment.Equal(old):
-		case item.Comment.IsNull():
+		case item.Description.Equal(old):
+		case item.Description.IsNull():
 			cleared = append(cleared, item)
 		default:
 			upsert = append(upsert, item)
@@ -923,7 +923,7 @@ func (data DoNotDecryptList) toUpdateSteps(ctx context.Context, state DoNotDecry
 
 	steps := doNotDecryptListChangeSteps(name, true, upsert,
 		doNotDecryptListAdded(ctx, state.Applications, data.Applications),
-		doNotDecryptListCategoriesAdded(state.DecryptExceptionCategories, data.DecryptExceptionCategories))
+		doNotDecryptListCategoriesAdded(state.ContentCategories, data.ContentCategories))
 	steps = append(steps, doNotDecryptListChangeSteps(name, false, slices.Concat(gone, cleared), nil, nil)...)
 	steps = append(steps, doNotDecryptListChangeSteps(name, true, cleared, nil, nil)...)
 
@@ -984,7 +984,7 @@ func doNotDecryptListRemovalDiagnostics(applications, categories []int64, asWarn
 		}
 	}
 	report("applications", "applications", applications)
-	report("decrypt_exception_categories", "content categories", categories)
+	report("content_categories", "content categories", categories)
 	return diags
 }
 
@@ -1007,7 +1007,7 @@ func doNotDecryptListCidrDiagnostics(removed, cleared []string, asWarning bool) 
 		detail += "The configuration would remove: " + strings.Join(removed, ", ") + ". "
 	}
 	if len(cleared) > 0 {
-		detail += "The configuration would remove the comment of: " + strings.Join(cleared, ", ") + ", which removes and adds the destination again. "
+		detail += "The configuration would remove the description of: " + strings.Join(cleared, ", ") + ", which removes and adds the destination again. "
 	}
 	advice := "Add them back to the configuration, or replace the list, for instance with `terraform apply -replace=<resource address>`. " +
 		"Replacing creates a new list with a new id."
@@ -1057,5 +1057,5 @@ func (data *DoNotDecryptList) applyStep(ctx context.Context, name types.String, 
 	}
 	data.Destinations = append(destinations, step.addDestinations...)
 	data.Applications = doNotDecryptListAddInt64(ctx, data.Applications, step.addApplications)
-	data.DecryptExceptionCategories = doNotDecryptListAddCategories(data.DecryptExceptionCategories, step.addCategories)
+	data.ContentCategories = doNotDecryptListAddCategories(data.ContentCategories, step.addCategories)
 }
