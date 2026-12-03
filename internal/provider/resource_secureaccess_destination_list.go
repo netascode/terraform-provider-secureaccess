@@ -81,16 +81,16 @@ func (r *DestinationListResource) Schema(ctx context.Context, req resource.Schem
 				Required:            true,
 			},
 			"destinations": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("List of destinations in the Destination List").String,
+				MarkdownDescription: helpers.NewAttributeDescription("List of destinations in the Destination List.").String,
 				Optional:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Unique identifier for the destination.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the destination.").String,
 							Computed:            true,
 						},
 						"destination": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("The destination value (domain name, URL, or IPv4 address).").String,
+							MarkdownDescription: helpers.NewAttributeDescription("Destination value (domain name, URL, or IPv4 address).").String,
 							Required:            true,
 							Validators: []validator.String{
 								stringvalidator.LengthBetween(0, 253),

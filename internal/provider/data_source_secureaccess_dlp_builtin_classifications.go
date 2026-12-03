@@ -66,7 +66,7 @@ func (d *DLPBuiltinClassificationsDataSource) Schema(ctx context.Context, req da
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							MarkdownDescription: "Id of the DLP Builtin Classification.",
+							MarkdownDescription: "ID of the DLP Builtin Classification.",
 							Computed:            true,
 						},
 					},

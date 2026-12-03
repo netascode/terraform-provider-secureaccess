@@ -73,11 +73,11 @@ func (d *TenantControlDataSource) Schema(ctx context.Context, req datasource.Sch
 				Computed:            true,
 			},
 			"is_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether this is the default Tenant Control.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Tenant Control is the default one.").String,
 				Computed:            true,
 			},
 			"is_legacy": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether this is a legacy Tenant Control.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Tenant Control is a legacy one.").String,
 				Computed:            true,
 			},
 		},

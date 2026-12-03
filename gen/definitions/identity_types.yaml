@@ -28,6 +28,6 @@ attributes:
       - model_name: id
         type: Int64
         resource_id: true
-        description: Id of the Identity Type.
+        description: ID of the Identity Type.
         exclude_example: true
         exclude_test: true

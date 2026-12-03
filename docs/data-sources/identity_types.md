@@ -33,4 +33,4 @@ data "secureaccess_identity_types" "example" {
 
 Read-Only:
 
-- `id` (Number) Id of the Identity Type.
+- `id` (Number) ID of the Identity Type.

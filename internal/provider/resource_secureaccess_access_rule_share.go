@@ -72,14 +72,14 @@ func (r *AccessRuleShareResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"access_rule_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Id of the Access Rule to share.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Access Rule to share.").String,
 				Required:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"tenant_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Ids of the child organizations (tenants) the Access Rule is shared with.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the child organizations (tenants) the Access Rule is shared with.").String,
 				ElementType:         types.Int64Type,
 				Required:            true,
 				Validators: []validator.Set{

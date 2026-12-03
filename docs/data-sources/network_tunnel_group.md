@@ -27,21 +27,21 @@ data "secureaccess_network_tunnel_group" "example" {
 
 ### Read-Only
 
-- `backup_region` (String) The name of the backup region.
-- `bgp_as_number` (String) BGP Autonomous System (AS) number for the network tunnel.
-- `bgp_multihop_count` (Number) BGP hop count for the network tunnel.
-- `bgp_multihop_ip_ranges` (Set of String)
-- `bgp_override_summarization` (Boolean) Indicates if BGP summarization should be overridden.
-- `bgp_peering_types` (Set of String)
-- `device_type` (String) The type of device that establishes the network tunnel.
-- `hubs` (Attributes List) Remote connection endpoints for connecting network tunnel group (see [below for nested schema](#nestedatt--hubs))
-- `ipv6_routing` (Boolean) Indicates if IPv6 is enabled for the network tunnel in addition to IPv4.
+- `backup_region` (String) Name of the backup region.
+- `bgp_as_number` (String) BGP Autonomous System (AS) number for the Network Tunnel Group.
+- `bgp_multihop_count` (Number) BGP hop count for the Network Tunnel Group.
+- `bgp_multihop_ip_ranges` (Set of String) Public and private address ranges used internally by your organization for BGP multihop configuration.
+- `bgp_override_summarization` (Boolean) Specifies whether BGP summarization is overridden.
+- `bgp_peering_types` (Set of String) BGP peering types for the Network Tunnel Group.
+- `device_type` (String) Type of device that establishes the Network Tunnel Group.
+- `hubs` (Attributes List) Remote connection endpoints of the Network Tunnel Group. (see [below for nested schema](#nestedatt--hubs))
+- `ipv6_routing` (Boolean) Specifies whether IPv6 is enabled for the Network Tunnel Group in addition to IPv4.
 - `name` (String) Name of the Network Tunnel Group. It cannot exceed 50 characters, and can only contain alphanumeric characters, spaces, and hyphens.
 - `nat_destination_mappings` (Attributes List) NAT destination mappings. (see [below for nested schema](#nestedatt--nat_destination_mappings))
 - `nat_source_csa_to_site_cidr` (String) Translate All source IP addresses to provided range for CSA to Site communication.
-- `preshared_key` (String, Sensitive) Passphrase for the network tunnel. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.
-- `region` (String) The name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.
-- `routing_type` (String) Type of routing for the network tunnel.
+- `preshared_key` (String, Sensitive) Passphrase for the Network Tunnel Group. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.
+- `region` (String) Name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.
+- `routing_type` (String) Type of routing for the Network Tunnel Group.
 - `static_network_cidrs` (Set of String) List of network CIDRs for the static routing.
 - `tunnel_id_format_email` (String) Prefix for the authentication ID in email format (<tunnel_id_format_email>@<org><hub>.sse.cisco.com). The string should not have any special characters besides the period(.), underscore(_), and dash(-) characters.
 - `tunnel_id_format_ip_addresses` (List of String) List of IP addresses for the authentication ID in IP address format. Include exactly two IP addresses for primary region and two for backup region (if used).
@@ -54,8 +54,8 @@ Read-Only:
 - `datacenter_ip` (String) IP address of the datacenter.
 - `datacenter_name` (String) Name of the datacenter.
 - `id` (Number) ID of the hub.
-- `is_primary` (Boolean) Indicates if the hub is the primary hub.
-- `tunnel_id` (String) Tunnel ID
+- `is_primary` (Boolean) Specifies whether the hub is the primary hub.
+- `tunnel_id` (String) ID of the tunnel.
 
 
 <a id="nestedatt--nat_destination_mappings"></a>

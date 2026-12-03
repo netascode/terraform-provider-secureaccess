@@ -87,7 +87,7 @@ func (r *ZTATrustedNetworkResource) Schema(ctx context.Context, req resource.Sch
 				},
 			},
 			"inspect": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The interface type for the Trusted Network: `0` means physical interfaces only, `1` means physical and virtual interfaces.").AddIntegerRangeDescription(0, 1).AddDefaultValueDescription("0").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Interface type for the Trusted Network: `0` means physical interfaces only, `1` means physical and virtual interfaces.").AddIntegerRangeDescription(0, 1).AddDefaultValueDescription("0").String,
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.Int64{

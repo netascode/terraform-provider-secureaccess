@@ -73,19 +73,19 @@ func (d *SiteDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 				Computed:            true,
 			},
 			"internal_network_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of internal networks that are associated with the Site.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of internal networks that are associated with the Site.").String,
 				Computed:            true,
 			},
 			"origin_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The origin ID of the Site.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Origin ID of the Site.").String,
 				Computed:            true,
 			},
 			"virtual_appliances_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of virtual appliances that are associated with the Site.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of virtual appliances that are associated with the Site.").String,
 				Computed:            true,
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The type of the Site.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of the Site.").String,
 				Computed:            true,
 			},
 			"is_default": schema.StringAttribute{

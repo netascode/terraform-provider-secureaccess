@@ -22,6 +22,6 @@ attributes:
         tf_name: id
         type: Int64
         resource_id: true
-        description: Organization Id of the Tenant.
+        description: Organization ID of the Tenant.
         exclude_example: true
         exclude_test: true

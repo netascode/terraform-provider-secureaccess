@@ -31,8 +31,8 @@ resource "secureaccess_registered_network" "example" {
 - `ipv4_prefix_length` (Number) IPv4 subnet prefix length.
   - Range: `32`-`32`
 - `is_dynamic` (Boolean) Specifies whether the IP is dynamic.
-- `name` (String) Name of the Network.
-- `status` (String) Status of the Network.
+- `name` (String) Name of the Registered Network.
+- `status` (String) Status of the Registered Network.
   - Choices: `OPEN`, `CLOSED`
 
 ### Read-Only

@@ -68,7 +68,7 @@ func (d *IdentityTypesDataSource) Schema(ctx context.Context, req datasource.Sch
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Id of the Identity Type.",
+							MarkdownDescription: "ID of the Identity Type.",
 							Computed:            true,
 						},
 					},

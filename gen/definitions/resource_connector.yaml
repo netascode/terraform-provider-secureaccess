@@ -15,7 +15,7 @@ no_import: true
 attributes:
   - model_name: instanceId
     type: String
-    description: The instance ID of the Resource Connector.
+    description: Instance ID of the Resource Connector.
     mandatory: true
     requires_replace: true
     data_source_query: true
@@ -23,11 +23,11 @@ attributes:
     example: i-0123456789abdef1
   - model_name: enabled
     type: Bool
-    description: Indicates whether the Connector can receive traffic.
+    description: Specifies whether the Resource Connector can receive traffic.
     example: true
   - model_name: confirmed
     type: Bool
-    description: Indicates whether the Connector exists. Once confirmed, it cannot be changed.
+    description: Specifies whether the Resource Connector exists. Once confirmed, it cannot be changed.
     example: true
   - model_name: hostname
     type: String
@@ -35,22 +35,22 @@ attributes:
     computed: true
   - model_name: status
     type: String
-    description: The status of the Resource Connector.
+    description: Status of the Resource Connector.
     computed: true
   - model_name: groupId
     tf_name: resource_connector_group_id
     type: Int64
-    description: The ID of the Resource Connector Group to which this connector belongs.
+    description: ID of the Resource Connector Group to which the Resource Connector belongs.
     computed: true
   - model_name: version
     type: String
-    description: The version of the Resource Connector.
+    description: Version of the Resource Connector.
     computed: true
     computed_refresh_value: true
   - tf_name: delete_on_destroy
     type: Bool
     tf_only: true
-    description: When `true`, the Resource Connector is removed from Secure Access on destroy. When `false`, it is only removed from the Terraform state.
+    description: Specifies whether the Resource Connector is removed from Secure Access on destroy. When `false`, it is only removed from the Terraform state.
     default_value: false
     example: false
 

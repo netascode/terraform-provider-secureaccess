@@ -46,6 +46,6 @@ data "secureaccess_identities" "example" {
 
 Read-Only:
 
-- `deleted` (Boolean) Deletion status of the Identity.
-- `id` (Number) Id of the Identity.
+- `deleted` (Boolean) Specifies whether the Identity is deleted.
+- `id` (Number) ID of the Identity.
 - `type_id` (Number) Type ID of the Identity.

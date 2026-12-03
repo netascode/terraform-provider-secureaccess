@@ -21,20 +21,20 @@ attributes:
     string_patterns: ["^[a-zA-Z0-9 -]+$"]
   - model_name: deviceType
     type: String
-    description: The type of device that establishes the network tunnel.
+    description: Type of device that establishes the Network Tunnel Group.
     mandatory: true
     requires_replace: true
     enum_values: ["ASA", "AWS S2S VPN", "AZURE S2S VPN", "FTD", "ISR", "Meraki MX", "Viptela cEdge", "Viptela vEdge", "other"]
     example: ASA
   - model_name: region
     type: String
-    description: The name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.
+    description: Name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.
     example: us-east-1
     test_value: 'data.secureaccess_regions.test.items["US (Virginia)"].region'
     mandatory: true
   - model_name: backupRegion
     type: String
-    description: The name of the backup region.
+    description: Name of the backup region.
     example: us-east-2
     test_value: 'data.secureaccess_regions.test.items["US (Midwest)"].region'
   - model_name: authIdPrefix
@@ -63,7 +63,7 @@ attributes:
     sensitive: true
     write_only: true
     example: t3stingTunn3lNow
-    description: Passphrase for the network tunnel. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.
+    description: Passphrase for the Network Tunnel Group. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.
     string_min_length: 16
     string_max_length: 64
     string_patterns:
@@ -77,7 +77,7 @@ attributes:
     tf_name: routing_type
     mandatory: true
     enum_values: ["static", "bgp", "nat"]
-    description: Type of routing for the network tunnel.
+    description: Type of routing for the Network Tunnel Group.
     example: static
   # Static routing configuration
   - model_name: networkCIDRs
@@ -92,14 +92,14 @@ attributes:
     data_path: ["routing", "data"]
     type: String
     tf_name: bgp_as_number
-    description: BGP Autonomous System (AS) number for the network tunnel.
+    description: BGP Autonomous System (AS) number for the Network Tunnel Group.
     exclude_example: true
     exclude_test: true
   - model_name: bgpHopCount
     tf_name: bgp_multihop_count
     data_path: ["routing", "data"]
     type: Int64
-    description: BGP hop count for the network tunnel.
+    description: BGP hop count for the Network Tunnel Group.
     min_int: 1
     max_int: 64
     exclude_example: true
@@ -109,6 +109,7 @@ attributes:
     type: Set
     element_type: String
     tf_name: bgp_multihop_ip_ranges
+    description: Public and private address ranges used internally by your organization for BGP multihop configuration.
     exclude_example: true
     exclude_test: true
   - model_name: bgpPeeringTypes
@@ -117,13 +118,14 @@ attributes:
     element_type: String
     tf_name: bgp_peering_types
     enum_values: ["ipv4", "ipv6"]
+    description: BGP peering types for the Network Tunnel Group.
     exclude_example: true
     exclude_test: true
   - model_name: isOverrideBGPSummarization
     data_path: ["resourceAttributes"]
     type: Bool
     tf_name: bgp_override_summarization
-    description: Indicates if BGP summarization should be overridden.
+    description: Specifies whether BGP summarization is overridden.
     exclude_example: true
     exclude_test: true
   # - model_name: bgpServerSubnets
@@ -138,7 +140,7 @@ attributes:
     data_path: ["routing", "data"]
     type: Bool
     tf_name: ipv6_routing
-    description: Indicates if IPv6 is enabled for the network tunnel in addition to IPv4.
+    description: Specifies whether IPv6 is enabled for the Network Tunnel Group in addition to IPv4.
     example: "true"
   # NAT routing configuration
   - tf_name: nat_source_csa_to_site_cidr
@@ -183,7 +185,7 @@ attributes:
   # After Creation read-only values
   - model_name: hubs
     type: List
-    description: Remote connection endpoints for connecting network tunnel group
+    description: Remote connection endpoints of the Network Tunnel Group.
     computed: true
     computed_depends_on: ["region"]
     attributes:
@@ -194,13 +196,13 @@ attributes:
         computed: true
       - model_name: isPrimary
         type: Bool
-        description: Indicates if the hub is the primary hub.
+        description: Specifies whether the hub is the primary hub.
         example: "true"
         computed: true
       - model_name: authId
         type: String
         tf_name: tunnel_id
-        description: Tunnel ID
+        description: ID of the tunnel.
         example: id@<org><hub>.sse.cisco.com
         computed: true
       - model_name: name

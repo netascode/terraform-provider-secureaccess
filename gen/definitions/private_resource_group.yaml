@@ -23,7 +23,7 @@ attributes:
     type: Set
     element_type: Int64
     mandatory: true
-    description: The list of IDs of the Private Resources that belong to the group.
+    description: IDs of the Private Resources that belong to the Private Resource Group.
     example: "123456"
     test_value: "[secureaccess_private_resource.test.id]"
 

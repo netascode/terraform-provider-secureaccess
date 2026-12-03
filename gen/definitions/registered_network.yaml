@@ -10,13 +10,13 @@ attributes:
   - model_name: name
     type: String
     mandatory: true
-    description: Name of the Network.
+    description: Name of the Registered Network.
     example: my_network
     data_source_query: true
   - model_name: status
     type: String
     mandatory: true
-    description: Status of the Network.
+    description: Status of the Registered Network.
     example: OPEN
     enum_values: ["OPEN", "CLOSED"]
   - model_name: isDynamic

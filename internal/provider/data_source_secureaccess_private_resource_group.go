@@ -77,7 +77,7 @@ func (d *PrivateResourceGroupDataSource) Schema(ctx context.Context, req datasou
 				Computed:            true,
 			},
 			"private_resource_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of IDs of the Private Resources that belong to the group.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Private Resources that belong to the Private Resource Group.").String,
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},

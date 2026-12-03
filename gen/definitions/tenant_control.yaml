@@ -19,9 +19,9 @@ attributes:
     example: My Tenant Control
   - model_name: is_default
     type: Bool
-    description: Specifies whether this is the default Tenant Control.
+    description: Specifies whether the Tenant Control is the default one.
     example: true
   - model_name: is_legacy
     type: Bool
-    description: Specifies whether this is a legacy Tenant Control.
+    description: Specifies whether the Tenant Control is a legacy one.
     example: false

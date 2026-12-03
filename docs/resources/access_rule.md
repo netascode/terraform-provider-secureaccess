@@ -49,18 +49,18 @@ resource "secureaccess_access_rule" "example" {
 
 ### Required
 
-- `action` (String) Action of the Access Control Rule.
+- `action` (String) Action of the Access Rule.
   - Choices: `allow`, `block`, `warn`, `isolate`
-- `log_level` (String) Logging level for traffic matching the Access Control Rule.
+- `log_level` (String) Logging level for traffic matching the Access Rule.
   - Choices: `LOG_ALL`, `LOG_SECURITY`, `LOG_NONE`
-- `name` (String) Name of the Access Control Rule.
-- `traffic_type` (String) Type of the Access Control Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`). The available sources, destinations, actions and security settings depend on it.
+- `name` (String) Name of the Access Rule.
+- `traffic_type` (String) Type of the Access Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`). The available sources, destinations, actions and security settings depend on it.
   - Choices: `PRIVATE_NETWORK`, `PUBLIC_INTERNET`
 
 ### Optional
 
-- `description` (String) Description of the Access Control Rule.
-- `destination_application_category_all` (Boolean) Matches all destination Application Categories. Only `true` is supported, omit it otherwise. Only for `PUBLIC_INTERNET` rules. Cannot be combined with `destination_application_list_ids`.
+- `description` (String) Description of the Access Rule.
+- `destination_application_category_all` (Boolean) Specifies whether the Access Rule matches all destination Application Categories. Only `true` is supported, omit it otherwise. Only for `PUBLIC_INTERNET` rules. Cannot be combined with `destination_application_list_ids`.
 - `destination_application_category_ids` (Set of Number) IDs of the destination Application Categories. Only for `PUBLIC_INTERNET` rules. Cannot be combined with `destination_application_list_ids`.
 - `destination_application_ids` (Set of Number) IDs of the destination Applications. Only for `PUBLIC_INTERNET` rules. Cannot be combined with `destination_application_list_ids`.
 - `destination_application_list_ids` (Set of Number) IDs of the destination Application Lists. Only for `PUBLIC_INTERNET` rules. Cannot be combined with `destination_application_ids` or `destination_application_category_ids`.
@@ -81,14 +81,14 @@ resource "secureaccess_access_rule" "example" {
 - `destination_private_resource_ids` (Set of Number) IDs of the destination Private Resources. Only for `PRIVATE_NETWORK` rules.
 - `destination_private_resource_types` (Set of String) Types of the destination Private Resources, `apps` for all Private Resources and `groups` for all Private Resource Groups. Only for `PRIVATE_NETWORK` rules.
   - Choices: `apps`, `groups`
-- `destination_security_group_tag_all` (Boolean) Matches any destination Security Group Tag. Only `true` is supported, omit it otherwise. Only for `PRIVATE_NETWORK` rules.
+- `destination_security_group_tag_all` (Boolean) Specifies whether the Access Rule matches any destination Security Group Tag. Only `true` is supported, omit it otherwise. Only for `PRIVATE_NETWORK` rules.
 - `destination_security_group_tag_ids` (Set of Number) IDs of the destination Security Group Tags, i.e. identities of type `sgt_id`. Only for `PRIVATE_NETWORK` rules.
 - `destination_service_object_group_ids` (Set of Number) IDs of the destination Service Object Groups.
 - `destination_service_object_ids` (Set of Number) IDs of the destination Service Objects.
-- `enabled` (Boolean) Indicates whether the Access Control Rule is enabled.
+- `enabled` (Boolean) Specifies whether the Access Rule is enabled.
 - `internet_security_profile_id` (Number) ID of the Security Profile for internet access. Only for `PUBLIC_INTERNET` rules.
 - `ips_profile_id` (Number) ID of the IPS profile.
-- `priority` (Number) Priority of the Access Control Rule. This value is respected on creation, but not tracked afterwards. All rules with lower priorities must be created before this rule.
+- `priority` (Number) Priority of the Access Rule. This value is respected on creation, but not tracked afterwards. All rules with lower priorities must be created before this Access Rule.
 - `private_security_profile_id` (Number) ID of the Security Profile for private access. Only for `PRIVATE_NETWORK` rules.
 - `source_geolocations` (Set of String) Country codes (ISO 3166-1 alpha-2, uppercase) of the source geolocations. Combined with identities, it requires `source_operator` `AND` and AD users or groups. Cannot be combined with `destination_geolocations`.
 - `source_identity_ids` (Set of Number) IDs of the source identities (users, groups, devices). For Sites and Roaming Computers, use their `origin_id`, not their `id`.
@@ -103,7 +103,7 @@ resource "secureaccess_access_rule" "example" {
 - `source_zta_enrolled_device_types` (Set of String) Operating systems of the source Zero Trust Access (ZTA) enrolled devices. Only for `PRIVATE_NETWORK` rules. Not supported with `source_operator` `AND`.
   - Choices: `macos`, `windows`, `ios`, `android`
 - `tenant_control_profile_id` (Number) ID of the Tenant Control profile. Only for `PUBLIC_INTERNET` rules.
-- `zta_user_reauthentication` (Boolean) Enable ZTA users reauthentication at regular intervals. Only for `PRIVATE_NETWORK` rules.
+- `zta_user_reauthentication` (Boolean) Specifies whether ZTA users reauthenticate at regular intervals. Only for `PRIVATE_NETWORK` rules.
 - `zta_user_reauthentication_interval` (Number) Frequency in minutes with which ZTA users verify their identity. Only for `PRIVATE_NETWORK` rules.
   - Range: `1`-`43200`
 
