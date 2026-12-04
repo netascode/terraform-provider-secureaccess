@@ -57,7 +57,7 @@ type ServiceObjectGroupServiceObjects struct {
 
 type ServiceObjectGroupLiterals struct {
 	Protocol types.String `tfsdk:"protocol"`
-	Ports    types.List   `tfsdk:"ports"`
+	Ports    types.Set    `tfsdk:"ports"`
 }
 
 // End of section. //template:end types
@@ -212,9 +212,9 @@ func (data *ServiceObjectGroup) fromBody(ctx context.Context, res gjson.Result) 
 				data.Protocol = types.StringNull()
 			}
 			if value := res.Get("ports"); value.Exists() {
-				data.Ports = helpers.GetStringList(value.Array())
+				data.Ports = helpers.GetStringSet(value.Array())
 			} else {
-				data.Ports = types.ListNull(types.StringType)
+				data.Ports = types.SetNull(types.StringType)
 			}
 			(*parent).Literals = append((*parent).Literals, data)
 			return true
@@ -382,9 +382,9 @@ func (data *ServiceObjectGroup) fromBodyPartial(ctx context.Context, res gjson.R
 			data.Protocol = types.StringNull()
 		}
 		if value := res.Get("ports"); value.Exists() && !data.Ports.IsNull() {
-			data.Ports = helpers.GetStringList(value.Array())
+			data.Ports = helpers.GetStringSet(value.Array())
 		} else {
-			data.Ports = types.ListNull(types.StringType)
+			data.Ports = types.SetNull(types.StringType)
 		}
 		(*parent).Literals[i] = data
 	}

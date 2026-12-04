@@ -35,6 +35,7 @@ func TestAccSecureAccessAccessRule(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "description", "Allows access to internal network"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "action", "allow"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "enabled", "true"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_access_rule.test", "source_private_literals.*", "192.168.0.1"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "source_operator", "OR"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "destination_operator", "AND"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "destination_operator_network_service", "AND"))

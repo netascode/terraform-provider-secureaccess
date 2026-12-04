@@ -89,8 +89,8 @@ func (r *ServiceObjectResource) Schema(ctx context.Context, req resource.SchemaR
 					stringvalidator.OneOf("TCP", "UDP", "ICMP", "ANY"),
 				},
 			},
-			"ports": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("List of ports or port ranges of the Service Object.").String,
+			"ports": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Ports or port ranges of the Service Object.").String,
 				ElementType:         types.StringType,
 				Required:            true,
 			},

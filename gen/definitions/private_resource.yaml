@@ -80,7 +80,7 @@ attributes:
     mandatory: true
     attributes:
       - model_name: destinationAddr
-        type: List
+        type: Set
         id: true
         element_type: String
         tf_name: addresses

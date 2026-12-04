@@ -117,7 +117,7 @@ func (d *PrivateResourceDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"addresses": schema.ListAttribute{
+						"addresses": schema.SetAttribute{
 							MarkdownDescription: "IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.",
 							ElementType:         types.StringType,
 							Computed:            true,

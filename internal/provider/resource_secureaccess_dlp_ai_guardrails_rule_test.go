@@ -35,6 +35,8 @@ func TestAccSecureAccessDLPAIGuardrailsRule(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_ai_guardrails_rule.test", "description", "My AI Guardrails rule"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_ai_guardrails_rule.test", "severity", "CRITICAL"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_ai_guardrails_rule.test", "enabled", "true"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_dlp_ai_guardrails_rule.test", "data_classification_scannable_contexts.*", "CONTENT"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_dlp_ai_guardrails_rule.test", "file_labels.*", "Confidential"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_ai_guardrails_rule.test", "file_size_configuration_type", "RANGE"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_ai_guardrails_rule.test", "file_size_from", "1024"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_ai_guardrails_rule.test", "file_size_from_unit", "KB"))

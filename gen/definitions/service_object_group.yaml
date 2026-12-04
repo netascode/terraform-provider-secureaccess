@@ -65,7 +65,7 @@ attributes:
       example: TCP
       minimum_test_value: '"UDP"'
     - model_name: ports
-      type: List
+      type: Set
       element_type: String
       description: List of ports or port ranges of the Service Object.
       example: "8443"

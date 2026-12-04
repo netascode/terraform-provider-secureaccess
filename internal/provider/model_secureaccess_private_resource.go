@@ -55,7 +55,7 @@ type PrivateResourceEndpointConnectionMethods struct {
 }
 
 type PrivateResourceAddresses struct {
-	Addresses         types.List                                  `tfsdk:"addresses"`
+	Addresses         types.Set                                   `tfsdk:"addresses"`
 	ProtocolsAndPorts []PrivateResourceAddressesProtocolsAndPorts `tfsdk:"protocols_and_ports"`
 }
 
@@ -242,9 +242,9 @@ func (data *PrivateResource) fromBody(ctx context.Context, res gjson.Result) {
 			parent := &data
 			data := PrivateResourceAddresses{}
 			if value := res.Get("destinationAddr"); value.Exists() {
-				data.Addresses = helpers.GetStringList(value.Array())
+				data.Addresses = helpers.GetStringSet(value.Array())
 			} else {
-				data.Addresses = types.ListNull(types.StringType)
+				data.Addresses = types.SetNull(types.StringType)
 			}
 			if value := res.Get("protocolPorts"); value.Exists() {
 				data.ProtocolsAndPorts = make([]PrivateResourceAddressesProtocolsAndPorts, 0, int(value.Get("#").Int()))
@@ -408,9 +408,9 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 			continue
 		}
 		if value := res.Get("destinationAddr"); value.Exists() && !data.Addresses.IsNull() {
-			data.Addresses = helpers.GetStringList(value.Array())
+			data.Addresses = helpers.GetStringSet(value.Array())
 		} else {
-			data.Addresses = types.ListNull(types.StringType)
+			data.Addresses = types.SetNull(types.StringType)
 		}
 		protocolsAndPortsArray := res.Get("protocolPorts")
 		for i := 0; i < len(data.ProtocolsAndPorts); i++ {

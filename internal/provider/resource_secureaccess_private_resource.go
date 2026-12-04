@@ -142,7 +142,7 @@ func (r *PrivateResourceResource) Schema(ctx context.Context, req resource.Schem
 				Required:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"addresses": schema.ListAttribute{
+						"addresses": schema.SetAttribute{
 							MarkdownDescription: helpers.NewAttributeDescription("IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.").String,
 							ElementType:         types.StringType,
 							Required:            true,

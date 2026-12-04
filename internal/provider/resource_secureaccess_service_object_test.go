@@ -34,7 +34,7 @@ func TestAccSecureAccessServiceObject(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "name", "my_service_object"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "description", "This is my service object."))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "protocol", "TCP"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "ports.0", "8080"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_service_object.test", "ports.*", "8080"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {

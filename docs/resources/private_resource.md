@@ -62,7 +62,7 @@ resource "secureaccess_private_resource" "example" {
 
 Required:
 
-- `addresses` (List of String) IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.
+- `addresses` (Set of String) IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.
 - `protocols_and_ports` (Attributes List) Protocols and ports for the IP address destinations. The protocols must be unique. (see [below for nested schema](#nestedatt--addresses--protocols_and_ports))
 
 <a id="nestedatt--addresses--protocols_and_ports"></a>

@@ -34,7 +34,8 @@ func TestAccSecureAccessPrivateResource(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "name", "my private resource"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "description", "This is my private resource"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "endpoint_connection_methods.0.type", "client"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.addresses.0", "192.168.1.0/24"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_private_resource.test", "endpoint_connection_methods.0.client_reachable_addresses.*", "192.168.1.0/24"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_private_resource.test", "addresses.0.addresses.*", "192.168.1.0/24"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.protocol", "HTTP/HTTPS"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.ports", "443"))
 
@@ -109,3 +110,86 @@ func testAccSecureAccessPrivateResourceConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Manual test: grows the addresses list and then the addresses.addresses sets, not covered by the generated tests
+
+func testAccSecureAccessPrivateResourceConfig_addresses(addresses string) string {
+	config := `resource "secureaccess_private_resource" "test" {` + "\n"
+	config += `	name = "my private resource addresses seq"` + "\n"
+	config += `	description = "This is my private resource"` + "\n"
+	config += `	endpoint_connection_methods = [{` + "\n"
+	config += `		type = "client"` + "\n"
+	config += `		client_reachable_addresses = ["192.168.1.0/24"]` + "\n"
+	config += `	}]` + "\n"
+	config += `	addresses = [` + "\n"
+	config += addresses
+	config += `	]` + "\n"
+	config += `}` + "\n"
+	return config
+}
+
+func TestAccSecureAccessPrivateResource_AddressesSequential(t *testing.T) {
+	steps := []resource.TestStep{{
+		// step 1: single element in the addresses list
+		Config: testAccSecureAccessPrivateResourceConfig_addresses(
+			`		{` + "\n" +
+				`			addresses = ["192.168.1.0/24"]` + "\n" +
+				`			protocols_and_ports = [{ protocol = "HTTP/HTTPS", ports = "443" }]` + "\n" +
+				`		}` + "\n"),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.#", "1"),
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.addresses.#", "1"),
+		),
+	}, {
+		// step 2: add two more elements to the addresses list
+		Config: testAccSecureAccessPrivateResourceConfig_addresses(
+			`		{` + "\n" +
+				`			addresses = ["192.168.1.0/24"]` + "\n" +
+				`			protocols_and_ports = [{ protocol = "HTTP/HTTPS", ports = "443" }]` + "\n" +
+				`		},` + "\n" +
+				`		{` + "\n" +
+				`			addresses = ["10.10.10.10"]` + "\n" +
+				`			protocols_and_ports = [{ protocol = "TCP", ports = "22" }]` + "\n" +
+				`		},` + "\n" +
+				`		{` + "\n" +
+				`			addresses = ["172.16.0.0/16"]` + "\n" +
+				`			protocols_and_ports = [{ protocol = "UDP", ports = "53" }]` + "\n" +
+				`		}` + "\n"),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.#", "3"),
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.addresses.#", "1"),
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.1.addresses.#", "1"),
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.2.addresses.#", "1"),
+		),
+	}, {
+		// step 3: add more IP addresses to the addresses.addresses sets
+		Config: testAccSecureAccessPrivateResourceConfig_addresses(
+			`		{` + "\n" +
+				`			addresses = ["192.168.1.0/24", "192.168.2.0/24", "192.168.3.10"]` + "\n" +
+				`			protocols_and_ports = [{ protocol = "HTTP/HTTPS", ports = "443" }]` + "\n" +
+				`		},` + "\n" +
+				`		{` + "\n" +
+				`			addresses = ["10.10.10.10", "10.10.10.11", "10.10.10.12", "10.20.0.0/16"]` + "\n" +
+				`			protocols_and_ports = [{ protocol = "TCP", ports = "22" }]` + "\n" +
+				`		},` + "\n" +
+				`		{` + "\n" +
+				`			addresses = ["172.16.0.0/16", "172.17.0.1"]` + "\n" +
+				`			protocols_and_ports = [{ protocol = "UDP", ports = "53" }]` + "\n" +
+				`		}` + "\n"),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.#", "3"),
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.0.addresses.#", "3"),
+			resource.TestCheckTypeSetElemAttr("secureaccess_private_resource.test", "addresses.0.addresses.*", "192.168.3.10"),
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.1.addresses.#", "4"),
+			resource.TestCheckTypeSetElemAttr("secureaccess_private_resource.test", "addresses.1.addresses.*", "10.20.0.0/16"),
+			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.2.addresses.#", "2"),
+			resource.TestCheckTypeSetElemAttr("secureaccess_private_resource.test", "addresses.2.addresses.*", "172.17.0.1"),
+		),
+	}}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
