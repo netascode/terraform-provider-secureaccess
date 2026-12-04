@@ -4,6 +4,7 @@
 # ValidateConfig requires all file_size_* with RANGE and none with ALL
 # adjustRead reads file_size_* as null with ALL, as CSA returns its defaults then
 # Tests need an existing SaaS API platform instance, set $TF_VAR_saas_api_platform_id
+# ValidateConfig checks platform_instance_application_labels against platform (map from dlp_platform_application_mapping.json)
 # adjustBody adds the default notification template with email_notify_actor or email_notify_owner, as the API requires one
 ---
 name: DLP SaaS API Rule
@@ -11,7 +12,7 @@ rest_endpoint: /policies/v2/dlp/saasApi/rules
 adjust_body: true
 adjust_read: true
 patch_update_merge: true
-test_tags: ["TF_VAR_saas_api_platform_id"]
+test_tags: ["TF_VAR_saas_api_platform_and_name"]
 doc_category: Secure
 attributes:
   - model_name: name
@@ -73,28 +74,54 @@ attributes:
   # Platform
   - model_name: name
     data_path: ["incrementalConfig", "platforms.0"]
-    tf_name: platform_name
+    tf_name: platform
     mandatory: true
     type: String
-    description: Name of the SaaS API platform.
+    description: SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.
+    enum_values: ["office365", "google", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs"]
     example: spark
+    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].platform
   - model_name: id
     data_path: ["incrementalConfig", "platforms.0", "instances.0"]
-    tf_name: platform_id
+    tf_name: platform_instance_id
     type: Int64
     mandatory: true
-    description: ID of the platform instance.
+    description: ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.
     example: 12345
-    test_value: var.saas_api_platform_id
-    minimum_test_value: var.saas_api_platform_id
+    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].id
+    minimum_test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].id
   - model_name: applicationLabels
     data_path: ["incrementalConfig", "platforms.0", "instances.0"]
-    tf_name: platform_application_labels
+    tf_name: platform_instance_application_labels
     type: Set
     mandatory: true
     element_type: String
-    description: Application labels for the platform instance.
+    description: >-
+      Application labels for the platform instance. Allowed labels depend on `platform`:
+      `office365`: `onedrive`, `sharepoint`, `outlook`;
+      `google`: `drive`;
+      any other platform: the platform name itself (e.g. `spark` for `spark`).
+    enum_values:
+      - onedrive
+      - sharepoint
+      - outlook
+      - drive
+      - dropbox
+      - box
+      - microsoft_teams
+      - spark
+      - slack
+      - servicenow
+      - salesforce
+      - salesforce_commerce
+      - confluence
+      - jira
+      - github
+      - aws_s3
+      - azure_storage
+      - gcs
     example: spark
+    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].platform
 
   # Files Control
   - model_name: mipTags
@@ -347,8 +374,14 @@ attributes:
     exclude_test: true
 
 test_prerequisites: |-
-  variable "saas_api_platform_id" { default = null } // tests will set $TF_VAR_saas_api_platform_id
+  variable "saas_api_platform_and_name" { default = null } // tests will set $TF_VAR_saas_api_platform_and_name
 
   data "secureaccess_dlp_builtin_classification" "test" {
     name = "Built-in PCI Classification"
+  }
+
+  data "secureaccess_platform_instances" "test" {
+    items = [
+      var.saas_api_platform_and_name = {}
+    ]
   }

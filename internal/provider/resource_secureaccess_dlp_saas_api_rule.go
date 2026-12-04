@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
@@ -121,18 +122,26 @@ func (r *DLPSaaSAPIRuleResource) Schema(ctx context.Context, req resource.Schema
 					},
 				},
 			},
-			"platform_name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the SaaS API platform.").String,
+			"platform": schema.StringAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.").AddStringEnumDescription("office365", "google", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs").String,
+				Required:            true,
+				Validators: []validator.String{
+					stringvalidator.OneOf("office365", "google", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs"),
+				},
+			},
+			"platform_instance_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.").String,
 				Required:            true,
 			},
-			"platform_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the platform instance.").String,
-				Required:            true,
-			},
-			"platform_application_labels": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Application labels for the platform instance.").String,
+			"platform_instance_application_labels": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Application labels for the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).").AddStringEnumDescription("onedrive", "sharepoint", "outlook", "drive", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs").String,
 				ElementType:         types.StringType,
 				Required:            true,
+				Validators: []validator.Set{
+					setvalidator.ValueStringsAre(
+						stringvalidator.OneOf("onedrive", "sharepoint", "outlook", "drive", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs"),
+					),
+				},
 			},
 			"file_mip_and_titus_labels": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
@@ -352,31 +361,74 @@ func (r *DLPSaaSAPIRuleResource) Configure(_ context.Context, req resource.Confi
 
 // End of section. //template:end model
 
+// dlpSaaSAPIPlatformApplications maps each SaaS API platform to its allowed application labels.
+var dlpSaaSAPIPlatformApplications = map[string][]string{
+	"office365":           {"onedrive", "sharepoint", "outlook"},
+	"google":              {"drive"},
+	"dropbox":             {"dropbox"},
+	"box":                 {"box"},
+	"microsoft_teams":     {"microsoft_teams"},
+	"spark":               {"spark"},
+	"slack":               {"slack"},
+	"servicenow":          {"servicenow"},
+	"salesforce":          {"salesforce"},
+	"salesforce_commerce": {"salesforce_commerce"},
+	"confluence":          {"confluence"},
+	"jira":                {"jira"},
+	"github":              {"github"},
+	"aws_s3":              {"aws_s3"},
+	"azure_storage":       {"azure_storage"},
+	"gcs":                 {"gcs"},
+}
+
 var _ resource.ResourceWithValidateConfig = &DLPSaaSAPIRuleResource{}
 
-// ValidateConfig requires all file size attributes with `RANGE` and none of them with `ALL` (the default).
+// ValidateConfig requires all file size attributes with `RANGE` and none of them with `ALL` (the default),
+// and `platform_instance_application_labels` to be valid application labels of `platform`.
 func (r *DLPSaaSAPIRuleResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config DLPSaaSAPIRule
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
-	if resp.Diagnostics.HasError() || config.FileSizeConfigurationType.IsUnknown() {
+	if resp.Diagnostics.HasError() {
 		return
 	}
-	fileSizes := []struct {
-		name   string
-		isNull bool
-	}{
-		{"file_size_from", config.FileSizeFrom.IsNull()},
-		{"file_size_from_unit", config.FileSizeFromUnit.IsNull()},
-		{"file_size_to", config.FileSizeTo.IsNull()},
-		{"file_size_to_unit", config.FileSizeToUnit.IsNull()},
+
+	// File size
+	if !config.FileSizeConfigurationType.IsUnknown() {
+		fileSizes := []struct {
+			name   string
+			isNull bool
+		}{
+			{"file_size_from", config.FileSizeFrom.IsNull()},
+			{"file_size_from_unit", config.FileSizeFromUnit.IsNull()},
+			{"file_size_to", config.FileSizeTo.IsNull()},
+			{"file_size_to_unit", config.FileSizeToUnit.IsNull()},
+		}
+		isRange := config.FileSizeConfigurationType.ValueString() == "RANGE"
+		for _, fileSize := range fileSizes {
+			name := fileSize.name
+			if isRange && fileSize.isNull {
+				resp.Diagnostics.AddAttributeError(path.Root(name), "Missing Attribute", fmt.Sprintf("`%s` is required when `file_size_configuration_type` is `RANGE`.", name))
+			} else if !isRange && !fileSize.isNull {
+				resp.Diagnostics.AddAttributeError(path.Root(name), "Invalid Attribute Combination", fmt.Sprintf("`%s` cannot be set unless `file_size_configuration_type` is `RANGE`.", name))
+			}
+		}
 	}
-	isRange := config.FileSizeConfigurationType.ValueString() == "RANGE"
-	for _, fileSize := range fileSizes {
-		name := fileSize.name
-		if isRange && fileSize.isNull {
-			resp.Diagnostics.AddAttributeError(path.Root(name), "Missing Attribute", fmt.Sprintf("`%s` is required when `file_size_configuration_type` is `RANGE`.", name))
-		} else if !isRange && !fileSize.isNull {
-			resp.Diagnostics.AddAttributeError(path.Root(name), "Invalid Attribute Combination", fmt.Sprintf("`%s` cannot be set unless `file_size_configuration_type` is `RANGE`.", name))
+
+	// Platform application labels; unknown platforms are reported by the `platform` attribute validator
+	allowed, ok := dlpSaaSAPIPlatformApplications[config.Platform.ValueString()]
+	if ok && !config.Platform.IsUnknown() && !config.PlatformInstanceApplicationLabels.IsNull() && !config.PlatformInstanceApplicationLabels.IsUnknown() {
+		for _, element := range config.PlatformInstanceApplicationLabels.Elements() {
+			label, isString := element.(types.String)
+			if !isString || label.IsNull() || label.IsUnknown() {
+				continue
+			}
+			if !slices.Contains(allowed, label.ValueString()) {
+				resp.Diagnostics.AddAttributeError(
+					path.Root("platform_instance_application_labels"),
+					"Invalid Attribute Combination",
+					fmt.Sprintf("Application label `%s` is not valid for `platform` `%s`, allowed labels: `%s`.", label.ValueString(), config.Platform.ValueString(), strings.Join(allowed, "`, `")),
+				)
+			}
 		}
 	}
 }

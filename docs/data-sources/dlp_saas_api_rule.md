@@ -52,9 +52,9 @@ data "secureaccess_dlp_saas_api_rule" "example" {
 - `file_types_included` (Attributes Set) File types included for file control. (see [below for nested schema](#nestedatt--file_types_included))
 - `identities_excluded` (Attributes Set) Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_excluded))
 - `identities_included` (Attributes Set) Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_included))
-- `platform_application_labels` (Set of String) Application labels for the platform instance.
-- `platform_id` (Number) ID of the platform instance.
-- `platform_name` (String) Name of the SaaS API platform.
+- `platform` (String) SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.
+- `platform_instance_application_labels` (Set of String) Application labels for the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).
+- `platform_instance_id` (Number) ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.
 - `severity` (String) Severity of the DLP SaaS API Rule.
 - `unclassified_files_scan` (Boolean) Specifies whether files with no labels are scanned and logged. Applicable only when `file_mip_and_titus_labels` is unset.
 - `user_domain_destinations` (Set of String) User domain destinations to scan.

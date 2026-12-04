@@ -10,15 +10,15 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
       name = "Built-in PCI Classification"
     }
   ]
-  platform_name                = "spark"
-  platform_id                  = 12345
-  platform_application_labels  = ["spark"]
-  file_mip_and_titus_labels    = ["Confidential"]
-  file_size_configuration_type = "RANGE"
-  file_size_from               = 1024
-  file_size_from_unit          = "KB"
-  file_size_to                 = 10240
-  file_size_to_unit            = "KB"
+  platform                             = "spark"
+  platform_instance_id                 = 12345
+  platform_instance_application_labels = ["spark"]
+  file_mip_and_titus_labels            = ["Confidential"]
+  file_size_configuration_type         = "RANGE"
+  file_size_from                       = 1024
+  file_size_from_unit                  = "KB"
+  file_size_to                         = 10240
+  file_size_to_unit                    = "KB"
   file_types_included = [
     {
       id   = 250

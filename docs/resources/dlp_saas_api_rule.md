@@ -25,15 +25,15 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
       name = "Built-in PCI Classification"
     }
   ]
-  platform_name                = "spark"
-  platform_id                  = 12345
-  platform_application_labels  = ["spark"]
-  file_mip_and_titus_labels    = ["Confidential"]
-  file_size_configuration_type = "RANGE"
-  file_size_from               = 1024
-  file_size_from_unit          = "KB"
-  file_size_to                 = 10240
-  file_size_to_unit            = "KB"
+  platform                             = "spark"
+  platform_instance_id                 = 12345
+  platform_instance_application_labels = ["spark"]
+  file_mip_and_titus_labels            = ["Confidential"]
+  file_size_configuration_type         = "RANGE"
+  file_size_from                       = 1024
+  file_size_from_unit                  = "KB"
+  file_size_to                         = 10240
+  file_size_to_unit                    = "KB"
   file_types_included = [
     {
       id   = 250
@@ -99,9 +99,11 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
 - `data_classifications` (Attributes Set) Classifications to scan using OR boolean logic. (see [below for nested schema](#nestedatt--data_classifications))
 - `enabled` (Boolean) Specifies whether the DLP SaaS API Rule is enabled.
 - `name` (String) Name of the DLP SaaS API Rule.
-- `platform_application_labels` (Set of String) Application labels for the platform instance.
-- `platform_id` (Number) ID of the platform instance.
-- `platform_name` (String) Name of the SaaS API platform.
+- `platform` (String) SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.
+  - Choices: `office365`, `google`, `dropbox`, `box`, `microsoft_teams`, `spark`, `slack`, `servicenow`, `salesforce`, `salesforce_commerce`, `confluence`, `jira`, `github`, `aws_s3`, `azure_storage`, `gcs`
+- `platform_instance_application_labels` (Set of String) Application labels for the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).
+  - Choices: `onedrive`, `sharepoint`, `outlook`, `drive`, `dropbox`, `box`, `microsoft_teams`, `spark`, `slack`, `servicenow`, `salesforce`, `salesforce_commerce`, `confluence`, `jira`, `github`, `aws_s3`, `azure_storage`, `gcs`
+- `platform_instance_id` (Number) ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.
 - `severity` (String) Severity of the DLP SaaS API Rule.
   - Choices: `CRITICAL`, `ALERT`, `WARNING`, `INFO`
 

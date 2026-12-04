@@ -44,9 +44,9 @@ type DLPSaaSAPIRule struct {
 	Enabled                             types.Bool                             `tfsdk:"enabled"`
 	DataClassificationScannableContexts types.Set                              `tfsdk:"data_classification_scannable_contexts"`
 	DataClassifications                 []DLPSaaSAPIRuleDataClassifications    `tfsdk:"data_classifications"`
-	PlatformName                        types.String                           `tfsdk:"platform_name"`
-	PlatformId                          types.Int64                            `tfsdk:"platform_id"`
-	PlatformApplicationLabels           types.Set                              `tfsdk:"platform_application_labels"`
+	Platform                            types.String                           `tfsdk:"platform"`
+	PlatformInstanceId                  types.Int64                            `tfsdk:"platform_instance_id"`
+	PlatformInstanceApplicationLabels   types.Set                              `tfsdk:"platform_instance_application_labels"`
 	FileMipAndTitusLabels               types.Set                              `tfsdk:"file_mip_and_titus_labels"`
 	FileSizeConfigurationType           types.String                           `tfsdk:"file_size_configuration_type"`
 	FileSizeFrom                        types.Int64                            `tfsdk:"file_size_from"`
@@ -167,15 +167,15 @@ func (data DLPSaaSAPIRule) toBody(ctx context.Context, state DLPSaaSAPIRule) str
 		dataClassificationsBody.WriteString("]")
 		body, _ = sjson.SetRaw(body, "classifications", dataClassificationsBody.String())
 	}
-	if !data.PlatformName.IsNull() {
-		body, _ = sjson.Set(body, "incrementalConfig.platforms.0.name", data.PlatformName.ValueString())
+	if !data.Platform.IsNull() {
+		body, _ = sjson.Set(body, "incrementalConfig.platforms.0.name", data.Platform.ValueString())
 	}
-	if !data.PlatformId.IsNull() {
-		body, _ = sjson.Set(body, "incrementalConfig.platforms.0.instances.0.id", data.PlatformId.ValueInt64())
+	if !data.PlatformInstanceId.IsNull() {
+		body, _ = sjson.Set(body, "incrementalConfig.platforms.0.instances.0.id", data.PlatformInstanceId.ValueInt64())
 	}
-	if !data.PlatformApplicationLabels.IsNull() {
+	if !data.PlatformInstanceApplicationLabels.IsNull() {
 		var values []string
-		data.PlatformApplicationLabels.ElementsAs(ctx, &values, false)
+		data.PlatformInstanceApplicationLabels.ElementsAs(ctx, &values, false)
 		body, _ = sjson.Set(body, "incrementalConfig.platforms.0.instances.0.applicationLabels", values)
 	}
 	if !data.FileMipAndTitusLabels.IsNull() {
@@ -647,19 +647,19 @@ func (data *DLPSaaSAPIRule) fromBody(ctx context.Context, res gjson.Result) {
 		})
 	}
 	if value := res.Get("incrementalConfig.platforms.0.name"); value.Exists() {
-		data.PlatformName = types.StringValue(value.String())
+		data.Platform = types.StringValue(value.String())
 	} else {
-		data.PlatformName = types.StringNull()
+		data.Platform = types.StringNull()
 	}
 	if value := res.Get("incrementalConfig.platforms.0.instances.0.id"); value.Exists() {
-		data.PlatformId = types.Int64Value(value.Int())
+		data.PlatformInstanceId = types.Int64Value(value.Int())
 	} else {
-		data.PlatformId = types.Int64Null()
+		data.PlatformInstanceId = types.Int64Null()
 	}
 	if value := res.Get("incrementalConfig.platforms.0.instances.0.applicationLabels"); value.Exists() {
-		data.PlatformApplicationLabels = helpers.GetStringSet(value.Array())
+		data.PlatformInstanceApplicationLabels = helpers.GetStringSet(value.Array())
 	} else {
-		data.PlatformApplicationLabels = types.SetNull(types.StringType)
+		data.PlatformInstanceApplicationLabels = types.SetNull(types.StringType)
 	}
 	if value := res.Get("mipTags"); value.Exists() && len(value.Array()) > 0 {
 		data.FileMipAndTitusLabels = helpers.GetStringSet(value.Array())
@@ -960,20 +960,20 @@ func (data *DLPSaaSAPIRule) fromBodyPartial(ctx context.Context, res gjson.Resul
 		}
 		(*parent).DataClassifications[i] = data
 	}
-	if value := res.Get("incrementalConfig.platforms.0.name"); value.Exists() && !data.PlatformName.IsNull() {
-		data.PlatformName = types.StringValue(value.String())
+	if value := res.Get("incrementalConfig.platforms.0.name"); value.Exists() && !data.Platform.IsNull() {
+		data.Platform = types.StringValue(value.String())
 	} else {
-		data.PlatformName = types.StringNull()
+		data.Platform = types.StringNull()
 	}
-	if value := res.Get("incrementalConfig.platforms.0.instances.0.id"); value.Exists() && !data.PlatformId.IsNull() {
-		data.PlatformId = types.Int64Value(value.Int())
+	if value := res.Get("incrementalConfig.platforms.0.instances.0.id"); value.Exists() && !data.PlatformInstanceId.IsNull() {
+		data.PlatformInstanceId = types.Int64Value(value.Int())
 	} else {
-		data.PlatformId = types.Int64Null()
+		data.PlatformInstanceId = types.Int64Null()
 	}
-	if value := res.Get("incrementalConfig.platforms.0.instances.0.applicationLabels"); value.Exists() && !data.PlatformApplicationLabels.IsNull() {
-		data.PlatformApplicationLabels = helpers.GetStringSet(value.Array())
+	if value := res.Get("incrementalConfig.platforms.0.instances.0.applicationLabels"); value.Exists() && !data.PlatformInstanceApplicationLabels.IsNull() {
+		data.PlatformInstanceApplicationLabels = helpers.GetStringSet(value.Array())
 	} else {
-		data.PlatformApplicationLabels = types.SetNull(types.StringType)
+		data.PlatformInstanceApplicationLabels = types.SetNull(types.StringType)
 	}
 	if value := res.Get("mipTags"); value.Exists() && !data.FileMipAndTitusLabels.IsNull() {
 		data.FileMipAndTitusLabels = helpers.GetStringSet(value.Array())
@@ -1412,7 +1412,7 @@ func (data *DLPSaaSAPIRule) fromBodyUnknowns(ctx context.Context, res gjson.Resu
 func (data DLPSaaSAPIRule) adjustBody(ctx context.Context, req string) string {
 
 	if len(data.ExposuresIncluded) > 0 {
-		req, _ = sjson.Set(req, "incrementalConfig.exposures.0.platform", data.PlatformName.ValueString())
+		req, _ = sjson.Set(req, "incrementalConfig.exposures.0.platform", data.Platform.ValueString())
 	}
 
 	if (data.EmailNotifyActor.ValueBool() || data.EmailNotifyOwner.ValueBool()) && data.EmailNotificationTemplateId.IsNull() {

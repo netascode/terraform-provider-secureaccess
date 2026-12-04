@@ -105,16 +105,16 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 					},
 				},
 			},
-			"platform_name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the SaaS API platform.").String,
+			"platform": schema.StringAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.").String,
 				Computed:            true,
 			},
-			"platform_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the platform instance.").String,
+			"platform_instance_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.").String,
 				Computed:            true,
 			},
-			"platform_application_labels": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Application labels for the platform instance.").String,
+			"platform_instance_application_labels": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Application labels for the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},

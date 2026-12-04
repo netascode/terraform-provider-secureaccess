@@ -30,15 +30,14 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin testAcc
 
 func TestAccSecureAccessDLPSaaSAPIRule(t *testing.T) {
-	if os.Getenv("TF_VAR_saas_api_platform_id") == "" {
-		t.Skip("skipping test, set environment variable TF_VAR_saas_api_platform_id")
+	if os.Getenv("TF_VAR_saas_api_platform_and_name") == "" {
+		t.Skip("skipping test, set environment variable TF_VAR_saas_api_platform_and_name")
 	}
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_saas_api_rule.test", "name", "my_saas_api_rule"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_saas_api_rule.test", "description", "My SaaS API rule"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_saas_api_rule.test", "severity", "CRITICAL"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_saas_api_rule.test", "enabled", "true"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_saas_api_rule.test", "platform_name", "spark"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_saas_api_rule.test", "file_size_configuration_type", "RANGE"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_saas_api_rule.test", "file_size_from", "1024"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_saas_api_rule.test", "file_size_from_unit", "KB"))
@@ -90,10 +89,16 @@ func TestAccSecureAccessDLPSaaSAPIRule(t *testing.T) {
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
 
 const testAccSecureAccessDLPSaaSAPIRulePrerequisitesConfig = `
-variable "saas_api_platform_id" { default = null } // tests will set $TF_VAR_saas_api_platform_id
+variable "saas_api_platform_and_name" { default = null } // tests will set $TF_VAR_saas_api_platform_and_name
 
 data "secureaccess_dlp_builtin_classification" "test" {
   name = "Built-in PCI Classification"
+}
+
+data "secureaccess_platform_instances" "test" {
+  items = [
+    var.saas_api_platform_and_name = {}
+  ]
 }
 `
 
@@ -111,9 +116,9 @@ func testAccSecureAccessDLPSaaSAPIRuleConfig_minimum() string {
 	config += `		id = data.secureaccess_dlp_builtin_classification.test.id` + "\n"
 	config += `		name = data.secureaccess_dlp_builtin_classification.test.name` + "\n"
 	config += `	}]` + "\n"
-	config += `	platform_name = "spark"` + "\n"
-	config += `	platform_id = var.saas_api_platform_id` + "\n"
-	config += `	platform_application_labels = ["spark"]` + "\n"
+	config += `	platform = data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].platform` + "\n"
+	config += `	platform_instance_id = data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].id` + "\n"
+	config += `	platform_instance_application_labels = data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].platform` + "\n"
 	config += `	action = "MONITOR"` + "\n"
 	config += `}` + "\n"
 	return config
@@ -134,9 +139,9 @@ func testAccSecureAccessDLPSaaSAPIRuleConfig_all() string {
 	config += `		id = data.secureaccess_dlp_builtin_classification.test.id` + "\n"
 	config += `		name = data.secureaccess_dlp_builtin_classification.test.name` + "\n"
 	config += `	}]` + "\n"
-	config += `	platform_name = "spark"` + "\n"
-	config += `	platform_id = var.saas_api_platform_id` + "\n"
-	config += `	platform_application_labels = ["spark"]` + "\n"
+	config += `	platform = data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].platform` + "\n"
+	config += `	platform_instance_id = data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].id` + "\n"
+	config += `	platform_instance_application_labels = data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].platform` + "\n"
 	config += `	file_mip_and_titus_labels = ["Confidential"]` + "\n"
 	config += `	file_size_configuration_type = "RANGE"` + "\n"
 	config += `	file_size_from = 1024` + "\n"
