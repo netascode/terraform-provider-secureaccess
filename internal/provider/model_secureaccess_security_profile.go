@@ -103,11 +103,6 @@ func (data *SecurityProfile) fromBody(ctx context.Context, res gjson.Result) {
 	} else {
 		data.NotificationPageId = types.Int64Null()
 	}
-	data.SingleSignOn = types.BoolValue(false)
-	data.Decryption = types.StringValue("disabled")
-	data.SafeSearch = types.BoolValue(false)
-	data.FileInspection = types.BoolValue(false)
-	data.MalwareAnalytics = types.BoolValue(false)
 	if value := res.Get("policySetting.mcpSemanticInspection"); value.Exists() {
 		data.AiSemanticInspection = types.BoolValue(value.Bool())
 	} else {
@@ -187,8 +182,9 @@ func (data SecurityProfile) adjustBody(ctx context.Context, req string) string {
 
 // adjustRead reads Single Sign-On, Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics and File Type Blocking from the GET of the profile with `optionalFields`, see
 // securityProfileStateFromBody(). They are not flat fields of the profile and Decryption is the Web UI rule getDecryptionMode() applied to
-// three of them, so the generated reads do not apply. The values come from the API in a partial read as well, so a change that was made outside
-// of Terraform is a difference in the plan. `prior` is not needed for that.
+// three of them, so the generated reads do not apply. A full read (`prior` is nil, the import) reads every option. A partial read reads the
+// options that the state manages, so a change that was made outside of Terraform is a difference in the plan, and an option that is not set stays
+// null.
 // The caller makes sure that the response has the embedded `policySetting`, without it the options keep their value.
 func (data *SecurityProfile) adjustRead(ctx context.Context, res gjson.Result, prior *SecurityProfile) {
 	// `type` is the bundle type, a flat field of every answer
@@ -196,26 +192,37 @@ func (data *SecurityProfile) adjustRead(ctx context.Context, res gjson.Result, p
 		data.Type = types.StringValue(securityProfileTypeOf(bundle.Int()))
 	}
 	if st, ok := securityProfileStateFromBody(res); ok {
-		data.setSettings(st.options())
+		if prior == nil {
+			data.setSettings(st.options())
+		} else {
+			data.setManagedSettings(st.options())
+		}
 	}
 }
 
-// settings returns the options of the model. ok is false if one of them is unknown (the plan of a value that is only known after another
-// resource was applied). A null option (state of a version that did not have it) has the default of a new Security Profile.
-func (data SecurityProfile) settings() (s securityProfileSettings, ok bool) {
+// settings returns the options of the model and which of them it manages: an option that is null is not managed, nothing is written for it.
+// ok is false if one of them is unknown (the plan of a value that is only known after another resource was applied).
+func (data SecurityProfile) settings() (s securityProfileSettings, m securityProfileManaged, ok bool) {
 	if data.SingleSignOn.IsUnknown() || data.Decryption.IsUnknown() || data.DoNotDecryptListId.IsUnknown() || data.SafeSearch.IsUnknown() ||
 		data.FileInspection.IsUnknown() || data.MalwareAnalytics.IsUnknown() || data.BlockedFileTypeIds.IsUnknown() {
-		return securityProfileSettings{}, false
+		return securityProfileSettings{}, securityProfileManaged{}, false
 	}
+	m = securityProfileManaged{
+		SingleSignOn:       !data.SingleSignOn.IsNull(),
+		Decryption:         !data.Decryption.IsNull(),
+		SafeSearch:         !data.SafeSearch.IsNull(),
+		FileInspection:     !data.FileInspection.IsNull(),
+		MalwareAnalytics:   !data.MalwareAnalytics.IsNull(),
+		BlockedFileTypeIds: !data.BlockedFileTypeIds.IsNull(),
+	}
+	// The list is managed if it is set, and with Enable Decryption, where no list is the list None
+	m.List = !data.DoNotDecryptListId.IsNull() || (m.Decryption && data.Decryption.ValueString() == securityProfileDecryptionEnabled)
 	s = securityProfileSettings{
 		SingleSignOn:     data.SingleSignOn.ValueBool(),
-		Decryption:       securityProfileDecryptionDisabled,
+		Decryption:       data.Decryption.ValueString(),
 		SafeSearch:       data.SafeSearch.ValueBool(),
 		FileInspection:   data.FileInspection.ValueBool(),
 		MalwareAnalytics: data.MalwareAnalytics.ValueBool(),
-	}
-	if !data.Decryption.IsNull() {
-		s.Decryption = data.Decryption.ValueString()
 	}
 	if !data.DoNotDecryptListId.IsNull() {
 		id := data.DoNotDecryptListId.ValueInt64()
@@ -224,29 +231,33 @@ func (data SecurityProfile) settings() (s securityProfileSettings, ok bool) {
 	for _, element := range data.BlockedFileTypeIds.Elements() {
 		id, isInt := element.(types.Int64)
 		if !isInt || id.IsUnknown() || id.IsNull() {
-			return securityProfileSettings{}, false
+			return securityProfileSettings{}, securityProfileManaged{}, false
 		}
 		s.BlockedFileTypeIds = append(s.BlockedFileTypeIds, id.ValueInt64())
 	}
 	s.BlockedFileTypeIds = normalizeFileTypeIds(s.BlockedFileTypeIds)
-	return s, true
+	return s, m, true
 }
 
-// settingsToValidate returns the options of a configuration for ValidateConfig. A value that is not known yet is replaced by one that cannot
-// break any rule (Single Sign-On off, Decryption enabled, no list, File Inspection on, Malware Analytics off, no file types), so that a
-// contradiction between known values is found whether or not another option is known. A null option has its default, like in the plan.
+// sameOptions is true if the options of both models are the same. An option that is null in one and set in the other is a difference.
+func (data SecurityProfile) sameOptions(other SecurityProfile) bool {
+	return data.SingleSignOn.Equal(other.SingleSignOn) && data.Decryption.Equal(other.Decryption) && data.DoNotDecryptListId.Equal(other.DoNotDecryptListId) &&
+		data.SafeSearch.Equal(other.SafeSearch) && data.FileInspection.Equal(other.FileInspection) && data.MalwareAnalytics.Equal(other.MalwareAnalytics) &&
+		data.BlockedFileTypeIds.Equal(other.BlockedFileTypeIds)
+}
+
+// settingsToValidate returns the options of a configuration for ValidateConfig. A value that is not known yet, and an option that is not set,
+// is replaced by one that cannot break any rule (Single Sign-On off, Decryption enabled, no list, File Inspection on, Malware Analytics off, no
+// file types), so that a contradiction between known values is found whether or not another option is known or set. A rule between an option
+// that is set and one that is not set is checked when the options are applied, against the value that the API stores.
 func (data SecurityProfile) settingsToValidate() securityProfileSettings {
 	s := securityProfileSettings{
-		SingleSignOn:     !data.SingleSignOn.IsUnknown() && data.SingleSignOn.ValueBool(),
+		SingleSignOn:     !data.SingleSignOn.IsNull() && !data.SingleSignOn.IsUnknown() && data.SingleSignOn.ValueBool(),
 		Decryption:       securityProfileDecryptionEnabled,
-		FileInspection:   data.FileInspection.IsUnknown() || data.FileInspection.ValueBool(),
-		MalwareAnalytics: !data.MalwareAnalytics.IsUnknown() && data.MalwareAnalytics.ValueBool(),
+		FileInspection:   data.FileInspection.IsNull() || data.FileInspection.IsUnknown() || data.FileInspection.ValueBool(),
+		MalwareAnalytics: !data.MalwareAnalytics.IsNull() && !data.MalwareAnalytics.IsUnknown() && data.MalwareAnalytics.ValueBool(),
 	}
-	switch {
-	case data.Decryption.IsUnknown():
-	case data.Decryption.IsNull():
-		s.Decryption = securityProfileDecryptionDisabled
-	default:
+	if !data.Decryption.IsNull() && !data.Decryption.IsUnknown() {
 		s.Decryption = data.Decryption.ValueString()
 	}
 	if !data.DoNotDecryptListId.IsNull() && !data.DoNotDecryptListId.IsUnknown() {
@@ -286,5 +297,47 @@ func (data *SecurityProfile) setSettings(s securityProfileSettings) {
 		// an empty set stays an empty set
 	default:
 		data.BlockedFileTypeIds = types.SetNull(types.Int64Type)
+	}
+}
+
+// setManagedSettings sets the options that the model manages, the ones that are not null, and leaves the others null. The Do Not Decrypt list is
+// managed if it is set and with Enable Decryption, where no list is the list None: it is decided from the values before they are set, so a
+// change of the mode outside of Terraform still reads the list that went with the old mode.
+func (data *SecurityProfile) setManagedSettings(s securityProfileSettings) {
+	listManaged := !data.DoNotDecryptListId.IsNull() || (!data.Decryption.IsNull() && data.Decryption.ValueString() == securityProfileDecryptionEnabled)
+	if !data.SingleSignOn.IsNull() {
+		data.SingleSignOn = types.BoolValue(s.SingleSignOn)
+	}
+	if !data.Decryption.IsNull() {
+		data.Decryption = types.StringValue(s.Decryption)
+	}
+	if listManaged {
+		data.DoNotDecryptListId = types.Int64Null()
+		if s.DoNotDecryptListId != nil {
+			data.DoNotDecryptListId = types.Int64Value(*s.DoNotDecryptListId)
+		}
+	}
+	if !data.SafeSearch.IsNull() {
+		data.SafeSearch = types.BoolValue(s.SafeSearch)
+	}
+	if !data.FileInspection.IsNull() {
+		data.FileInspection = types.BoolValue(s.FileInspection)
+	}
+	if !data.MalwareAnalytics.IsNull() {
+		data.MalwareAnalytics = types.BoolValue(s.MalwareAnalytics)
+	}
+	if !data.BlockedFileTypeIds.IsNull() {
+		switch {
+		case len(s.BlockedFileTypeIds) > 0:
+			elements := make([]attr.Value, 0, len(s.BlockedFileTypeIds))
+			for _, id := range s.BlockedFileTypeIds {
+				elements = append(elements, types.Int64Value(id))
+			}
+			data.BlockedFileTypeIds = types.SetValueMust(types.Int64Type, elements)
+		case !data.BlockedFileTypeIds.IsUnknown() && len(data.BlockedFileTypeIds.Elements()) == 0:
+			// an empty set stays an empty set
+		default:
+			data.BlockedFileTypeIds = types.SetNull(types.Int64Type)
+		}
 	}
 }

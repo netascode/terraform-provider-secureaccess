@@ -24,6 +24,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/tidwall/gjson"
 )
 
 // TestSecurityProfileAdjustBody checks the one thing that adjustBody decides: a Create (no ID yet) keeps the body, as the POST needs
@@ -63,24 +64,51 @@ func int64Set(ids ...int64) types.Set {
 	return types.SetValueMust(types.Int64Type, elements)
 }
 
-// TestSecurityProfileSettings checks how the options are taken from the model: null options have the defaults of a new profile, a value that is
-// not known yet gives ok = false, the file type ids are a sorted set.
+// TestSecurityProfileSettings checks how the options are taken from the model: an option that is null is not managed, the Do Not Decrypt list is
+// managed if it is set and with Enable Decryption, a value that is not known yet gives ok = false, the file type ids are a sorted set.
 func TestSecurityProfileSettings(t *testing.T) {
 	known := func() SecurityProfile {
 		return SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(701), SafeSearch: types.BoolValue(true),
 			FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(18, 16, 22)}
 	}
-	s, ok := known().settings()
+	s, m, ok := known().settings()
 	want := securityProfileSettings{SingleSignOn: true, Decryption: "enabled", DoNotDecryptListId: idp(701), SafeSearch: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18, 22}}
-	if !ok || !sameSettings(s, want) {
-		t.Errorf("settings() = %+v, %t, want %+v", s, ok, want)
+	if !ok || !sameSettings(s, want) || m != allSecurityProfileOptions {
+		t.Errorf("settings() = %+v, %+v, %t, want %+v and every option managed", s, m, ok, want)
 	}
 
 	// null options
 	nulls := SecurityProfile{SingleSignOn: types.BoolNull(), Decryption: types.StringNull(), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolNull(),
 		FileInspection: types.BoolNull(), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: types.SetNull(types.Int64Type)}
-	if s, ok := nulls.settings(); !ok || !sameSettings(s, securityProfileSettings{Decryption: securityProfileDecryptionDisabled}) {
-		t.Errorf("null options: settings() = %+v, %t, want the defaults", s, ok)
+	if s, m, ok := nulls.settings(); !ok || !sameSettings(s, securityProfileSettings{}) || m != (securityProfileManaged{}) {
+		t.Errorf("null options: settings() = %+v, %+v, %t, want nothing managed", s, m, ok)
+	}
+
+	// which options are managed
+	managedTests := []struct {
+		name string
+		mod  func(*SecurityProfile)
+		want securityProfileManaged
+	}{
+		{"Enable Decryption without a list manages the list None", func(d *SecurityProfile) { d.Decryption = types.StringValue("enabled") }, securityProfileManaged{Decryption: true, List: true}},
+		{"Disable Decryption does not manage the list", func(d *SecurityProfile) { d.Decryption = types.StringValue("disabled") }, securityProfileManaged{Decryption: true}},
+		{"a list manages the list", func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Value(701) }, securityProfileManaged{List: true}},
+		{"an empty set of file types manages the file types", func(d *SecurityProfile) { d.BlockedFileTypeIds = int64Set() }, securityProfileManaged{BlockedFileTypeIds: true}},
+		{"false is managed", func(d *SecurityProfile) {
+			d.SingleSignOn = types.BoolValue(false)
+			d.SafeSearch = types.BoolValue(false)
+			d.FileInspection = types.BoolValue(false)
+			d.MalwareAnalytics = types.BoolValue(false)
+		}, securityProfileManaged{SingleSignOn: true, SafeSearch: true, FileInspection: true, MalwareAnalytics: true}},
+	}
+	for _, tt := range managedTests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := nulls
+			tt.mod(&d)
+			if _, m, ok := d.settings(); !ok || m != tt.want {
+				t.Errorf("managed = %+v, %t, want %+v", m, ok, tt.want)
+			}
+		})
 	}
 
 	// unknown values
@@ -99,7 +127,7 @@ func TestSecurityProfileSettings(t *testing.T) {
 	for name, mod := range unknowns {
 		d := known()
 		mod(&d)
-		if _, ok := d.settings(); ok {
+		if _, _, ok := d.settings(); ok {
 			t.Errorf("%s unknown: settings() has ok = true, want false", name)
 		}
 	}
@@ -127,24 +155,45 @@ func TestSecurityProfileSettingsToValidate(t *testing.T) {
 		d    SecurityProfile
 		want []string
 	}{
-		{"defaults", configured(func(*SecurityProfile) {}), nil},
-		{"SSO with the default Decryption", configured(func(d *SecurityProfile) { d.SingleSignOn = types.BoolValue(true) }), []string{"decryption"}},
+		{"nothing set", configured(func(*SecurityProfile) {}), nil},
+		{"SSO with Decryption not set is checked when the options are applied", configured(func(d *SecurityProfile) { d.SingleSignOn = types.BoolValue(true) }), nil},
+		{"SSO with Disable Decryption", configured(func(d *SecurityProfile) {
+			d.SingleSignOn = types.BoolValue(true)
+			d.Decryption = types.StringValue("disabled")
+		}), []string{"decryption"}},
 		{"SSO with an unknown Decryption", configured(func(d *SecurityProfile) { d.SingleSignOn = types.BoolValue(true); d.Decryption = types.StringUnknown() }), nil},
-		{"SSO with SafeSearch unknown", configured(func(d *SecurityProfile) { d.SingleSignOn = types.BoolValue(true); d.SafeSearch = types.BoolUnknown() }), []string{"decryption"}},
+		{"SSO with SafeSearch unknown", configured(func(d *SecurityProfile) {
+			d.SingleSignOn = types.BoolValue(true)
+			d.Decryption = types.StringValue("disabled")
+			d.SafeSearch = types.BoolUnknown()
+		}), []string{"decryption"}},
 		{"SSO with an unknown file type element", configured(func(d *SecurityProfile) {
 			d.SingleSignOn = types.BoolValue(true)
+			d.Decryption = types.StringValue("end_user_notification_only")
 			d.BlockedFileTypeIds = types.SetValueMust(types.Int64Type, []attr.Value{types.Int64Unknown()})
 		}), []string{"decryption"}},
 		{"an unknown SSO with Disable Decryption", configured(func(d *SecurityProfile) {
 			d.SingleSignOn = types.BoolUnknown()
 			d.Decryption = types.StringValue("disabled")
 		}), nil},
-		{"a list with the default Decryption", configured(func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Value(701) }), []string{"do_not_decrypt_list_id"}},
+		{"a list with Decryption not set is checked when the options are applied", configured(func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Value(701) }), nil},
+		{"a list with Disable Decryption", configured(func(d *SecurityProfile) {
+			d.DoNotDecryptListId = types.Int64Value(701)
+			d.Decryption = types.StringValue("disabled")
+		}), []string{"do_not_decrypt_list_id"}},
 		{"an unknown list", configured(func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Unknown() }), nil},
-		{"Malware Analytics without File Inspection", configured(func(d *SecurityProfile) { d.MalwareAnalytics = types.BoolValue(true) }), []string{"malware_analytics"}},
+		{"Malware Analytics with File Inspection not set is checked when the options are applied", configured(func(d *SecurityProfile) { d.MalwareAnalytics = types.BoolValue(true) }), nil},
+		{"Malware Analytics without File Inspection", configured(func(d *SecurityProfile) {
+			d.MalwareAnalytics = types.BoolValue(true)
+			d.FileInspection = types.BoolValue(false)
+		}), []string{"malware_analytics"}},
 		{"Malware Analytics with an unknown File Inspection", configured(func(d *SecurityProfile) {
 			d.MalwareAnalytics = types.BoolValue(true)
 			d.FileInspection = types.BoolUnknown()
+		}), nil},
+		{"an unknown Malware Analytics with File Inspection off", configured(func(d *SecurityProfile) {
+			d.MalwareAnalytics = types.BoolUnknown()
+			d.FileInspection = types.BoolValue(false)
 		}), nil},
 		{"a file type id of 0 next to an unknown one", configured(func(d *SecurityProfile) {
 			d.BlockedFileTypeIds = types.SetValueMust(types.Int64Type, []attr.Value{types.Int64Value(0), types.Int64Unknown()})
@@ -190,5 +239,187 @@ func TestSecurityProfileSetSettings(t *testing.T) {
 	d.setSettings(securityProfileSettings{Decryption: securityProfileDecryptionDisabled})
 	if !d.DoNotDecryptListId.IsNull() || d.Decryption.ValueString() != securityProfileDecryptionDisabled {
 		t.Errorf("list = %s, decryption = %s, want null and disabled", d.DoNotDecryptListId, d.Decryption)
+	}
+}
+
+// TestSecurityProfileSetManagedSettings checks that only the options that the model manages are set from the API: an option that is null stays
+// null, the Do Not Decrypt list is read with Enable Decryption, also if it is null there, and a change of the mode outside of Terraform still reads
+// the list that went with the old mode.
+func TestSecurityProfileSetManagedSettings(t *testing.T) {
+	nulls := func() SecurityProfile {
+		return SecurityProfile{SingleSignOn: types.BoolNull(), Decryption: types.StringNull(), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolNull(),
+			FileInspection: types.BoolNull(), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: types.SetNull(types.Int64Type)}
+	}
+	api := securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701), SafeSearch: true, FileInspection: true,
+		MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18}}
+
+	// nothing is managed
+	d := nulls()
+	d.setManagedSettings(api)
+	if !d.sameOptions(nulls()) {
+		t.Errorf("options that are not managed were set: %+v", d)
+	}
+
+	// every option is managed
+	d = SecurityProfile{SingleSignOn: types.BoolValue(false), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(702), SafeSearch: types.BoolValue(false),
+		FileInspection: types.BoolValue(false), MalwareAnalytics: types.BoolValue(false), BlockedFileTypeIds: int64Set(16)}
+	d.setManagedSettings(api)
+	want := SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(701), SafeSearch: types.BoolValue(true),
+		FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(16, 18)}
+	if !d.sameOptions(want) {
+		t.Errorf("managed options = %+v, want %+v", d, want)
+	}
+
+	// only one option is managed
+	d = nulls()
+	d.SafeSearch = types.BoolValue(false)
+	d.setManagedSettings(api)
+	want = nulls()
+	want.SafeSearch = types.BoolValue(true)
+	if !d.sameOptions(want) {
+		t.Errorf("only safe_search is managed: %+v", d)
+	}
+
+	// Enable Decryption manages the list None: a list that was attached outside of Terraform is read
+	d = nulls()
+	d.Decryption = types.StringValue("enabled")
+	d.setManagedSettings(securityProfileSettings{Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701)})
+	if d.DoNotDecryptListId.IsNull() || d.DoNotDecryptListId.ValueInt64() != 701 {
+		t.Errorf("list = %s, want 701", d.DoNotDecryptListId)
+	}
+
+	// a list that was set is read as None when the API has none
+	d = nulls()
+	d.Decryption = types.StringValue("enabled")
+	d.DoNotDecryptListId = types.Int64Value(701)
+	d.setManagedSettings(securityProfileSettings{Decryption: securityProfileDecryptionEnabled})
+	if !d.DoNotDecryptListId.IsNull() {
+		t.Errorf("list = %s, want null", d.DoNotDecryptListId)
+	}
+
+	// the mode was changed outside of Terraform: the list that went with Enable Decryption is read as None, and the mode is the new one
+	d = nulls()
+	d.Decryption = types.StringValue("enabled")
+	d.DoNotDecryptListId = types.Int64Value(701)
+	d.setManagedSettings(securityProfileSettings{Decryption: securityProfileDecryptionDisabled})
+	if !d.DoNotDecryptListId.IsNull() || d.Decryption.ValueString() != securityProfileDecryptionDisabled {
+		t.Errorf("list = %s, decryption = %s, want null and disabled", d.DoNotDecryptListId, d.Decryption)
+	}
+
+	// a mode that is not enabled does not manage the list, also if the API has Enable Decryption with a list now
+	d = nulls()
+	d.Decryption = types.StringValue("disabled")
+	d.setManagedSettings(securityProfileSettings{Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701)})
+	if d.Decryption.ValueString() != securityProfileDecryptionEnabled || !d.DoNotDecryptListId.IsNull() {
+		t.Errorf("decryption = %s, list = %s, want enabled and null", d.Decryption, d.DoNotDecryptListId)
+	}
+
+	// without Decryption and without a list the list is not managed
+	d = nulls()
+	d.setManagedSettings(securityProfileSettings{Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701)})
+	if !d.DoNotDecryptListId.IsNull() {
+		t.Errorf("list = %s, want null", d.DoNotDecryptListId)
+	}
+
+	// the file types
+	fileTypes := []struct {
+		name  string
+		start types.Set
+		api   []int64
+		want  types.Set
+	}{
+		{"null stays null", types.SetNull(types.Int64Type), []int64{16}, types.SetNull(types.Int64Type)},
+		{"an empty set stays empty without ids from the API", int64Set(), nil, int64Set()},
+		{"ids of the API win over an empty set", int64Set(), []int64{16}, int64Set(16)},
+		{"no ids from the API empty a set with ids into null", int64Set(16), nil, types.SetNull(types.Int64Type)},
+	}
+	for _, tt := range fileTypes {
+		t.Run(tt.name, func(t *testing.T) {
+			d := nulls()
+			d.BlockedFileTypeIds = tt.start
+			d.setManagedSettings(securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: tt.api})
+			if !d.BlockedFileTypeIds.Equal(tt.want) {
+				t.Errorf("blocked_file_type_ids = %s, want %s", d.BlockedFileTypeIds, tt.want)
+			}
+		})
+	}
+}
+
+// TestSecurityProfileSameOptions checks that an option that is null in one model and set in the other is a difference, and that the order of the
+// file types is not.
+func TestSecurityProfileSameOptions(t *testing.T) {
+	base := func() SecurityProfile {
+		return SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolValue(false),
+			FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: int64Set(16, 18)}
+	}
+	if !base().sameOptions(base()) {
+		t.Errorf("the same options are different")
+	}
+	reordered := base()
+	reordered.BlockedFileTypeIds = int64Set(18, 16)
+	if !base().sameOptions(reordered) {
+		t.Errorf("the order of the file types is a difference")
+	}
+	changes := map[string]func(*SecurityProfile){
+		"single_sign_on":         func(d *SecurityProfile) { d.SingleSignOn = types.BoolNull() },
+		"decryption":             func(d *SecurityProfile) { d.Decryption = types.StringValue("disabled") },
+		"do_not_decrypt_list_id": func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Value(701) },
+		"safe_search":            func(d *SecurityProfile) { d.SafeSearch = types.BoolValue(true) },
+		"file_inspection":        func(d *SecurityProfile) { d.FileInspection = types.BoolNull() },
+		"malware_analytics":      func(d *SecurityProfile) { d.MalwareAnalytics = types.BoolValue(false) },
+		"blocked_file_type_ids":  func(d *SecurityProfile) { d.BlockedFileTypeIds = types.SetNull(types.Int64Type) },
+		"an empty set":           func(d *SecurityProfile) { d.BlockedFileTypeIds = int64Set() },
+	}
+	for name, mod := range changes {
+		other := base()
+		mod(&other)
+		if base().sameOptions(other) {
+			t.Errorf("a change of %s is not a difference", name)
+		}
+	}
+}
+
+// TestSecurityProfileReadPartialAndFull checks that a partial refresh (Read) reads only the options that the state manages and leaves the others
+// null, that a full read (import) reads every option, and that both read the type.
+func TestSecurityProfileReadPartialAndFull(t *testing.T) {
+	ctx := context.Background()
+	res := gjson.Parse(`{"bundleTypeId":2,"settingGroupBypassInspectionGroupId":701,` +
+		`"policySetting":{"saml":1,"intelligentProxyHttps":true,"swgDisplayBlockPage":0,"safeSearch":true},` +
+		`"fileInspectionSetting":{"fileEngines":true,"tgSandbox":true,"fileTypeControlStatus":true,"fileTypeBlockedForDownload":[16,18],"fileTypeBlockedForUpload":[]}}`)
+	nulls := func() SecurityProfile {
+		return SecurityProfile{SingleSignOn: types.BoolNull(), Decryption: types.StringNull(), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolNull(),
+			FileInspection: types.BoolNull(), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: types.SetNull(types.Int64Type)}
+	}
+
+	// partial refresh: only safe_search is managed
+	d := nulls()
+	d.SafeSearch = types.BoolValue(false)
+	d.fromBodyPartial(ctx, res)
+	want := nulls()
+	want.SafeSearch = types.BoolValue(true)
+	if !d.sameOptions(want) {
+		t.Errorf("partial refresh: options = %+v, want only safe_search set to true", d)
+	}
+	if d.Type.ValueString() != "internet" {
+		t.Errorf("partial refresh: type = %s, want internet", d.Type)
+	}
+
+	// partial refresh with nothing managed
+	d = nulls()
+	d.fromBodyPartial(ctx, res)
+	if !d.sameOptions(nulls()) {
+		t.Errorf("partial refresh with nothing managed: options = %+v, want every option null", d)
+	}
+
+	// full read (import): every option
+	var imported SecurityProfile
+	imported.fromBody(ctx, res)
+	full := SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(701), SafeSearch: types.BoolValue(true),
+		FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(16, 18)}
+	if !imported.sameOptions(full) {
+		t.Errorf("full read: options = %+v, want every option read", imported)
+	}
+	if imported.Type.ValueString() != "internet" {
+		t.Errorf("full read: type = %s, want internet", imported.Type)
 	}
 }

@@ -85,6 +85,51 @@ type securityProfileSettings struct {
 	BlockedFileTypeIds []int64 // `fileTypeBlockedForDownload` of the file inspection setting, sorted without duplicates. None is File Type Blocking off
 }
 
+// securityProfileManaged says which options the configuration manages. An option that is not set is not managed: nothing is written for it and
+// the value that the API stores stays. The Do Not Decrypt list is managed if it is set, and with Enable Decryption, where no list is the list None.
+type securityProfileManaged struct {
+	SingleSignOn       bool
+	Decryption         bool
+	List               bool
+	SafeSearch         bool
+	FileInspection     bool
+	MalwareAnalytics   bool
+	BlockedFileTypeIds bool
+}
+
+// allSecurityProfileOptions manages every option.
+var allSecurityProfileOptions = securityProfileManaged{true, true, true, true, true, true, true}
+
+// securityProfilePolicyOptions are the options that a request for the Do Not Decrypt list can change on the way, they are the ones that are put
+// back after such a request failed.
+var securityProfilePolicyOptions = securityProfileManaged{SingleSignOn: true, Decryption: true, List: true, SafeSearch: true}
+
+// fill returns the wanted options with the stored value for every option that is not managed.
+func (m securityProfileManaged) fill(want, stored securityProfileSettings) securityProfileSettings {
+	if !m.SingleSignOn {
+		want.SingleSignOn = stored.SingleSignOn
+	}
+	if !m.Decryption {
+		want.Decryption = stored.Decryption
+	}
+	if !m.List {
+		want.DoNotDecryptListId = stored.DoNotDecryptListId
+	}
+	if !m.SafeSearch {
+		want.SafeSearch = stored.SafeSearch
+	}
+	if !m.FileInspection {
+		want.FileInspection = stored.FileInspection
+	}
+	if !m.MalwareAnalytics {
+		want.MalwareAnalytics = stored.MalwareAnalytics
+	}
+	if !m.BlockedFileTypeIds {
+		want.BlockedFileTypeIds = stored.BlockedFileTypeIds
+	}
+	return want
+}
+
 // securityProfileState is what the API stores for the options, field by field. The Web UI shows Decryption as one of three radio buttons, but
 // the API stores it as `intelligentProxyHttps` and `swgDisplayBlockPage`, and a profile can hold combinations that no radio button produces
 // (Single Sign-On without Decryption, a list with Decryption off), so what has to be written is planned from these fields.
@@ -196,26 +241,37 @@ type securityProfileProblem struct {
 // securityProfileSettingsProblems returns the combinations of options that the Web UI does not offer: with Single Sign-On the options
 // End-User Notification Only and Disable Decryption are disabled, and the Do Not Decrypt list is only offered under Enable Decryption.
 func securityProfileSettingsProblems(s securityProfileSettings) []securityProfileProblem {
+	return securityProfileManagedProblems(s, allSecurityProfileOptions)
+}
+
+// securityProfileManagedProblems is securityProfileSettingsProblems for options of which some are not managed and have the stored value. A
+// combination only counts if the configuration manages at least one of its options: a combination that the API stores and the configuration does
+// not touch is not an error of the configuration.
+func securityProfileManagedProblems(s securityProfileSettings, m securityProfileManaged) []securityProfileProblem {
 	var problems []securityProfileProblem
-	if s.SingleSignOn && s.Decryption != securityProfileDecryptionEnabled {
+	if s.SingleSignOn && s.Decryption != securityProfileDecryptionEnabled && (m.SingleSignOn || m.Decryption) {
 		problems = append(problems, securityProfileProblem{"decryption", "Decryption must be enabled for SSO enforcement: with `single_sign_on` set, `decryption` must be `enabled` " +
 			"(the Web UI does not offer End-User Notification Only and Disable Decryption while Single Sign-On (SSO) is checked)."})
 	}
-	if s.DoNotDecryptListId != nil && s.Decryption != securityProfileDecryptionEnabled {
+	// A stored list that the configuration does not manage is no error while Decryption is switched off: the requests that switch it off clear
+	// the list, and the stored list is only read with Enable Decryption.
+	if s.DoNotDecryptListId != nil && s.Decryption != securityProfileDecryptionEnabled && m.List {
 		problems = append(problems, securityProfileProblem{"do_not_decrypt_list_id", "The Do Not Decrypt list only exists with Enable Decryption: " +
 			"`do_not_decrypt_list_id` needs `decryption` to be `enabled` (the Web UI only offers the list under Enable Decryption)."})
 	}
-	if s.DoNotDecryptListId != nil && *s.DoNotDecryptListId <= 0 {
+	if s.DoNotDecryptListId != nil && *s.DoNotDecryptListId <= 0 && m.List {
 		problems = append(problems, securityProfileProblem{"do_not_decrypt_list_id", "`do_not_decrypt_list_id` must be the ID of a Do Not Decrypt list, 0 or less is not an ID. Leave it out for the list None."})
 	}
-	if s.MalwareAnalytics && !s.FileInspection {
+	if s.MalwareAnalytics && !s.FileInspection && (m.MalwareAnalytics || m.FileInspection) {
 		problems = append(problems, securityProfileProblem{"malware_analytics", "Cisco Secure Malware Analytics requires File Inspection: with `malware_analytics` set, `file_inspection` must be set too " +
 			"(the Web UI turns Malware Analytics off when File Inspection is unchecked)."})
 	}
-	for _, id := range s.BlockedFileTypeIds {
-		if id <= 0 {
-			problems = append(problems, securityProfileProblem{"blocked_file_type_ids", "`blocked_file_type_ids` must be IDs of file types, 0 or less is not an ID."})
-			break
+	if m.BlockedFileTypeIds {
+		for _, id := range s.BlockedFileTypeIds {
+			if id <= 0 {
+				problems = append(problems, securityProfileProblem{"blocked_file_type_ids", "`blocked_file_type_ids` must be IDs of file types, 0 or less is not an ID."})
+				break
+			}
 		}
 	}
 	return problems
@@ -236,7 +292,8 @@ type securityProfileStepKeys struct {
 }
 
 // planSecurityProfileSettings returns the PUTs, in the order to send them, that change the options of a Security Profile from the stored state
-// cur to the wanted options. An empty list means nothing to do. Only combinations of keys that were proven on the real API are sent together,
+// cur to the wanted options, which are the options that the configuration manages. An empty list means nothing to do. The options that are not
+// managed are left alone. Only combinations of keys that were proven on the real API are sent together,
 // see the header of gen/definitions/security_profile.yaml:
 //
 //   - Decryption: see securityProfileDecryptionSteps().
@@ -248,14 +305,21 @@ type securityProfileStepKeys struct {
 //     ({fileEngines, tgSandbox: false, fileTypeControlStatus, fileTypeBlockedForDownload} in one PUT).
 //
 // The changes of the profile itself (Threat Category, Notification Page) are not part of the plan, they are sent in a request of their own.
-func planSecurityProfileSettings(cur securityProfileState, want securityProfileSettings) ([]securityProfileStep, error) {
-	if problems := securityProfileSettingsProblems(want); len(problems) > 0 {
+func planSecurityProfileSettings(cur securityProfileState, want securityProfileSettings, managed securityProfileManaged) ([]securityProfileStep, error) {
+	// An option that is not managed has the value that the API stores: nothing is planned for it, and a combination that the configuration does
+	// not touch is not an error. Single Sign-On with a Decryption that the configuration does not manage is checked here, against the stored one.
+	want = managed.fill(want, cur.options())
+	if problems := securityProfileManagedProblems(want, managed); len(problems) > 0 {
 		return nil, errors.New(problems[0].Message)
 	}
-	steps := securityProfileDecryptionSteps(cur, want)
+	var steps []securityProfileStepKeys
+	if managed.Decryption || managed.List {
+		steps = securityProfileDecryptionSteps(cur, want)
+	}
 
 	// Single Sign-On
 	switch {
+	case !managed.SingleSignOn:
 	case cur.Saml && !want.SingleSignOn:
 		steps = append([]securityProfileStepKeys{{keys: map[string]any{securityProfileKeySaml: 0}}}, steps...)
 	case !cur.Saml && want.SingleSignOn:
@@ -267,7 +331,7 @@ func planSecurityProfileSettings(cur securityProfileState, want securityProfileS
 	}
 
 	// SafeSearch
-	if cur.SafeSearch != want.SafeSearch {
+	if managed.SafeSearch && cur.SafeSearch != want.SafeSearch {
 		switch {
 		case len(steps) > 0 && (onlyListKey(steps[0]) || onlyKey(steps[0], securityProfileKeySaml)):
 			steps[0].keys[securityProfileKeySafe] = want.SafeSearch
@@ -280,12 +344,14 @@ func planSecurityProfileSettings(cur securityProfileState, want securityProfileS
 	// checks that Malware Analytics needs File Inspection only within one request and does not change one when the other changes, so both are sent
 	// together. File Type Blocking is on with at least one file type, the Web UI saves it as off with none. The API keeps the ids when it is switched
 	// off, so the Web UI empties both lists, and the ids of the Web UI are the download list only (the upload list is not an option here).
+	// The one that is not managed is sent with its stored value.
 	fileKeys := map[string]any{}
-	if cur.FileEngines != want.FileInspection || cur.TgSandbox != want.MalwareAnalytics {
+	if (managed.FileInspection && cur.FileEngines != want.FileInspection) || (managed.MalwareAnalytics && cur.TgSandbox != want.MalwareAnalytics) {
 		fileKeys[securityProfileKeyFileEngines] = want.FileInspection
 		fileKeys[securityProfileKeySandbox] = want.MalwareAnalytics
 	}
 	switch wantIds := normalizeFileTypeIds(want.BlockedFileTypeIds); {
+	case !managed.BlockedFileTypeIds:
 	case len(wantIds) == 0 && cur.FileTypeControl && len(cur.BlockedDownload) > 0:
 		fileKeys[securityProfileKeyFileTypesFlag] = false
 		fileKeys[securityProfileKeyFileTypes] = []int64{}
@@ -391,28 +457,35 @@ func sameListId(a, b *int64) bool {
 
 // securityProfileStateMismatches lists what the API stores differently from the wanted options after the PUTs, one text per difference.
 // Enable Decryption is read from `intelligentProxyHttps`, so a profile with Single Sign-On alone does not read as enabled.
-func securityProfileStateMismatches(want securityProfileSettings, got securityProfileState) []string {
+func securityProfileStateMismatches(want securityProfileSettings, got securityProfileState, managed securityProfileManaged) []string {
 	var mismatches []string
 	gotOptions := got.options()
-	if want.SingleSignOn != gotOptions.SingleSignOn {
+	if managed.SingleSignOn && want.SingleSignOn != gotOptions.SingleSignOn {
 		mismatches = append(mismatches, fmt.Sprintf("single_sign_on is %t, the API has %t", want.SingleSignOn, gotOptions.SingleSignOn))
 	}
-	if want.Decryption != gotOptions.Decryption {
+	if managed.Decryption && want.Decryption != gotOptions.Decryption {
 		mismatches = append(mismatches, fmt.Sprintf("decryption is %q, the API has %q (intelligentProxyHttps %t)", want.Decryption, gotOptions.Decryption, got.Https))
 	}
-	if want.Decryption == securityProfileDecryptionEnabled && !sameListId(want.DoNotDecryptListId, gotOptions.DoNotDecryptListId) {
-		mismatches = append(mismatches, fmt.Sprintf("do_not_decrypt_list_id is %s, the API has %s", describeListId(want.DoNotDecryptListId), describeListId(gotOptions.DoNotDecryptListId)))
+	if managed.List {
+		// The list is only read with Enable Decryption, which is the stored mode if Decryption is not managed
+		mode := want.Decryption
+		if !managed.Decryption {
+			mode = gotOptions.Decryption
+		}
+		if mode == securityProfileDecryptionEnabled && !sameListId(want.DoNotDecryptListId, gotOptions.DoNotDecryptListId) {
+			mismatches = append(mismatches, fmt.Sprintf("do_not_decrypt_list_id is %s, the API has %s", describeListId(want.DoNotDecryptListId), describeListId(gotOptions.DoNotDecryptListId)))
+		}
 	}
-	if want.SafeSearch != gotOptions.SafeSearch {
+	if managed.SafeSearch && want.SafeSearch != gotOptions.SafeSearch {
 		mismatches = append(mismatches, fmt.Sprintf("safe_search is %t, the API has %t", want.SafeSearch, gotOptions.SafeSearch))
 	}
-	if want.FileInspection != gotOptions.FileInspection {
+	if managed.FileInspection && want.FileInspection != gotOptions.FileInspection {
 		mismatches = append(mismatches, fmt.Sprintf("file_inspection is %t, the API has %t", want.FileInspection, gotOptions.FileInspection))
 	}
-	if want.MalwareAnalytics != gotOptions.MalwareAnalytics {
+	if managed.MalwareAnalytics && want.MalwareAnalytics != gotOptions.MalwareAnalytics {
 		mismatches = append(mismatches, fmt.Sprintf("malware_analytics is %t, the API has %t", want.MalwareAnalytics, gotOptions.MalwareAnalytics))
 	}
-	if !slices.Equal(normalizeFileTypeIds(want.BlockedFileTypeIds), gotOptions.BlockedFileTypeIds) {
+	if managed.BlockedFileTypeIds && !slices.Equal(normalizeFileTypeIds(want.BlockedFileTypeIds), gotOptions.BlockedFileTypeIds) {
 		mismatches = append(mismatches, fmt.Sprintf("blocked_file_type_ids is %v, the API has %v", normalizeFileTypeIds(want.BlockedFileTypeIds), gotOptions.BlockedFileTypeIds))
 	}
 	return mismatches

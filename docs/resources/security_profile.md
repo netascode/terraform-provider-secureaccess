@@ -4,13 +4,13 @@ page_title: "secureaccess_security_profile Resource - terraform-provider-securea
 subcategory: "Secure"
 description: |-
   This resource manages an Internet Security Profile.
-  The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
+  An option that is not set is not managed, the Security Profile keeps its value. The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
 ---
 
 # secureaccess_security_profile (Resource)
 
 This resource manages an Internet Security Profile.
- The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
+ An option that is not set is not managed, the Security Profile keeps its value. The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
 
 ## Example Usage
 
@@ -46,16 +46,11 @@ resource "secureaccess_security_profile" "example" {
 - `blocked_file_type_ids` (Set of Number) IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).
 - `decryption` (String) Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.
   - Choices: `enabled`, `end_user_notification_only`, `disabled`
-  - Default value: `disabled`
-- `do_not_decrypt_list_id` (Number) ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. If it is not set, the Do Not Decrypt list is None.
+- `do_not_decrypt_list_id` (Number) ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None.
 - `file_inspection` (Boolean) Specifies whether File Inspection is enabled (Web UI Security and Acceptable Use Controls, File Inspection).
-  - Default value: `false`
 - `malware_analytics` (Boolean) Specifies whether Cisco Secure Malware Analytics is enabled (Web UI Security and Acceptable Use Controls, File Inspection, Cisco Secure Malware Analytics). It requires `file_inspection`. The Sandbox Region is set in the Web UI, this resource does not read or set it.
-  - Default value: `false`
 - `safe_search` (Boolean) Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch).
-  - Default value: `false`
 - `single_sign_on` (Boolean) Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = "enabled"`.
-  - Default value: `false`
 
 ### Read-Only
 

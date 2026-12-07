@@ -29,10 +29,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -67,7 +65,7 @@ func (r *SecurityProfileResource) Metadata(ctx context.Context, req resource.Met
 func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internet Security Profile.\n The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internet Security Profile.\n An option that is not set is not managed, the Security Profile keeps its value. The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -106,41 +104,31 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Required:            true,
 			},
 			"single_sign_on": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`.").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`.").String,
 				Optional:            true,
-				Computed:            true,
-				Default:             booldefault.StaticBool(false),
 			},
 			"decryption": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.").AddStringEnumDescription("enabled", "end_user_notification_only", "disabled").AddDefaultValueDescription("disabled").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.").AddStringEnumDescription("enabled", "end_user_notification_only", "disabled").String,
 				Optional:            true,
-				Computed:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf("enabled", "end_user_notification_only", "disabled"),
 				},
-				Default: stringdefault.StaticString("disabled"),
 			},
 			"do_not_decrypt_list_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. If it is not set, the Do Not Decrypt list is None.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None.").String,
 				Optional:            true,
 			},
 			"safe_search": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch).").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch).").String,
 				Optional:            true,
-				Computed:            true,
-				Default:             booldefault.StaticBool(false),
 			},
 			"file_inspection": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether File Inspection is enabled (Web UI Security and Acceptable Use Controls, File Inspection).").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether File Inspection is enabled (Web UI Security and Acceptable Use Controls, File Inspection).").String,
 				Optional:            true,
-				Computed:            true,
-				Default:             booldefault.StaticBool(false),
 			},
 			"malware_analytics": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Cisco Secure Malware Analytics is enabled (Web UI Security and Acceptable Use Controls, File Inspection, Cisco Secure Malware Analytics). It requires `file_inspection`. The Sandbox Region is set in the Web UI, this resource does not read or set it.").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Cisco Secure Malware Analytics is enabled (Web UI Security and Acceptable Use Controls, File Inspection, Cisco Secure Malware Analytics). It requires `file_inspection`. The Sandbox Region is set in the Web UI, this resource does not read or set it.").String,
 				Optional:            true,
-				Computed:            true,
-				Default:             booldefault.StaticBool(false),
 			},
 			"blocked_file_type_ids": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).").String,
@@ -227,15 +215,16 @@ func (step securityProfileStep) carriesListId() bool {
 	return list.Type == gjson.Number && list.Int() > 0
 }
 
-// setOptionsFromGet reads the Security Profile and puts what the API stores for the options into data (Single Sign-On, Decryption, the Do
-// Not Decrypt list, SafeSearch, File Inspection, Malware Analytics and File Type Blocking). data keeps the values of the plan for everything
-// else, so that a name that the API normalizes does not make the result differ from the plan. It returns what the API stores.
+// setOptionsFromGet reads the Security Profile and puts what the API stores for the options that data manages into data (Single Sign-On,
+// Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics and File Type Blocking). An option that is not set stays
+// null. data keeps the values of the plan for everything else, so that a name that the API normalizes does not make the result differ from the
+// plan. It returns what the API stores.
 func (r *SecurityProfileResource) setOptionsFromGet(ctx context.Context, data *SecurityProfile, reqMods ...func(*secureaccess.Req)) (securityProfileState, error) {
 	res, st, err := r.getSecurityProfile(ctx, data.Id.ValueString(), reqMods...)
 	if err != nil {
 		return st, fmt.Errorf("Failed to retrieve object (GET), got error: %s, %s", err, res.String())
 	}
-	data.setSettings(st.options())
+	data.setManagedSettings(st.options())
 	// AI Semantic Inspection is read only and can change in the Web UI at any time: a value that the plan already has stays, or the result of the
 	// apply would differ from the plan. The next refresh reads the current one.
 	if data.AiSemanticInspection.IsUnknown() || data.AiSemanticInspection.IsNull() {
@@ -254,14 +243,14 @@ func securityProfileMismatchError(mismatches []string, created bool) string {
 	return text + "The state has the values of the API, so the next plan shows the difference."
 }
 
-// restoreSecurityProfileOptions puts the options of a Security Profile back to the given ones after a request that the API has partly applied.
-// It returns the sentence for the error message.
-func (r *SecurityProfileResource) restoreSecurityProfileOptions(ctx context.Context, id string, options securityProfileSettings, reqMods ...func(*secureaccess.Req)) string {
+// restoreSecurityProfileOptions puts the given options of a Security Profile back after a request that the API has partly applied. It returns
+// the sentence for the error message.
+func (r *SecurityProfileResource) restoreSecurityProfileOptions(ctx context.Context, id string, options securityProfileSettings, restore securityProfileManaged, reqMods ...func(*secureaccess.Req)) string {
 	_, cur, err := r.getSecurityProfile(ctx, id, reqMods...)
 	if err != nil {
 		return fmt.Sprintf("The previous options could not be restored, the profile could not be read: %s.", err)
 	}
-	steps, err := planSecurityProfileSettings(cur, options)
+	steps, err := planSecurityProfileSettings(cur, options, restore)
 	if err != nil {
 		return fmt.Sprintf("The previous options could not be restored: %s.", err)
 	}
@@ -285,7 +274,14 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Create", plan.Id.ValueString()))
 
-	want, _ := plan.settings()
+	want, managed, _ := plan.settings()
+
+	// A new Security Profile has the options of a new profile (see the header of the definition), so a combination of an option that is set and
+	// one that is not set and cannot work is known before the POST: refuse it before anything is created.
+	if _, err := planSecurityProfileSettings(securityProfileState{}, want, managed); err != nil {
+		resp.Diagnostics.AddError("Invalid combination of options", err.Error())
+		return
+	}
 
 	// Create object
 	body := plan.toBody(ctx, SecurityProfile{})
@@ -312,7 +308,7 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 		fail(fmt.Sprintf("The Security Profile was created, but its options could not be read: %s. It is tainted and will be replaced.", err))
 		return
 	}
-	steps, err := planSecurityProfileSettings(cur, want)
+	steps, err := planSecurityProfileSettings(cur, want, managed)
 	if err != nil {
 		fail(fmt.Sprintf("%s. The Security Profile was created, it is tainted and will be replaced.", err))
 		return
@@ -329,7 +325,7 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 		return
 	}
-	if mismatches := securityProfileStateMismatches(want, st); len(mismatches) > 0 {
+	if mismatches := securityProfileStateMismatches(want, st, managed); len(mismatches) > 0 {
 		resp.Diagnostics.AddError("Client Error", securityProfileMismatchError(mismatches, true))
 	}
 
@@ -404,9 +400,29 @@ func (r *SecurityProfileResource) Update(ctx context.Context, req resource.Updat
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Update", plan.Id.ValueString()))
 
-	want, _ := plan.settings()
+	want, managed, _ := plan.settings()
 	id := plan.Id.ValueString()
 	wrote := false
+
+	// The options are planned from what the API stores now, not from the state: the profile can have changed since the refresh, and the
+	// Web UI options hide combinations that the API holds. The plan is made before anything is written, so a combination of options that cannot
+	// work (one that is set with one that is not set and has the stored value) changes nothing.
+	optionsChanged := !plan.sameOptions(state)
+	var cur securityProfileState
+	var steps []securityProfileStep
+	if optionsChanged {
+		var err error
+		_, cur, err = r.getSecurityProfile(ctx, id, reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object (GET), got error: %s", err))
+			return
+		}
+		steps, err = planSecurityProfileSettings(cur, want, managed)
+		if err != nil {
+			resp.Diagnostics.AddError("Cannot change the options of the Security Profile", err.Error())
+			return
+		}
+	}
 
 	// The Threat Category and the Notification Page go in a request of their own: the API was never given them together with options
 	if body := plan.adjustBody(ctx, plan.toBody(ctx, state)); gjson.Parse(body).IsObject() && len(gjson.Parse(body).Map()) > 0 {
@@ -418,28 +434,15 @@ func (r *SecurityProfileResource) Update(ctx context.Context, req resource.Updat
 		wrote = true
 	}
 
-	// The options are planned from what the API stores now, not from the state: the profile can have changed since the refresh, and the
-	// Web UI options hide combinations that the API holds
-	stateOptions, _ := state.settings()
-	if !sameSettings(want, stateOptions) {
-		_, cur, err := r.getSecurityProfile(ctx, id, reqMods...)
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object (GET), got error: %s", err))
-			return
-		}
-		steps, err := planSecurityProfileSettings(cur, want)
-		if err != nil {
-			resp.Diagnostics.AddError("Cannot change the options of the Security Profile", err.Error())
-			return
-		}
+	if optionsChanged {
 		done, failed, err := r.runSecurityProfileSteps(ctx, id, steps, reqMods...)
 		wrote = wrote || done > 0 || len(steps) > 0
 		if err != nil {
 			msg := fmt.Sprintf("%s. %d of %d requests for the options were applied, apply again to do the rest.", err, done, len(steps))
 			// A request with a list id that is not a Do Not Decrypt list is answered with 403 after the API has switched Decryption on, so the
-			// profile is not where it was. Put the options back to what the state has, and say so.
+			// profile is not where it was. Put the options back to what the API stored before the update, and say so.
 			if failed != nil && failed.carriesListId() && strings.Contains(err.Error(), "StatusCode 403") {
-				msg = fmt.Sprintf("%s. The API rejected the Do Not Decrypt list, but it has applied the rest of the request before. ", err) + r.restoreSecurityProfileOptions(ctx, id, stateOptions, reqMods...)
+				msg = fmt.Sprintf("%s. The API rejected the Do Not Decrypt list, but it has applied the rest of the request before. ", err) + r.restoreSecurityProfileOptions(ctx, id, cur.options(), securityProfilePolicyOptions, reqMods...)
 			}
 			resp.Diagnostics.AddError("Client Error", msg)
 			// A failed request does not prove that nothing changed: keep what the API stores in the state
@@ -456,7 +459,7 @@ func (r *SecurityProfileResource) Update(ctx context.Context, req resource.Updat
 			resp.Diagnostics.AddError("Client Error", err.Error())
 			return
 		}
-		if mismatches := securityProfileStateMismatches(want, st); len(mismatches) > 0 {
+		if mismatches := securityProfileStateMismatches(want, st, managed); len(mismatches) > 0 {
 			resp.Diagnostics.AddError("Client Error", securityProfileMismatchError(mismatches, false))
 		}
 	}

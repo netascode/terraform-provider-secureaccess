@@ -5,6 +5,7 @@
 # -> adjustBody() - removes `id` and, in an Update, the attributes with a fixed `value` from the body (the generated toBody() writes them into every body)
 # -> adjustRead() - reads the `tf_only` options from the embedded `policySetting` and `fileInspectionSetting` and from `settingGroupBypassInspectionGroupId`, see securityProfileStateFromBody() in helpers_security_profile.go. `decryption` is made up
 #                   Reads `type` from `bundleTypeId`, see securityProfileTypeOf() in helpers_security_profile.go. `type` is made up too
+# An option that is not set is not managed (securityProfileManaged): it is null in the state, nothing is written for it and the value that the API stores stays. A full read (import) reads every option, a partial read the ones that are set
 # APIBEHAVIOUR: `policySetting` and `fileInspectionSetting` are only embedded in a GET with `optionalFields=["policySetting","fileInspectionSetting"]`, POST and PUT answer with the flat profile
 # APIBEHAVIOUR: POST accepts `name`, `bundleTypeId`, `priority` (required), `securitySettingGroupId`, `aupSettingGroupId`, `landerSettingGroupId` and `restrictionSettingId`, it rejects the options (`saml`, `safeSearch`, `fileEngines`, `swgDisplayBlockPage`,
 #               `mcpSemanticInspection`, `settingGroupBypassInspectionGroupId`: "is not an allowed field"). A new profile has Single Sign-On off, SafeSearch off, File Inspection off, Disable Decryption and the list None
@@ -49,6 +50,7 @@ adjust_body: true
 adjust_read: true
 res_description: >-
   This resource manages an Internet Security Profile.\n
+  An option that is not set is not managed, the Security Profile keeps its value.
   The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
 attributes:
   # API fixed values
@@ -105,7 +107,6 @@ attributes:
     tf_name: single_sign_on
     type: Bool
     tf_only: true
-    default_value: false
     description: 'Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`.'
     example: true
     test_value: false
@@ -113,7 +114,6 @@ attributes:
     tf_name: decryption
     type: String
     tf_only: true
-    default_value: disabled
     enum_values: ["enabled", "end_user_notification_only", "disabled"]
     description: >-
       Decryption of the Security Profile (Web UI Decryption).
@@ -126,28 +126,25 @@ attributes:
     tf_only: true
     description: >-
       ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list).
-      It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. If it is not set, the Do Not Decrypt list is None.
+      It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None.
     example: 567890
     exclude_test: true
   - model_name: safeSearch
     tf_name: safe_search
     type: Bool
     tf_only: true
-    default_value: false
     description: Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch).
     example: true
   - model_name: fileEngines
     tf_name: file_inspection
     type: Bool
     tf_only: true
-    default_value: false
     description: Specifies whether File Inspection is enabled (Web UI Security and Acceptable Use Controls, File Inspection).
     example: true
   - model_name: tgSandbox
     tf_name: malware_analytics
     type: Bool
     tf_only: true
-    default_value: false
     description: >-
       Specifies whether Cisco Secure Malware Analytics is enabled (Web UI Security and Acceptable Use Controls, File Inspection, Cisco Secure Malware Analytics).
       It requires `file_inspection`. The Sandbox Region is set in the Web UI, this resource does not read or set it.

@@ -290,7 +290,7 @@ func TestPlanSecurityProfileSettings(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			steps, err := planSecurityProfileSettings(tt.cur, tt.want)
+			steps, err := planSecurityProfileSettings(tt.cur, tt.want, allSecurityProfileOptions)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -346,7 +346,7 @@ func TestPlanSecurityProfileSettingsFileInspection(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			steps, err := planSecurityProfileSettings(tt.cur, tt.want)
+			steps, err := planSecurityProfileSettings(tt.cur, tt.want, allSecurityProfileOptions)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -365,13 +365,93 @@ func TestPlanSecurityProfileSettingsFileInspection(t *testing.T) {
 }
 
 func TestPlanSecurityProfileSettingsRefusesWhatTheWebUiLocks(t *testing.T) {
-	_, err := planSecurityProfileSettings(securityProfileState{}, securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionDisabled})
+	_, err := planSecurityProfileSettings(securityProfileState{}, securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionDisabled}, allSecurityProfileOptions)
 	if err == nil || !strings.Contains(err.Error(), "Decryption must be enabled for SSO enforcement") {
 		t.Errorf("SSO with Disable Decryption: error = %v", err)
 	}
-	_, err = planSecurityProfileSettings(securityProfileState{}, securityProfileSettings{Decryption: securityProfileDecryptionEndUserNotificationOnly, DoNotDecryptListId: idp(701)})
+	_, err = planSecurityProfileSettings(securityProfileState{}, securityProfileSettings{Decryption: securityProfileDecryptionEndUserNotificationOnly, DoNotDecryptListId: idp(701)}, allSecurityProfileOptions)
 	if err == nil || !strings.Contains(err.Error(), "only exists with Enable Decryption") {
 		t.Errorf("a list with End-User Notification Only: error = %v", err)
+	}
+}
+
+// TestPlanSecurityProfileSettingsUnmanaged checks the options that the configuration does not manage: nothing is written for them, they have the
+// stored value in the rules between options, and only a rule that involves an option that is managed can refuse the plan.
+func TestPlanSecurityProfileSettingsUnmanaged(t *testing.T) {
+	storedEverything := securityProfileState{Saml: true, Https: true, List: idp(701), SafeSearch: true, FileEngines: true, TgSandbox: true, FileTypeControl: true, BlockedDownload: []int64{16}}
+	ssoOnly := securityProfileState{Saml: true}
+	enabledNone := securityProfileState{Https: true}
+	enabledList := securityProfileState{Https: true, List: idp(701)}
+	ssoEnabledNone := securityProfileState{Saml: true, Https: true}
+	sandboxOnly := securityProfileState{TgSandbox: true}
+
+	tests := []struct {
+		name    string
+		cur     securityProfileState
+		want    securityProfileSettings
+		managed securityProfileManaged
+		bodies  []string
+		wantErr string
+	}{
+		{"nothing is managed, nothing is written", storedEverything, securityProfileSettings{}, securityProfileManaged{}, nil, ""},
+		{"a stored combination that the configuration does not touch is no error", ssoOnly, securityProfileSettings{SafeSearch: true}, securityProfileManaged{SafeSearch: true}, []string{`{"safeSearch":true}`}, ""},
+
+		// the rules between options use the stored value of the one that is not managed
+		{"SSO on with a stored Enable Decryption", enabledNone, securityProfileSettings{SingleSignOn: true}, securityProfileManaged{SingleSignOn: true}, []string{`{"saml":1}`}, ""},
+		{"SSO on with a stored Disable Decryption is refused", securityProfileState{}, securityProfileSettings{SingleSignOn: true}, securityProfileManaged{SingleSignOn: true}, nil, "Decryption must be enabled for SSO"},
+		{"Disable Decryption with a stored SSO is refused", ssoEnabledNone, securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileManaged{Decryption: true}, nil, "Decryption must be enabled for SSO"},
+		{"a list with a stored Enable Decryption", enabledList, securityProfileSettings{DoNotDecryptListId: idp(702)}, securityProfileManaged{List: true}, []string{`{"settingGroupBypassInspectionGroupId":702}`}, ""},
+		{"a list with a stored Disable Decryption is refused", securityProfileState{}, securityProfileSettings{DoNotDecryptListId: idp(701)}, securityProfileManaged{List: true}, nil, "only exists with Enable Decryption"},
+		{"Enable Decryption without a list is the list None", enabledList, securityProfileSettings{Decryption: securityProfileDecryptionEnabled}, securityProfileManaged{Decryption: true, List: true}, []string{`{"settingGroupBypassInspectionGroupId":null}`}, ""},
+		{"SafeSearch is left alone next to a Decryption change", securityProfileState{SafeSearch: true}, securityProfileSettings{Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701)}, securityProfileManaged{Decryption: true, List: true}, []string{`{"settingGroupBypassInspectionGroupId":701}`}, ""},
+
+		// File Inspection and Malware Analytics are sent together, the one that is not managed with its stored value
+		{"File Inspection on, Malware Analytics stored on", sandboxOnly, securityProfileSettings{FileInspection: true}, securityProfileManaged{FileInspection: true}, []string{`{"fileEngines":true,"tgSandbox":true}`}, ""},
+		{"File Inspection off with a stored Malware Analytics is refused", securityProfileState{FileEngines: true, TgSandbox: true}, securityProfileSettings{}, securityProfileManaged{FileInspection: true}, nil, "requires File Inspection"},
+		{"Malware Analytics on with a stored File Inspection off is refused", securityProfileState{}, securityProfileSettings{MalwareAnalytics: true}, securityProfileManaged{MalwareAnalytics: true}, nil, "requires File Inspection"},
+		{"Malware Analytics on with a stored File Inspection on", securityProfileState{FileEngines: true}, securityProfileSettings{MalwareAnalytics: true}, securityProfileManaged{MalwareAnalytics: true}, []string{`{"fileEngines":true,"tgSandbox":true}`}, ""},
+		{"file types that are not managed are left alone", securityProfileState{FileTypeControl: true, BlockedDownload: []int64{16}}, securityProfileSettings{FileInspection: true}, securityProfileManaged{FileInspection: true}, []string{`{"fileEngines":true,"tgSandbox":false}`}, ""},
+		{"no file types with File Inspection not managed", securityProfileState{FileEngines: true, FileTypeControl: true, BlockedDownload: []int64{16}}, securityProfileSettings{}, securityProfileManaged{BlockedFileTypeIds: true},
+			[]string{`{"fileTypeBlockedForDownload":[],"fileTypeBlockedForUpload":[],"fileTypeControlStatus":false}`}, ""},
+
+		// Decryption is managed without a list: the list is not managed, a stored list goes with the mode and is no error
+		{"Disable Decryption from Enable Decryption with a stored list", enabledList, securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileManaged{Decryption: true},
+			[]string{`{"swgDisplayBlockPage":1}`, `{"swgDisplayBlockPage":0}`}, ""},
+		{"End-User Notification Only from Enable Decryption with a stored list", enabledList, securityProfileSettings{Decryption: securityProfileDecryptionEndUserNotificationOnly}, securityProfileManaged{Decryption: true},
+			[]string{`{"swgDisplayBlockPage":1}`}, ""},
+		{"Disable Decryption from Enable Decryption", enabledNone, securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileManaged{Decryption: true},
+			[]string{`{"swgDisplayBlockPage":1}`, `{"swgDisplayBlockPage":0}`}, ""},
+		{"End-User Notification Only from Disable Decryption", securityProfileState{}, securityProfileSettings{Decryption: securityProfileDecryptionEndUserNotificationOnly}, securityProfileManaged{Decryption: true},
+			[]string{`{"swgDisplayBlockPage":1}`}, ""},
+		{"Disable Decryption from End-User Notification Only", securityProfileState{BlockPage: true}, securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileManaged{Decryption: true},
+			[]string{`{"swgDisplayBlockPage":0}`}, ""},
+
+		// what the configuration does not manage is not touched, whatever is stored
+		{"Decryption that is not managed is left alone, also with the stored block page and Decryption both on", securityProfileState{Https: true, BlockPage: true}, securityProfileSettings{SafeSearch: true}, securityProfileManaged{SafeSearch: true},
+			[]string{`{"safeSearch":true}`}, ""},
+		{"a stored Malware Analytics without File Inspection that is not touched is no error", sandboxOnly, securityProfileSettings{SafeSearch: true}, securityProfileManaged{SafeSearch: true},
+			[]string{`{"safeSearch":true}`}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			steps, err := planSecurityProfileSettings(tt.cur, tt.want, tt.managed)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("error = %v, want one with %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			var bodies []string
+			for _, s := range steps {
+				bodies = append(bodies, s.Body)
+			}
+			if !reflect.DeepEqual(bodies, tt.bodies) {
+				t.Errorf("bodies = %v, want %v", bodies, tt.bodies)
+			}
+		})
 	}
 }
 
@@ -395,10 +475,36 @@ func TestSecurityProfileStateMismatches(t *testing.T) {
 		{"the file types as wanted", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: []int64{18, 16}}, securityProfileState{FileTypeControl: true, BlockedDownload: []int64{16, 18}}, 0},
 		{"other file types", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: []int64{16}}, securityProfileState{FileTypeControl: true, BlockedDownload: []int64{17}}, 1},
 		{"File Type Blocking is off in the API", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: []int64{16}}, securityProfileState{BlockedDownload: []int64{16}}, 1},
+		{"a Decryption that the API did not switch off is one difference, the list is only compared with Enable Decryption", securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileState{Https: true, List: idp(701)}, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := securityProfileStateMismatches(tt.want, tt.got); len(got) != tt.n {
+			if got := securityProfileStateMismatches(tt.want, tt.got, allSecurityProfileOptions); len(got) != tt.n {
+				t.Errorf("%d differences %v, want %d", len(got), got, tt.n)
+			}
+		})
+	}
+}
+
+// TestSecurityProfileStateMismatchesUnmanaged checks that only the options that the configuration manages can differ.
+func TestSecurityProfileStateMismatchesUnmanaged(t *testing.T) {
+	stored := securityProfileState{Saml: true, Https: true, List: idp(701), SafeSearch: true, FileEngines: true, TgSandbox: true, FileTypeControl: true, BlockedDownload: []int64{16}}
+	tests := []struct {
+		name    string
+		want    securityProfileSettings
+		managed securityProfileManaged
+		n       int
+	}{
+		{"nothing is managed", securityProfileSettings{}, securityProfileManaged{}, 0},
+		{"SafeSearch is managed and differs", securityProfileSettings{}, securityProfileManaged{SafeSearch: true}, 1},
+		{"SafeSearch is managed and as wanted", securityProfileSettings{SafeSearch: true}, securityProfileManaged{SafeSearch: true}, 0},
+		{"the list with the stored Enable Decryption differs", securityProfileSettings{DoNotDecryptListId: idp(702)}, securityProfileManaged{List: true}, 1},
+		{"the list with the stored Enable Decryption as wanted", securityProfileSettings{DoNotDecryptListId: idp(701)}, securityProfileManaged{List: true}, 0},
+		{"the file types are managed and differ", securityProfileSettings{BlockedFileTypeIds: []int64{17}}, securityProfileManaged{BlockedFileTypeIds: true}, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := securityProfileStateMismatches(tt.want, stored, tt.managed); len(got) != tt.n {
 				t.Errorf("%d differences %v, want %d", len(got), got, tt.n)
 			}
 		})
