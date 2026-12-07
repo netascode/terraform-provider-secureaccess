@@ -111,7 +111,7 @@ func testAccSecureAccessSecurityProfileConfig_all() string {
 // need more than one request, so every step checks the options, and the plan after each apply must be empty.
 
 // testAccSecureAccessSecurityProfileOptions is the configuration of one step. An empty field is the value of a new Security Profile: Disable
-// Decryption, everything off, no file types and no Do Not Decrypt list.
+// Decryption, everything off, no file types and no Do Not Decrypt list. "-" leaves the option out of the configuration, so that it is not managed.
 type testAccSecureAccessSecurityProfileOptions struct {
 	decryption       string
 	singleSignOn     string
@@ -120,15 +120,34 @@ type testAccSecureAccessSecurityProfileOptions struct {
 	malwareAnalytics string
 	fileTypes        string // list of IDs, for example [16, 18]
 	fileTypeCount    string // number of IDs in fileTypes
-	list             string // expression of the Do Not Decrypt list, empty for none
+	list             string // expression of the Do Not Decrypt list, empty for none and "-" to leave it out
 	listId           string // value of the expression, to check
 }
 
-func (o testAccSecureAccessSecurityProfileOptions) orDefault(value, def string) string {
-	if value == "" {
-		return def
+// attribute is the line of the configuration for an option, or nothing if the option is left out.
+func (o testAccSecureAccessSecurityProfileOptions) attribute(name, value, def string, quoted bool) string {
+	if value == "-" {
+		return ""
 	}
-	return value
+	if value == "" {
+		value = def
+	}
+	if quoted {
+		value = `"` + value + `"`
+	}
+	return `  ` + name + ` = ` + value + "\n"
+}
+
+// check is the check of an option: the value, or that the option is not in the state if it is left out of the configuration.
+func (o testAccSecureAccessSecurityProfileOptions) check(name, value, def string) resource.TestCheckFunc {
+	const resourceName = "secureaccess_security_profile.test"
+	if value == "-" {
+		return resource.TestCheckNoResourceAttr(resourceName, name)
+	}
+	if value == "" {
+		value = def
+	}
+	return resource.TestCheckResourceAttr(resourceName, name, value)
 }
 
 func (o testAccSecureAccessSecurityProfileOptions) config(prerequisites string) string {
@@ -137,13 +156,13 @@ func (o testAccSecureAccessSecurityProfileOptions) config(prerequisites string) 
 	config += `  type = "internet"` + "\n"
 	config += `  threat_category_id = data.secureaccess_threat_category.test.id` + "\n"
 	config += `  notification_page_id = data.secureaccess_notification_page.test.id` + "\n"
-	config += `  decryption = "` + o.orDefault(o.decryption, "disabled") + `"` + "\n"
-	config += `  single_sign_on = ` + o.orDefault(o.singleSignOn, "false") + "\n"
-	config += `  safe_search = ` + o.orDefault(o.safeSearch, "false") + "\n"
-	config += `  file_inspection = ` + o.orDefault(o.fileInspection, "false") + "\n"
-	config += `  malware_analytics = ` + o.orDefault(o.malwareAnalytics, "false") + "\n"
-	config += `  blocked_file_type_ids = ` + o.orDefault(o.fileTypes, "[]") + "\n"
-	if o.list != "" {
+	config += o.attribute("decryption", o.decryption, "disabled", true)
+	config += o.attribute("single_sign_on", o.singleSignOn, "false", false)
+	config += o.attribute("safe_search", o.safeSearch, "false", false)
+	config += o.attribute("file_inspection", o.fileInspection, "false", false)
+	config += o.attribute("malware_analytics", o.malwareAnalytics, "false", false)
+	config += o.attribute("blocked_file_type_ids", o.fileTypes, "[]", false)
+	if o.list != "" && o.list != "-" {
 		config += `  do_not_decrypt_list_id = ` + o.list + "\n"
 	}
 	config += `}` + "\n"
@@ -152,16 +171,20 @@ func (o testAccSecureAccessSecurityProfileOptions) config(prerequisites string) 
 
 func (o testAccSecureAccessSecurityProfileOptions) checks(extra ...resource.TestCheckFunc) resource.TestCheckFunc {
 	const name = "secureaccess_security_profile.test"
+	fileTypeCount := o.fileTypeCount
+	if o.fileTypes == "-" {
+		fileTypeCount = "-"
+	}
 	checks := []resource.TestCheckFunc{
 		resource.TestCheckResourceAttr(name, "type", "internet"),
-		resource.TestCheckResourceAttr(name, "decryption", o.orDefault(o.decryption, "disabled")),
-		resource.TestCheckResourceAttr(name, "single_sign_on", o.orDefault(o.singleSignOn, "false")),
-		resource.TestCheckResourceAttr(name, "safe_search", o.orDefault(o.safeSearch, "false")),
-		resource.TestCheckResourceAttr(name, "file_inspection", o.orDefault(o.fileInspection, "false")),
-		resource.TestCheckResourceAttr(name, "malware_analytics", o.orDefault(o.malwareAnalytics, "false")),
-		resource.TestCheckResourceAttr(name, "blocked_file_type_ids.#", o.orDefault(o.fileTypeCount, "0")),
+		o.check("decryption", o.decryption, "disabled"),
+		o.check("single_sign_on", o.singleSignOn, "false"),
+		o.check("safe_search", o.safeSearch, "false"),
+		o.check("file_inspection", o.fileInspection, "false"),
+		o.check("malware_analytics", o.malwareAnalytics, "false"),
+		o.check("blocked_file_type_ids.#", fileTypeCount, "0"),
 	}
-	if o.listId == "" {
+	if o.listId == "" || o.list == "-" {
 		checks = append(checks, resource.TestCheckNoResourceAttr(name, "do_not_decrypt_list_id"))
 	} else {
 		checks = append(checks, resource.TestCheckResourceAttr(name, "do_not_decrypt_list_id", o.listId))
@@ -202,6 +225,10 @@ func TestAccSecureAccessSecurityProfile_Sequential(t *testing.T) {
 				resource.TestCheckTypeSetElemAttr(name, "blocked_file_type_ids.*", "16")),
 			// step 10: File Inspection off, no file types
 			step(testAccSecureAccessSecurityProfileOptions{}),
+			// step 11: only SafeSearch is set, the other options are left out and are not managed: they are not in the state, nothing is written for them
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "true", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
+			// step 12: no option is set, SafeSearch is not managed any more and keeps its value in the API
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "-", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
 		},
 	})
 }
