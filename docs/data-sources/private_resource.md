@@ -27,28 +27,28 @@ data "secureaccess_private_resource" "example" {
 
 ### Read-Only
 
-- `addresses` (Attributes List) The list of resource addresses for the Private Resources. (see [below for nested schema](#nestedatt--addresses))
-- `certificate_id` (Number) The ID of the certificate you use to decrypt traffic to the Private Resource.
-- `description` (String) Description of the Private Resource
-- `dns_server_id` (Number) The ID of the DNS server you use to resolve IP addresses.
-- `endpoint_connection_methods` (Attributes List) The list of connection properties that describe how end users can access private resources in the organization. (see [below for nested schema](#nestedatt--endpoint_connection_methods))
-- `name` (String) Name of the Private Resource
+- `addresses` (Attributes List) Resource addresses for the Private Resources. (see [below for nested schema](#nestedatt--addresses))
+- `certificate_id` (Number) ID of the certificate you use to decrypt traffic to the Private Resource.
+- `description` (String) Description of the Private Resource.
+- `dns_server_id` (Number) ID of the DNS server you use to resolve IP addresses.
+- `endpoint_connection_methods` (Attributes List) Connection properties that describe how end users can access private resources in the organization. (see [below for nested schema](#nestedatt--endpoint_connection_methods))
+- `name` (String) Name of the Private Resource.
 
 <a id="nestedatt--addresses"></a>
 ### Nested Schema for `addresses`
 
 Read-Only:
 
-- `addresses` (List of String) The list of IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.
-- `protocols_and_ports` (Attributes List) The list of protocols and ports for the IP address destinations. The protocols must be unique. (see [below for nested schema](#nestedatt--addresses--protocols_and_ports))
+- `addresses` (Set of String) IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.
+- `protocols_and_ports` (Attributes List) Protocols and ports for the IP address destinations. The protocols must be unique. (see [below for nested schema](#nestedatt--addresses--protocols_and_ports))
 
 <a id="nestedatt--addresses--protocols_and_ports"></a>
 ### Nested Schema for `addresses.protocols_and_ports`
 
 Read-Only:
 
-- `ports` (String) The port number or list of comma-separated port numbers that you can use to connect to the Private Resource.
-- `protocol` (String) The protocol for the IP address destination.
+- `ports` (String) Port number or list of comma-separated port numbers that you can use to connect to the Private Resource.
+- `protocol` (String) Protocol for the IP address destination.
 
 
 
@@ -57,9 +57,9 @@ Read-Only:
 
 Read-Only:
 
-- `browser_external_fqdn_prefix` (String) The external fully qualified domain name (FQDN) prefix.
-- `browser_protocol` (String) The protocol that is used for the communication between the proxy and the Private Resource.
-- `browser_sni` (String) The Server Name Indication (SNI) domain name.
-- `browser_ssl_verification` (Boolean) Specify whether to enable upstream SSL verification for the internally hosted URL by the customer.
-- `client_reachable_addresses` (List of String) The list of IP address, CIDRs, FQDN, or wildcard FQDN destinations.
-- `type` (String) The type of access for the private resource. Each type can be listed once only.
+- `browser_external_fqdn_prefix` (String) External fully qualified domain name (FQDN) prefix.
+- `browser_protocol` (String) Protocol that is used for the communication between the proxy and the Private Resource.
+- `browser_sni` (String) Server Name Indication (SNI) domain name.
+- `browser_ssl_verification` (Boolean) Specifies whether upstream SSL verification is enabled for the URL hosted internally by the customer.
+- `client_reachable_addresses` (Set of String) IP address, CIDRs, FQDN, or wildcard FQDN destinations.
+- `type` (String) Type of access for the private resource. Each type can be listed once only.

@@ -24,10 +24,10 @@ data "secureaccess_application_list" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `name` (String) The descriptive label for the Application List.
+- `name` (String) Descriptive label for the Application List.
 
 ### Read-Only
 
-- `application_category_ids` (Set of Number) The list of IDs of the Application Categories in the Application List.
-- `application_ids` (Set of Number) The list of IDs of the Applications in the Application List.
+- `application_category_ids` (Set of Number) IDs of the Application Categories in the Application List.
+- `application_ids` (Set of Number) IDs of the Applications in the Application List.
 - `is_default` (Boolean) Specifies whether the Application List is the default Application List.

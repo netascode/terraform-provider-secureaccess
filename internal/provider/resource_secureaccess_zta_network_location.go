@@ -106,14 +106,14 @@ func (r *ZTANetworkLocationResource) Schema(ctx context.Context, req resource.Sc
 							},
 						},
 						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Network Object ID. Required when `source_type` is `networkObject`.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the Network Object. Required when `source_type` is `networkObject`.").String,
 							Optional:            true,
 							Validators: []validator.String{
 								stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]+$`), ""),
 							},
 						},
 						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Network Object Group ID. Required when `source_type` is `networkObjectGroup`.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.").String,
 							Optional:            true,
 							Validators: []validator.String{
 								stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]+$`), ""),
@@ -145,14 +145,14 @@ func (r *ZTANetworkLocationResource) Schema(ctx context.Context, req resource.Sc
 							},
 						},
 						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Network Object ID. Required when `source_type` is `networkObject`.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the Network Object. Required when `source_type` is `networkObject`.").String,
 							Optional:            true,
 							Validators: []validator.String{
 								stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]+$`), ""),
 							},
 						},
 						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Network Object Group ID. Required when `source_type` is `networkObjectGroup`.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.").String,
 							Optional:            true,
 							Validators: []validator.String{
 								stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]+$`), ""),
@@ -184,14 +184,14 @@ func (r *ZTANetworkLocationResource) Schema(ctx context.Context, req resource.Sc
 							},
 						},
 						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Network Object ID. Required when `source_type` is `networkObject`.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the Network Object. Required when `source_type` is `networkObject`.").String,
 							Optional:            true,
 							Validators: []validator.String{
 								stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]+$`), ""),
 							},
 						},
 						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Network Object Group ID. Required when `source_type` is `networkObjectGroup`.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.").String,
 							Optional:            true,
 							Validators: []validator.String{
 								stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]+$`), ""),

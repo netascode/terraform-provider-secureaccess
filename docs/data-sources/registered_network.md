@@ -24,7 +24,7 @@ data "secureaccess_registered_network" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `name` (String) Name of the Network.
+- `name` (String) Name of the Registered Network.
 
 ### Read-Only
 
@@ -32,4 +32,4 @@ data "secureaccess_registered_network" "example" {
 - `ipv4_prefix_length` (Number) IPv4 subnet prefix length.
 - `is_dynamic` (Boolean) Specifies whether the IP is dynamic.
 - `is_verified` (Boolean) Specifies whether the IP is verified.
-- `status` (String) Status of the Network.
+- `status` (String) Status of the Registered Network.

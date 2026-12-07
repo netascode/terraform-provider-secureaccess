@@ -66,7 +66,7 @@ func (d *DLPAIGuardrailsDataIdentifiersDataSource) Schema(ctx context.Context, r
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							MarkdownDescription: "Id of the DLP AI Guardrails Data Identifier.",
+							MarkdownDescription: "ID of the DLP AI Guardrails Data Identifier.",
 							Computed:            true,
 						},
 					},

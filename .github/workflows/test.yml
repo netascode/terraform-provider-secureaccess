@@ -14,6 +14,8 @@ on:
     paths-ignore:
       - "README.md"
   push:
+    branches:
+      - main
     paths-ignore:
       - "README.md"
 
@@ -28,7 +30,6 @@ jobs:
   # Ensure project builds before running testing matrix
   build:
     name: Build
-    environment: test-approval
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -61,7 +62,6 @@ jobs:
       fail-fast: true
       max-parallel: 1
       matrix:
-        # list whatever Terraform versions here you would like to support
         terraform:
           - ${{ inputs.terraform_version || '1.16.*' }}
     steps:

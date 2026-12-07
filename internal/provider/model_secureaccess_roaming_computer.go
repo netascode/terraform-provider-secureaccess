@@ -34,7 +34,7 @@ type RoamingComputer struct {
 	Id                     types.String `tfsdk:"id"`
 	Name                   types.String `tfsdk:"name"`
 	DeviceId               types.String `tfsdk:"device_id"`
-	AnyconnectDeviceId     types.String `tfsdk:"anyconnect_device_id"`
+	SecureClientDeviceId   types.String `tfsdk:"secure_client_device_id"`
 	OriginId               types.Int64  `tfsdk:"origin_id"`
 	AppliedBundle          types.Int64  `tfsdk:"applied_bundle"`
 	Type                   types.String `tfsdk:"type"`
@@ -96,9 +96,9 @@ func (data *RoamingComputer) fromBody(ctx context.Context, res gjson.Result) {
 		data.DeviceId = types.StringNull()
 	}
 	if value := res.Get("anyconnectDeviceId"); value.Exists() {
-		data.AnyconnectDeviceId = types.StringValue(value.String())
+		data.SecureClientDeviceId = types.StringValue(value.String())
 	} else {
-		data.AnyconnectDeviceId = types.StringNull()
+		data.SecureClientDeviceId = types.StringNull()
 	}
 	if value := res.Get("originId"); value.Exists() {
 		data.OriginId = types.Int64Value(value.Int())
@@ -167,10 +167,10 @@ func (data *RoamingComputer) fromBodyPartial(ctx context.Context, res gjson.Resu
 	} else {
 		data.DeviceId = types.StringNull()
 	}
-	if value := res.Get("anyconnectDeviceId"); value.Exists() && !data.AnyconnectDeviceId.IsNull() {
-		data.AnyconnectDeviceId = types.StringValue(value.String())
+	if value := res.Get("anyconnectDeviceId"); value.Exists() && !data.SecureClientDeviceId.IsNull() {
+		data.SecureClientDeviceId = types.StringValue(value.String())
 	} else {
-		data.AnyconnectDeviceId = types.StringNull()
+		data.SecureClientDeviceId = types.StringNull()
 	}
 	if value := res.Get("originId"); value.Exists() && !data.OriginId.IsNull() {
 		data.OriginId = types.Int64Value(value.Int())
@@ -233,11 +233,11 @@ func (data *RoamingComputer) fromBodyUnknowns(ctx context.Context, res gjson.Res
 			data.DeviceId = types.StringNull()
 		}
 	}
-	if data.AnyconnectDeviceId.IsUnknown() {
+	if data.SecureClientDeviceId.IsUnknown() {
 		if value := res.Get("anyconnectDeviceId"); value.Exists() {
-			data.AnyconnectDeviceId = types.StringValue(value.String())
+			data.SecureClientDeviceId = types.StringValue(value.String())
 		} else {
-			data.AnyconnectDeviceId = types.StringNull()
+			data.SecureClientDeviceId = types.StringNull()
 		}
 	}
 	if data.OriginId.IsUnknown() {

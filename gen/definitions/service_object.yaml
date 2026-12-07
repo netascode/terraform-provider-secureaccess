@@ -24,8 +24,8 @@ attributes:
     example: TCP
   - model_name: ports
     data_path: ["value"]
-    type: List
+    type: Set
     element_type: String
     mandatory: true
-    description: List of ports or port ranges of the Service Object.
+    description: Ports or port ranges of the Service Object.
     example: "8080"

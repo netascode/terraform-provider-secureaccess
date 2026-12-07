@@ -80,8 +80,8 @@ func (d *ServiceObjectDataSource) Schema(ctx context.Context, req datasource.Sch
 				MarkdownDescription: helpers.NewAttributeDescription("Protocol of the Service Object.").String,
 				Computed:            true,
 			},
-			"ports": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("List of ports or port ranges of the Service Object.").String,
+			"ports": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Ports or port ranges of the Service Object.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},

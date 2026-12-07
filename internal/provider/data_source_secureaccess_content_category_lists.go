@@ -66,15 +66,15 @@ func (d *ContentCategoryListsDataSource) Schema(ctx context.Context, req datasou
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							MarkdownDescription: "Id of the Content Category List.",
+							MarkdownDescription: "ID of the Content Category List.",
 							Computed:            true,
 						},
 						"type": schema.StringAttribute{
-							MarkdownDescription: "Type of the Content Category List",
+							MarkdownDescription: "Type of the Content Category List.",
 							Computed:            true,
 						},
 						"is_default": schema.BoolAttribute{
-							MarkdownDescription: "Indicates if the Content Category List is the default one",
+							MarkdownDescription: "Specifies whether the Content Category List is the default one.",
 							Computed:            true,
 						},
 					},

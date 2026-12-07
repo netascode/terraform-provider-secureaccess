@@ -24,4 +24,4 @@ data "secureaccess_dlp_builtin_classification" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `name` (String) Name of the DLP Builtin Data Classification.
+- `name` (String) Name of the DLP Builtin Classification.

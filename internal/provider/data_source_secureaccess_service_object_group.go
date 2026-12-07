@@ -117,7 +117,7 @@ func (d *ServiceObjectGroupDataSource) Schema(ctx context.Context, req datasourc
 							MarkdownDescription: "Protocol of the Service Object.",
 							Computed:            true,
 						},
-						"ports": schema.ListAttribute{
+						"ports": schema.SetAttribute{
 							MarkdownDescription: "List of ports or port ranges of the Service Object.",
 							ElementType:         types.StringType,
 							Computed:            true,

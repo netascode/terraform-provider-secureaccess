@@ -14,7 +14,7 @@ attributes:
   - model_name: description
     type: String
     empty_as_null: true
-    description: Description of the DLP Custom Identifier.
+    description: Description of the DLP Custom Data Identifier.
     example: This is my DLP data classification.
   # - model_name: type
   #   type: String
@@ -24,11 +24,11 @@ attributes:
     tf_name: unique_threshold
     type: Bool
     empty_as_null: true
-    description: Whether to count only unique matches.
+    description: Specifies whether only unique matches are counted.
     example: true
   - model_name: thresholdRanges
     type: List
-    description: Threshold ranges for the custom data identifier.
+    description: Threshold ranges for the DLP Custom Data Identifier.
     mandatory: true
     attributes:
       - model_name: minimum
@@ -44,20 +44,20 @@ attributes:
       - model_name: severity
         type: String
         empty_as_null: true
-        description: Severity level of the threshold range. One of [\"very-low\", \"low\", \"medium\", \"high\", \"critical\"] or any custom value.'
+        description: Severity level of the threshold range. One of [\"very-low\", \"low\", \"medium\", \"high\", \"critical\"] or any custom value.
         example: "low"
   - model_name: terms
     type: Set
     element_type: String
     empty_as_null: true
-    description: Terms for the custom data identifier. `terms` and/or `patterns` must be provided.
+    description: Terms for the DLP Custom Data Identifier. `terms` and/or `patterns` must be provided.
     example: "hello_term"
     max_list: 100
   - model_name: patterns
     type: Set
     element_type: String
     empty_as_null: true
-    description: The set of regex patterns for the custom data identifier. Each pattern must be at least three characters long and cannot start with ^ or end with $.  `terms` and/or `patterns` must be provided.
+    description: Regex patterns for the DLP Custom Data Identifier. Each pattern must be at least three characters long and cannot start with ^ or end with $. `terms` and/or `patterns` must be provided.
     example: "pattern"
     max_list: 10
     minimum_test_value: '["pattern"]'

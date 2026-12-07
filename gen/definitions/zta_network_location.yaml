@@ -40,14 +40,14 @@ attributes:
       - model_name: networkObjectId
         tf_name: network_object_id
         type: String
-        description: Network Object ID. Required when `source_type` is `networkObject`.
+        description: ID of the Network Object. Required when `source_type` is `networkObject`.
         string_patterns: ["^[0-9]+$"]
         exclude_example: true
         exclude_test: true
       - model_name: networkObjectGroupId
         tf_name: network_object_group_id
         type: String
-        description: Network Object Group ID. Required when `source_type` is `networkObjectGroup`.
+        description: ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.
         string_patterns: ["^[0-9]+$"]
         exclude_example: true
         exclude_test: true
@@ -73,7 +73,7 @@ attributes:
       - model_name: networkObjectId
         tf_name: network_object_id
         type: String
-        description: Network Object ID. Required when `source_type` is `networkObject`.
+        description: ID of the Network Object. Required when `source_type` is `networkObject`.
         string_patterns: ["^[0-9]+$"]
         example: "474097"
         exclude_example: true
@@ -81,7 +81,7 @@ attributes:
       - model_name: networkObjectGroupId
         tf_name: network_object_group_id
         type: String
-        description: Network Object Group ID. Required when `source_type` is `networkObjectGroup`.
+        description: ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.
         string_patterns: ["^[0-9]+$"]
         example: "58144"
         exclude_example: true
@@ -108,7 +108,7 @@ attributes:
       - model_name: networkObjectId
         tf_name: network_object_id
         type: String
-        description: Network Object ID. Required when `source_type` is `networkObject`.
+        description: ID of the Network Object. Required when `source_type` is `networkObject`.
         string_patterns: ["^[0-9]+$"]
         example: "474097"
         exclude_example: true
@@ -116,7 +116,7 @@ attributes:
       - model_name: networkObjectGroupId
         tf_name: network_object_group_id
         type: String
-        description: Network Object Group ID. Required when `source_type` is `networkObjectGroup`.
+        description: ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.
         string_patterns: ["^[0-9]+$"]
         example: "58144"
         exclude_example: true

@@ -66,11 +66,11 @@ func (d *ContentCategoriesDataSource) Schema(ctx context.Context, req datasource
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Id of the Content Category.",
+							MarkdownDescription: "ID of the Content Category.",
 							Computed:            true,
 						},
 						"deprecated": schema.BoolAttribute{
-							MarkdownDescription: "Indicates if the Content Category is deprecated.",
+							MarkdownDescription: "Specifies whether the Content Category is deprecated.",
 							Computed:            true,
 						},
 						"type": schema.StringAttribute{

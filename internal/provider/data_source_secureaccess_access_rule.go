@@ -64,23 +64,23 @@ func (d *AccessRuleDataSource) Schema(ctx context.Context, req datasource.Schema
 				Required:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Access Control Rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Access Rule.").String,
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Description of the Access Control Rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Description of the Access Rule.").String,
 				Computed:            true,
 			},
 			"action": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Action of the Access Control Rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Action of the Access Rule.").String,
 				Computed:            true,
 			},
 			"priority": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Priority of the Access Control Rule. This value is respected on creation, but not tracked afterwards. All rules with lower priorities must be created before this rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Priority of the Access Rule. This value is respected on creation, but not tracked afterwards. All rules with lower priorities must be created before this Access Rule.").String,
 				Computed:            true,
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates whether the Access Control Rule is enabled.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Access Rule is enabled.").String,
 				Computed:            true,
 			},
 			"source_identity_ids": schema.SetAttribute{
@@ -181,7 +181,7 @@ func (d *AccessRuleDataSource) Schema(ctx context.Context, req datasource.Schema
 				Computed:            true,
 			},
 			"destination_security_group_tag_all": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Matches any destination Security Group Tag. Only `true` is supported, omit it otherwise. Only for `PRIVATE_NETWORK` rules.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Access Rule matches any destination Security Group Tag. Only `true` is supported, omit it otherwise. Only for `PRIVATE_NETWORK` rules.").String,
 				Computed:            true,
 			},
 			"destination_content_category_ids": schema.SetAttribute{
@@ -205,7 +205,7 @@ func (d *AccessRuleDataSource) Schema(ctx context.Context, req datasource.Schema
 				Computed:            true,
 			},
 			"destination_application_category_all": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Matches all destination Application Categories. Only `true` is supported, omit it otherwise. Only for `PUBLIC_INTERNET` rules. Cannot be combined with `destination_application_list_ids`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Access Rule matches all destination Application Categories. Only `true` is supported, omit it otherwise. Only for `PUBLIC_INTERNET` rules. Cannot be combined with `destination_application_list_ids`.").String,
 				Computed:            true,
 			},
 			"destination_application_list_ids": schema.SetAttribute{
@@ -254,15 +254,15 @@ func (d *AccessRuleDataSource) Schema(ctx context.Context, req datasource.Schema
 				Computed:            true,
 			},
 			"log_level": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Logging level for traffic matching the Access Control Rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Logging level for traffic matching the Access Rule.").String,
 				Computed:            true,
 			},
 			"traffic_type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Type of the Access Control Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`). The available sources, destinations, actions and security settings depend on it.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of the Access Rule, private access (`PRIVATE_NETWORK`) or internet access (`PUBLIC_INTERNET`). The available sources, destinations, actions and security settings depend on it.").String,
 				Computed:            true,
 			},
 			"zta_user_reauthentication": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Enable ZTA users reauthentication at regular intervals. Only for `PRIVATE_NETWORK` rules.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether ZTA users reauthenticate at regular intervals. Only for `PRIVATE_NETWORK` rules.").String,
 				Computed:            true,
 			},
 			"zta_user_reauthentication_interval": schema.Int64Attribute{

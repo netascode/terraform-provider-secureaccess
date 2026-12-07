@@ -67,36 +67,36 @@ func (d *RoamingComputerDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The name of the Roaming Computer. Used to find the Roaming Computer on create, a later change renames it.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Roaming Computer. Used to find the Roaming Computer on create, a later change renames it.").String,
 				Optional:            true,
 				Computed:            true,
 			},
 			"device_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The hex ID of the Roaming Computer.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Hex ID of the Roaming Computer.").String,
 				Computed:            true,
 			},
-			"anyconnect_device_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The ID of the device that has the Cisco Secure Client deployed with the Internet Security module.").String,
+			"secure_client_device_id": schema.StringAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the device that has the Cisco Secure Client deployed with the Internet Security module.").String,
 				Computed:            true,
 			},
 			"origin_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The origin ID of the Roaming Computer.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Origin ID of the Roaming Computer.").String,
 				Computed:            true,
 			},
 			"applied_bundle": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The ID of the policy applied to the Roaming Computer.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the policy applied to the Roaming Computer.").String,
 				Computed:            true,
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The type of the Roaming Computer.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of the Roaming Computer.").String,
 				Computed:            true,
 			},
 			"os_version": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The OS version of the Roaming Computer.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("OS version of the Roaming Computer.").String,
 				Computed:            true,
 			},
 			"os_version_name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The OS version name of the Roaming Computer.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("OS version name of the Roaming Computer.").String,
 				Computed:            true,
 			},
 			"has_ip_blocking": schema.BoolAttribute{
@@ -104,19 +104,19 @@ func (d *RoamingComputerDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The status of the Roaming Computer with DNS-layer security.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Status of the Roaming Computer with DNS-layer security.").String,
 				Computed:            true,
 			},
 			"secure_web_gateway_status": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The status of the Roaming Computer with Internet security (Secure Web Gateway).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Status of the Roaming Computer with Internet security (Secure Web Gateway).").String,
 				Computed:            true,
 			},
 			"secure_client_version": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The version of the Roaming Computer client.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Version of the Roaming Computer client.").String,
 				Computed:            true,
 			},
 			"delete_on_destroy": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("When `true`, the Roaming Computer is removed from Secure Access on destroy. When `false`, it is only removed from the Terraform state.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Roaming Computer is removed from Secure Access on destroy. When `false`, it is only removed from the Terraform state.").String,
 				Computed:            true,
 			},
 		},

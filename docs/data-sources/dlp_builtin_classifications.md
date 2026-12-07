@@ -35,4 +35,4 @@ data "secureaccess_dlp_builtin_classifications" "example" {
 
 Read-Only:
 
-- `id` (String) Id of the DLP Builtin Classification.
+- `id` (String) ID of the DLP Builtin Classification.

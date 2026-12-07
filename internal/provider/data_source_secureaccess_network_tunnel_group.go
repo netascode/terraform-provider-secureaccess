@@ -68,15 +68,15 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				Computed:            true,
 			},
 			"device_type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The type of device that establishes the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of device that establishes the Network Tunnel Group.").String,
 				Computed:            true,
 			},
 			"region": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.").String,
 				Computed:            true,
 			},
 			"backup_region": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The name of the backup region.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the backup region.").String,
 				Computed:            true,
 			},
 			"tunnel_id_format_email": schema.StringAttribute{
@@ -89,12 +89,12 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				Computed:            true,
 			},
 			"preshared_key": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Passphrase for the network tunnel. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Passphrase for the Network Tunnel Group. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.").String,
 				Computed:            true,
 				Sensitive:           true,
 			},
 			"routing_type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Type of routing for the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of routing for the Network Tunnel Group.").String,
 				Computed:            true,
 			},
 			"static_network_cidrs": schema.SetAttribute{
@@ -103,29 +103,29 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				Computed:            true,
 			},
 			"bgp_as_number": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").String,
 				Computed:            true,
 			},
 			"bgp_multihop_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("BGP hop count for the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP hop count for the Network Tunnel Group.").String,
 				Computed:            true,
 			},
 			"bgp_multihop_ip_ranges": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Public and private address ranges used internally by your organization for BGP multihop configuration.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"bgp_peering_types": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("").String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP peering types for the Network Tunnel Group.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"bgp_override_summarization": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates if BGP summarization should be overridden.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether BGP summarization is overridden.").String,
 				Computed:            true,
 			},
 			"ipv6_routing": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates if IPv6 is enabled for the network tunnel in addition to IPv4.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether IPv6 is enabled for the Network Tunnel Group in addition to IPv4.").String,
 				Computed:            true,
 			},
 			"nat_source_csa_to_site_cidr": schema.StringAttribute{
@@ -157,7 +157,7 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				},
 			},
 			"hubs": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Remote connection endpoints for connecting network tunnel group").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Remote connection endpoints of the Network Tunnel Group.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -166,11 +166,11 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 							Computed:            true,
 						},
 						"is_primary": schema.BoolAttribute{
-							MarkdownDescription: "Indicates if the hub is the primary hub.",
+							MarkdownDescription: "Specifies whether the hub is the primary hub.",
 							Computed:            true,
 						},
 						"tunnel_id": schema.StringAttribute{
-							MarkdownDescription: "Tunnel ID",
+							MarkdownDescription: "ID of the tunnel.",
 							Computed:            true,
 						},
 						"datacenter_name": schema.StringAttribute{

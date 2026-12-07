@@ -26,7 +26,7 @@ resource "secureaccess_private_resource_group" "example" {
 ### Required
 
 - `name` (String) Name of the Private Resource Group. The name must not have any special characters other than spaces and hyphens.
-- `private_resource_ids` (Set of Number) The list of IDs of the Private Resources that belong to the group.
+- `private_resource_ids` (Set of Number) IDs of the Private Resources that belong to the Private Resource Group.
 
 ### Optional
 

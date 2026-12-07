@@ -37,7 +37,7 @@ type InternalDomain struct {
 	Description                 types.String `tfsdk:"description"`
 	IncludeAllMobileDevices     types.Bool   `tfsdk:"include_all_mobile_devices"`
 	IncludeAllVirtualAppliances types.Bool   `tfsdk:"include_all_virtual_appliances"`
-	SiteIds                     types.List   `tfsdk:"site_ids"`
+	SiteIds                     types.Set    `tfsdk:"site_ids"`
 }
 
 // End of section. //template:end types
@@ -103,9 +103,9 @@ func (data *InternalDomain) fromBody(ctx context.Context, res gjson.Result) {
 		data.IncludeAllVirtualAppliances = types.BoolNull()
 	}
 	if value := res.Get("siteIds"); value.Exists() {
-		data.SiteIds = helpers.GetInt64List(value.Array())
+		data.SiteIds = helpers.GetInt64Set(value.Array())
 	} else {
-		data.SiteIds = types.ListNull(types.Int64Type)
+		data.SiteIds = types.SetNull(types.Int64Type)
 	}
 }
 
@@ -139,9 +139,9 @@ func (data *InternalDomain) fromBodyPartial(ctx context.Context, res gjson.Resul
 		data.IncludeAllVirtualAppliances = types.BoolNull()
 	}
 	if value := res.Get("siteIds"); value.Exists() && !data.SiteIds.IsNull() {
-		data.SiteIds = helpers.GetInt64List(value.Array())
+		data.SiteIds = helpers.GetInt64Set(value.Array())
 	} else {
-		data.SiteIds = types.ListNull(types.Int64Type)
+		data.SiteIds = types.SetNull(types.Int64Type)
 	}
 }
 

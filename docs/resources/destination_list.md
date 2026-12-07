@@ -34,7 +34,7 @@ resource "secureaccess_destination_list" "example" {
 
 ### Optional
 
-- `destinations` (Attributes Set) List of destinations in the Destination List (see [below for nested schema](#nestedatt--destinations))
+- `destinations` (Attributes Set) List of destinations in the Destination List. (see [below for nested schema](#nestedatt--destinations))
 
 ### Read-Only
 
@@ -45,7 +45,7 @@ resource "secureaccess_destination_list" "example" {
 
 Required:
 
-- `destination` (String) The destination value (domain name, URL, or IPv4 address).
+- `destination` (String) Destination value (domain name, URL, or IPv4 address).
 
 Optional:
 
@@ -55,7 +55,7 @@ Optional:
 
 Read-Only:
 
-- `id` (Number) Unique identifier for the destination.
+- `id` (Number) ID of the destination.
 
 ## Import
 

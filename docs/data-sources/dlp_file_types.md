@@ -36,6 +36,6 @@ data "secureaccess_dlp_file_types" "example" {
 Read-Only:
 
 - `extension` (String) File extension.
-- `file_type_group_id` (Number) Id of the DLP File Type Group the DLP File Type belongs to.
-- `id` (Number) Id of the DLP File Type.
+- `file_type_group_id` (Number) ID of the DLP File Type Group the DLP File Type belongs to.
+- `id` (Number) ID of the DLP File Type.
 - `mime_type` (String) MIME type.

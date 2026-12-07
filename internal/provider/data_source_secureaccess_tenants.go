@@ -66,7 +66,7 @@ func (d *TenantsDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Organization Id of the Tenant.",
+							MarkdownDescription: "Organization ID of the Tenant.",
 							Computed:            true,
 						},
 					},

@@ -47,7 +47,7 @@ type PrivateResource struct {
 
 type PrivateResourceEndpointConnectionMethods struct {
 	Type                      types.String `tfsdk:"type"`
-	ClientReachableAddresses  types.List   `tfsdk:"client_reachable_addresses"`
+	ClientReachableAddresses  types.Set    `tfsdk:"client_reachable_addresses"`
 	BrowserExternalFqdnPrefix types.String `tfsdk:"browser_external_fqdn_prefix"`
 	BrowserProtocol           types.String `tfsdk:"browser_protocol"`
 	BrowserSni                types.String `tfsdk:"browser_sni"`
@@ -55,7 +55,7 @@ type PrivateResourceEndpointConnectionMethods struct {
 }
 
 type PrivateResourceAddresses struct {
-	Addresses         types.List                                  `tfsdk:"addresses"`
+	Addresses         types.Set                                   `tfsdk:"addresses"`
 	ProtocolsAndPorts []PrivateResourceAddressesProtocolsAndPorts `tfsdk:"protocols_and_ports"`
 }
 
@@ -208,9 +208,9 @@ func (data *PrivateResource) fromBody(ctx context.Context, res gjson.Result) {
 				data.Type = types.StringNull()
 			}
 			if value := res.Get("reachableAddresses"); value.Exists() {
-				data.ClientReachableAddresses = helpers.GetStringList(value.Array())
+				data.ClientReachableAddresses = helpers.GetStringSet(value.Array())
 			} else {
-				data.ClientReachableAddresses = types.ListNull(types.StringType)
+				data.ClientReachableAddresses = types.SetNull(types.StringType)
 			}
 			if value := res.Get("externalFQDNPrefix"); value.Exists() {
 				data.BrowserExternalFqdnPrefix = types.StringValue(value.String())
@@ -242,9 +242,9 @@ func (data *PrivateResource) fromBody(ctx context.Context, res gjson.Result) {
 			parent := &data
 			data := PrivateResourceAddresses{}
 			if value := res.Get("destinationAddr"); value.Exists() {
-				data.Addresses = helpers.GetStringList(value.Array())
+				data.Addresses = helpers.GetStringSet(value.Array())
 			} else {
-				data.Addresses = types.ListNull(types.StringType)
+				data.Addresses = types.SetNull(types.StringType)
 			}
 			if value := res.Get("protocolPorts"); value.Exists() {
 				data.ProtocolsAndPorts = make([]PrivateResourceAddressesProtocolsAndPorts, 0, int(value.Get("#").Int()))
@@ -345,9 +345,9 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 			data.Type = types.StringNull()
 		}
 		if value := res.Get("reachableAddresses"); value.Exists() && !data.ClientReachableAddresses.IsNull() {
-			data.ClientReachableAddresses = helpers.GetStringList(value.Array())
+			data.ClientReachableAddresses = helpers.GetStringSet(value.Array())
 		} else {
-			data.ClientReachableAddresses = types.ListNull(types.StringType)
+			data.ClientReachableAddresses = types.SetNull(types.StringType)
 		}
 		if value := res.Get("externalFQDNPrefix"); value.Exists() && !data.BrowserExternalFqdnPrefix.IsNull() {
 			data.BrowserExternalFqdnPrefix = types.StringValue(value.String())
@@ -408,9 +408,9 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 			continue
 		}
 		if value := res.Get("destinationAddr"); value.Exists() && !data.Addresses.IsNull() {
-			data.Addresses = helpers.GetStringList(value.Array())
+			data.Addresses = helpers.GetStringSet(value.Array())
 		} else {
-			data.Addresses = types.ListNull(types.StringType)
+			data.Addresses = types.SetNull(types.StringType)
 		}
 		protocolsAndPortsArray := res.Get("protocolPorts")
 		for i := 0; i < len(data.ProtocolsAndPorts); i++ {

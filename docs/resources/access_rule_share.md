@@ -24,8 +24,8 @@ resource "secureaccess_access_rule_share" "example" {
 
 ### Required
 
-- `access_rule_id` (String) Id of the Access Rule to share.
-- `tenant_ids` (Set of Number) Ids of the child organizations (tenants) the Access Rule is shared with.
+- `access_rule_id` (String) ID of the Access Rule to share.
+- `tenant_ids` (Set of Number) IDs of the child organizations (tenants) the Access Rule is shared with.
 
 ### Read-Only
 

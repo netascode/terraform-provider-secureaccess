@@ -28,5 +28,5 @@ data "secureaccess_tenant_control" "example" {
 
 ### Read-Only
 
-- `is_default` (Boolean) Specifies whether this is the default Tenant Control.
-- `is_legacy` (Boolean) Specifies whether this is a legacy Tenant Control.
+- `is_default` (Boolean) Specifies whether the Tenant Control is the default one.
+- `is_legacy` (Boolean) Specifies whether the Tenant Control is a legacy one.

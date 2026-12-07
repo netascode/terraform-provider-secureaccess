@@ -33,9 +33,9 @@ resource "secureaccess_internal_network" "example" {
 
 ### Optional
 
-- `network_id` (Number) Network ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.
-- `network_tunnel_group_id` (Number) Network Tunnel Group ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.
-- `site_id` (Number) Site ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.
+- `network_id` (Number) ID of the Network associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.
+- `network_tunnel_group_id` (Number) ID of the Network Tunnel Group associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.
+- `site_id` (Number) ID of the Site associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.
 
 ### Read-Only
 

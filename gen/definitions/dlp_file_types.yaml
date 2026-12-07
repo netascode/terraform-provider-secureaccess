@@ -23,7 +23,7 @@ attributes:
       - model_name: id
         type: Int64
         resource_id: true
-        description: Id of the DLP File Type.
+        description: ID of the DLP File Type.
         exclude_example: true
         exclude_test: true
       - model_name: mimeType
@@ -37,5 +37,5 @@ attributes:
       - model_name: groupId
         tf_name: file_type_group_id
         type: Int64
-        description: Id of the DLP File Type Group the DLP File Type belongs to.
+        description: ID of the DLP File Type Group the DLP File Type belongs to.
         computed: true

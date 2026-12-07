@@ -68,17 +68,17 @@ func (d *ApplicationListDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The descriptive label for the Application List.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Descriptive label for the Application List.").String,
 				Optional:            true,
 				Computed:            true,
 			},
 			"application_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of IDs of the Applications in the Application List.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Applications in the Application List.").String,
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},
 			"application_category_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of IDs of the Application Categories in the Application List.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Application Categories in the Application List.").String,
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},

@@ -40,42 +40,42 @@ attributes:
     data_path: ["operatingSystems", "mac-intel"]
     tf_name: operating_system_macos
     type: Bool
-    description: Whether the ZTA Profile is enabled for macOS clients.
+    description: Specifies whether the ZTA Profile is enabled for macOS clients.
     default_value: true
     example: true
   - model_name: enabled
     data_path: ["operatingSystems", "win"]
     tf_name: operating_system_windows
     type: Bool
-    description: Whether the ZTA Profile is enabled for Windows clients.
+    description: Specifies whether the ZTA Profile is enabled for Windows clients.
     default_value: true
     example: true
   - model_name: enabled
     data_path: ["operatingSystems", "linux-64"]
     tf_name: operating_system_linux
     type: Bool
-    description: Whether the ZTA Profile is enabled for Linux clients.
+    description: Specifies whether the ZTA Profile is enabled for Linux clients.
     default_value: true
     example: false
   - model_name: enabled
     data_path: ["operatingSystems", "apple-ios"]
     tf_name: operating_system_ios
     type: Bool
-    description: Whether the ZTA Profile is enabled for iOS clients.
+    description: Specifies whether the ZTA Profile is enabled for iOS clients.
     default_value: true
     example: true
   - model_name: enabled
     data_path: ["operatingSystems", "android", "generic-android"]
     tf_name: operating_system_android
     type: Bool
-    description: Whether the ZTA Profile is enabled for generic Android clients.
+    description: Specifies whether the ZTA Profile is enabled for generic Android clients.
     default_value: true
     example: true
   - model_name: enabled
     data_path: ["operatingSystems", "android", "knox-android"]
     tf_name: operating_system_android_knox
     type: Bool
-    description: Whether the ZTA Profile is enabled for Samsung Knox Android clients.
+    description: Specifies whether the ZTA Profile is enabled for Samsung Knox Android clients.
     default_value: true
     example: false
 
@@ -84,13 +84,13 @@ attributes:
     data_path: ["usersData"]
     tf_name: all_users
     type: Bool
-    description: Whether the ZTA Profile is enabled for all users of the organization.
+    description: Specifies whether the ZTA Profile is enabled for all users of the organization.
     example: true
   - model_name: allGroupsEnabled
     data_path: ["groupsData"]
     tf_name: all_groups
     type: Bool
-    description: Whether the ZTA Profile is enabled for all groups of the organization.
+    description: Specifies whether the ZTA Profile is enabled for all groups of the organization.
     example: true
 
   # Sources - Network Locations
@@ -98,7 +98,7 @@ attributes:
     tf_name: network_location_ids
     type: Set
     element_type: String
-    description: Network Locations associated with the ZTA Profile.
+    description: IDs of the Network Locations associated with the ZTA Profile.
     max_list: 50
     example: 8f0831d9-02e2-4c2d-9f71-47874e9465f7
     #test_value: "[secureaccess_zta_network_location.test.id]"
@@ -126,13 +126,13 @@ attributes:
     data_path: ["securePrivateAccess"]
     tf_name: private_access_use_trusted_networks
     type: Bool
-    description: Whether Trusted Network Detection is enabled for secure private access.
+    description: Specifies whether Trusted Network Detection is enabled for secure private access.
     example: true
   - model_name: enabled
     data_path: ["securePrivateAccess", "enforcementPause"]
     tf_name: private_access_end_user_pause
     type: Bool
-    description: Whether ZTA enforcement pause is enabled for secure private access.
+    description: Specifies whether ZTA enforcement pause is enabled for secure private access.
     example: true
   - model_name: durationMinutes
     data_path: ["securePrivateAccess", "enforcementPause"]
@@ -158,13 +158,13 @@ attributes:
     data_path: ["secureInternetAccess"]
     tf_name: internet_access_use_trusted_networks
     type: Bool
-    description: Whether Trusted Network Detection is enabled for secure internet access.
+    description: Specifies whether Trusted Network Detection is enabled for secure internet access.
     example: true
   - model_name: enabled
     data_path: ["secureInternetAccess", "enforcementPause"]
     tf_name: internet_access_end_user_pause
     type: Bool
-    description: Whether ZTA enforcement pause is enabled for secure internet access.
+    description: Specifies whether ZTA enforcement pause is enabled for secure internet access.
     example: true
   - model_name: durationMinutes
     data_path: ["secureInternetAccess", "enforcementPause"]

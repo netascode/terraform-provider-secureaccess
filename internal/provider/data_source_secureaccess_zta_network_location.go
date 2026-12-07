@@ -86,11 +86,11 @@ func (d *ZTANetworkLocationDataSource) Schema(ctx context.Context, req datasourc
 							Computed:            true,
 						},
 						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: "Network Object ID. Required when `source_type` is `networkObject`.",
+							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
 							Computed:            true,
 						},
 						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: "Network Object Group ID. Required when `source_type` is `networkObjectGroup`.",
+							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
 							Computed:            true,
 						},
 					},
@@ -110,11 +110,11 @@ func (d *ZTANetworkLocationDataSource) Schema(ctx context.Context, req datasourc
 							Computed:            true,
 						},
 						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: "Network Object ID. Required when `source_type` is `networkObject`.",
+							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
 							Computed:            true,
 						},
 						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: "Network Object Group ID. Required when `source_type` is `networkObjectGroup`.",
+							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
 							Computed:            true,
 						},
 					},
@@ -134,11 +134,11 @@ func (d *ZTANetworkLocationDataSource) Schema(ctx context.Context, req datasourc
 							Computed:            true,
 						},
 						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: "Network Object ID. Required when `source_type` is `networkObject`.",
+							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
 							Computed:            true,
 						},
 						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: "Network Object Group ID. Required when `source_type` is `networkObjectGroup`.",
+							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
 							Computed:            true,
 						},
 					},

@@ -35,4 +35,4 @@ data "secureaccess_tenants" "example" {
 
 Read-Only:
 
-- `id` (Number) Organization Id of the Tenant.
+- `id` (Number) Organization ID of the Tenant.

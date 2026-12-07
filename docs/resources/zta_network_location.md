@@ -65,8 +65,8 @@ Required:
 Optional:
 
 - `manual_address` (String) Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.
-- `network_object_group_id` (String) Network Object Group ID. Required when `source_type` is `networkObjectGroup`.
-- `network_object_id` (String) Network Object ID. Required when `source_type` is `networkObject`.
+- `network_object_group_id` (String) ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.
+- `network_object_id` (String) ID of the Network Object. Required when `source_type` is `networkObject`.
 
 
 <a id="nestedatt--egress_exclusion_criteria"></a>
@@ -80,8 +80,8 @@ Required:
 Optional:
 
 - `manual_address` (String) Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.
-- `network_object_group_id` (String) Network Object Group ID. Required when `source_type` is `networkObjectGroup`.
-- `network_object_id` (String) Network Object ID. Required when `source_type` is `networkObject`.
+- `network_object_group_id` (String) ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.
+- `network_object_id` (String) ID of the Network Object. Required when `source_type` is `networkObject`.
 
 
 <a id="nestedatt--private_subnet_criteria"></a>
@@ -95,8 +95,8 @@ Required:
 Optional:
 
 - `manual_address` (String) Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.
-- `network_object_group_id` (String) Network Object Group ID. Required when `source_type` is `networkObjectGroup`.
-- `network_object_id` (String) Network Object ID. Required when `source_type` is `networkObject`.
+- `network_object_group_id` (String) ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.
+- `network_object_id` (String) ID of the Network Object. Required when `source_type` is `networkObject`.
 
 ## Import
 

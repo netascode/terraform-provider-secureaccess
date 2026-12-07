@@ -68,19 +68,19 @@ func (d *InternalDomainDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Description.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Description of the Internal Domain.").String,
 				Computed:            true,
 			},
 			"include_all_mobile_devices": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether to include all mobile devices.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether all mobile devices are included.").String,
 				Computed:            true,
 			},
 			"include_all_virtual_appliances": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether to include all virtual appliances.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether all virtual appliances are included.").String,
 				Computed:            true,
 			},
-			"site_ids": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of site IDs associated with the domain.").String,
+			"site_ids": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Sites associated with the Internal Domain.").String,
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},

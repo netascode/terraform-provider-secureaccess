@@ -23,6 +23,6 @@ attributes:
       - model_name: id
         type: Int64
         resource_id: true
-        description: Id of the DLP File Type Group.
+        description: ID of the DLP File Type Group.
         exclude_example: true
         exclude_test: true

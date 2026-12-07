@@ -19,14 +19,14 @@ attributes:
       - model_name: id
         type: String
         resource_id: true
-        description: Id of the Resource Connector Group.
+        description: ID of the Resource Connector Group.
         exclude_example: true
         exclude_test: true
       - model_name: location
         tf_name: region
         type: String
         mandatory: true
-        description: The region where to deploy Resource Connector Group on Cisco Secure Access.
+        description: Region where the Resource Connector Group is deployed in Cisco Secure Access.
         requires_replace: true
         example: us-west-2
       - model_name: environment
@@ -51,45 +51,45 @@ attributes:
       #       tf_name: dns_server_id
       #       type: Int64
       #       mandatory: true
-      #       description: The resource ID of the DNS server.
+      #       description: ID of the DNS server.
       #       example: 123456
       - model_name: provisioningKeyExpiresAt
         type: String
         computed: true
         computed_refresh_value: true
-        description: The expiration date and time of the Resource Connector Group's provisioning key.
+        description: Expiration date and time of the Resource Connector Group's provisioning key.
       - model_name: status
         type: String
         computed: true
         computed_refresh_value: true
-        description: The label that describes the status of the Resource Connector Group.
+        description: Label that describes the status of the Resource Connector Group.
       - model_name: connectorsCount
         type: Int64
         computed: true
         computed_refresh_value: true
-        description: The number of connectors in the Resource Connector Group.
+        description: Number of connectors in the Resource Connector Group.
       - model_name: connectedConnectorsCount
         type: Int64
         computed: true
         computed_refresh_value: true
-        description: The number of Connectors in the Resource Connector Group that are connected.  
+        description: Number of Connectors in the Resource Connector Group that are connected.
       - model_name: disconnectedConnectorsCount
         type: Int64
         computed: true
         computed_refresh_value: true
-        description: The number of Connectors in the Resource Connector Group that are disconnected.
+        description: Number of Connectors in the Resource Connector Group that are disconnected.
       - model_name: unableToSyncConnectorsCount
         type: Int64
         computed: true
         computed_refresh_value: true
-        description: The number of Connectors in the Resource Connector Group that are unable to sync.
+        description: Number of Connectors in the Resource Connector Group that are unable to sync.
       - model_name: needUpdateConnectorsCount
         type: Int64
         computed: true
         computed_refresh_value: true
-        description: The number of Connectors in the Resource Connector Group that need an update.
+        description: Number of Connectors in the Resource Connector Group that need an update.
       - model_name: failedUpdateAgentsAttempts
         type: Int64
         computed: true
         computed_refresh_value: true
-        description: The number of Connectors in the Resource Connector Group that failed to update their agents.
+        description: Number of Connectors in the Resource Connector Group that failed to update their agents.

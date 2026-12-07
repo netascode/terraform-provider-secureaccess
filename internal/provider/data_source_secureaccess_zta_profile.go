@@ -81,39 +81,39 @@ func (d *ZTAProfileDataSource) Schema(ctx context.Context, req datasource.Schema
 				Computed:            true,
 			},
 			"operating_system_macos": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the ZTA Profile is enabled for macOS clients.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the ZTA Profile is enabled for macOS clients.").String,
 				Computed:            true,
 			},
 			"operating_system_windows": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the ZTA Profile is enabled for Windows clients.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the ZTA Profile is enabled for Windows clients.").String,
 				Computed:            true,
 			},
 			"operating_system_linux": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the ZTA Profile is enabled for Linux clients.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the ZTA Profile is enabled for Linux clients.").String,
 				Computed:            true,
 			},
 			"operating_system_ios": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the ZTA Profile is enabled for iOS clients.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the ZTA Profile is enabled for iOS clients.").String,
 				Computed:            true,
 			},
 			"operating_system_android": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the ZTA Profile is enabled for generic Android clients.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the ZTA Profile is enabled for generic Android clients.").String,
 				Computed:            true,
 			},
 			"operating_system_android_knox": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the ZTA Profile is enabled for Samsung Knox Android clients.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the ZTA Profile is enabled for Samsung Knox Android clients.").String,
 				Computed:            true,
 			},
 			"all_users": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the ZTA Profile is enabled for all users of the organization.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the ZTA Profile is enabled for all users of the organization.").String,
 				Computed:            true,
 			},
 			"all_groups": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the ZTA Profile is enabled for all groups of the organization.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the ZTA Profile is enabled for all groups of the organization.").String,
 				Computed:            true,
 			},
 			"network_location_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Network Locations associated with the ZTA Profile.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Network Locations associated with the ZTA Profile.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -130,11 +130,11 @@ func (d *ZTAProfileDataSource) Schema(ctx context.Context, req datasource.Schema
 				},
 			},
 			"private_access_use_trusted_networks": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether Trusted Network Detection is enabled for secure private access.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Trusted Network Detection is enabled for secure private access.").String,
 				Computed:            true,
 			},
 			"private_access_end_user_pause": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether ZTA enforcement pause is enabled for secure private access.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether ZTA enforcement pause is enabled for secure private access.").String,
 				Computed:            true,
 			},
 			"private_access_end_user_pause_duration": schema.Int64Attribute{
@@ -146,11 +146,11 @@ func (d *ZTAProfileDataSource) Schema(ctx context.Context, req datasource.Schema
 				Computed:            true,
 			},
 			"internet_access_use_trusted_networks": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether Trusted Network Detection is enabled for secure internet access.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Trusted Network Detection is enabled for secure internet access.").String,
 				Computed:            true,
 			},
 			"internet_access_end_user_pause": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether ZTA enforcement pause is enabled for secure internet access.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether ZTA enforcement pause is enabled for secure internet access.").String,
 				Computed:            true,
 			},
 			"internet_access_end_user_pause_duration": schema.Int64Attribute{

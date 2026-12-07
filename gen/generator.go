@@ -711,8 +711,8 @@ func validateSettingAttribute(attr YamlConfigAttribute) error {
 	if attr.SettingName == "" || attr.TfName == "" {
 		return fmt.Errorf("%q: `setting_name` and `tf_name` are required on setting attributes", attr.TfName)
 	}
-	if len(attr.Attributes) > 0 || attr.Type == "Map" || attr.Type == "Set" {
-		return fmt.Errorf("%q: only String, Int64, Float64, Bool and List of primitives are supported with `setting_name`", attr.TfName)
+	if len(attr.Attributes) > 0 || attr.Type == "Map" {
+		return fmt.Errorf("%q: only String, Int64, Float64, Bool and List or Set of primitives are supported with `setting_name`", attr.TfName)
 	}
 	if attr.Id || attr.Reference || attr.ResourceId || attr.Computed || attr.Value != "" || attr.TfOnly {
 		return fmt.Errorf("%q: `id`, `reference`, `resource_id`, `computed`, `value` and `tf_only` are not supported with `setting_name`", attr.TfName)
