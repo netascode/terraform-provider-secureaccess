@@ -37,8 +37,7 @@ type ApplicationCategories struct {
 }
 
 type ApplicationCategoriesItems struct {
-	Id   types.String `tfsdk:"id"`
-	Type types.String `tfsdk:"type"`
+	Id types.String `tfsdk:"id"`
 }
 
 // End of section. //template:end types
@@ -80,11 +79,6 @@ func (data *ApplicationCategories) fromBody(ctx context.Context, res gjson.Resul
 			data.Id = types.StringValue(value.String())
 		} else {
 			data.Id = types.StringNull()
-		}
-		if value := res.Get("type"); value.Exists() {
-			data.Type = types.StringValue(value.String())
-		} else {
-			data.Type = types.StringNull()
 		}
 		(*parent).Items[k] = data
 	}

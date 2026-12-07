@@ -16,6 +16,7 @@ no_resource: true
 no_import: true
 no_id: true
 is_bulk: true
+skip_test: true
 ds_description: >-
   This is Early Access and may be subject to changes.
   This resource reads Identities of a single identity type.\n

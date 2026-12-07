@@ -30,8 +30,55 @@ import (
 // End of section. //template:end imports
 
 {{- $dataSourceAttributes := getDataSourceQueryAttributes .}}
+{{- $name := .Name }}
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSource
+{{- if .IsBulk}}
+
+// Step 1 reads all {{.Name}} and expects at least one, step 2 reads only the example item
+func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
+	{{- if len .TestTags}}
+	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") == ""{{end}} {
+        t.Skip("skipping test, set environment variable {{range $i, $e := .TestTags}}{{if $i}} and {{end}}{{$e}}{{end}}")
+	}
+	{{- end}}
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttrWith("data.secureaccess_{{snakeCase .Name}}.test", "items.%", func(value string) error {
+		if n, err := strconv.Atoi(value); err != nil || n < 1 {
+			return fmt.Errorf("expected at least one item, got %q", value)
+		}
+		return nil
+	}))
+	var checksOne []resource.TestCheckFunc
+	{{- $name := .Name }}
+	{{- range .Attributes}}
+	{{- if isNestedMap .}}
+	{{- $list := .TfName }}
+	{{- $map := .MapKeyExample }}
+	checksOne = append(checksOne, resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.one", "{{$list}}.%", "1"))
+	{{- range .Attributes}}
+	{{- if and (or .ResourceId (not .ExcludeTest)) (not .WriteOnly) (not (isNestedListMapSet .))}}
+	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_{{snakeCase $name}}.one", "{{$list}}.{{$map}}.{{.TfName}}"))
+	{{- end}}
+	{{- end}}
+	{{- end}}
+	{{- end}}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: {{if .TestPrerequisites}}testAccDataSourceSecureAccess{{camelCase .Name}}PrerequisitesConfig+{{end}}testAccDataSourceSecureAccess{{camelCase .Name}}Config(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+			{
+				Config: {{if .TestPrerequisites}}testAccDataSourceSecureAccess{{camelCase .Name}}PrerequisitesConfig+{{end}}testAccDataSourceSecureAccess{{camelCase .Name}}OneConfig(),
+				Check:  resource.ComposeTestCheckFunc(checksOne...),
+			},
+		},
+	})
+}
+{{- else}}
 
 func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- if len .TestTags}}
@@ -178,6 +225,8 @@ func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 	})
 }
 
+{{- end}}
+
 // End of section. //template:end testAccDataSource
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
@@ -191,6 +240,41 @@ const testAccDataSourceSecureAccess{{camelCase .Name}}PrerequisitesConfig = `
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig
+{{- if .IsBulk}}
+
+func testAccDataSourceSecureAccess{{camelCase .Name}}Config() string {
+	config := `
+		data "secureaccess_{{snakeCase .Name}}" "test" {
+			{{- range .Attributes}}
+			{{- if and (or .Reference .DataSourceOptionalParameter) (not .ExcludeTest)}}
+			{{.TfName}} = {{if .TestValue}}{{.TestValue}}{{else}}{{if eq .Type "String"}}"{{.Example}}"{{else if isStringListSet .}}["{{.Example}}"]{{else if isInt64ListSet .}}[{{.Example}}]{{else}}{{.Example}}{{end}}{{end}}
+			{{- end}}
+			{{- end}}
+		}
+	`
+	return config
+}
+
+func testAccDataSourceSecureAccess{{camelCase .Name}}OneConfig() string {
+	config := `
+		data "secureaccess_{{snakeCase .Name}}" "one" {
+			{{- range .Attributes}}
+			{{- if and (or .Reference .DataSourceOptionalParameter) (not .ExcludeTest)}}
+			{{.TfName}} = {{if .TestValue}}{{.TestValue}}{{else}}{{if eq .Type "String"}}"{{.Example}}"{{else if isStringListSet .}}["{{.Example}}"]{{else if isInt64ListSet .}}[{{.Example}}]{{else}}{{.Example}}{{end}}{{end}}
+			{{- end}}
+			{{- end}}
+			{{- range .Attributes}}
+			{{- if isNestedMap .}}
+			{{.TfName}} = {
+				"{{.MapKeyExample}}" = {}
+			}
+			{{- end}}
+			{{- end}}
+		}
+	`
+	return config
+}
+{{- else}}
 
 func testAccDataSourceSecureAccess{{camelCase .Name}}Config() string {
 	config := `resource "secureaccess_{{snakeCase $name}}" "test" {` + "\n"
@@ -417,6 +501,8 @@ func testAccNamed{{- if not (eq $dataSourceAttribute.TfName "name") }}By{{toGoNa
 	return config
 }
 {{- end}}
+{{- end}}
+
 {{- end}}
 
 // End of section. //template:end testAccDataSourceConfig

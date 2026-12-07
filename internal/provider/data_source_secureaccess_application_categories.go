@@ -69,10 +69,6 @@ func (d *ApplicationCategoriesDataSource) Schema(ctx context.Context, req dataso
 							MarkdownDescription: "ID of the Application Category.",
 							Computed:            true,
 						},
-						"type": schema.StringAttribute{
-							MarkdownDescription: "Type of the Application Category.",
-							Computed:            true,
-						},
 					},
 				},
 			},

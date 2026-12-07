@@ -1012,8 +1012,8 @@ func main() {
 				configs[i].SkipTest && t.path == "./gen/templates/resource_test.go" ||
 				configs[i].NoResource && t.path == "./gen/templates/resource_test.go" ||
 				configs[i].NoResource && t.path == "./gen/templates/resource.tf" ||
-				// Data source test cannot be generated if there is no corresponding resource
-				configs[i].NoResource && t.path == "./gen/templates/data_source_test.go" {
+				// Data source test cannot be generated if there is no corresponding resource, except for bulk data sources
+				configs[i].NoResource && !configs[i].IsBulk && t.path == "./gen/templates/data_source_test.go" {
 				continue
 			}
 			renderTemplate(t.path, t.prefix+SnakeCase(configs[i].Name)+t.suffix, configs[i])
