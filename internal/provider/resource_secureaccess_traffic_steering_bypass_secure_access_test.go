@@ -29,25 +29,25 @@ import (
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAcc
 
-func TestAccSecureAccessInternalDomain(t *testing.T) {
+func TestAccSecureAccessTrafficSteeringBypassSecureAccess(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_internal_domain.test", "domain", "mydomain.local"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_internal_domain.test", "description", "My Internal Domain"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_internal_domain.test", "include_all_mobile_devices", "false"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_internal_domain.test", "include_all_virtual_appliances", "false"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_traffic_steering_bypass_secure_access.test", "destination", "example.com"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_traffic_steering_bypass_secure_access.test", "description", "My Internal Domain"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_traffic_steering_bypass_secure_access.test", "include_all_mobile_devices", "false"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_traffic_steering_bypass_secure_access.test", "include_all_virtual_appliances", "false"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
 		steps = append(steps, resource.TestStep{
-			Config: testAccSecureAccessInternalDomainPrerequisitesConfig + testAccSecureAccessInternalDomainConfig_minimum(),
+			Config: testAccSecureAccessTrafficSteeringBypassSecureAccessPrerequisitesConfig + testAccSecureAccessTrafficSteeringBypassSecureAccessConfig_minimum(),
 		})
 	}
 	steps = append(steps, resource.TestStep{
-		Config: testAccSecureAccessInternalDomainPrerequisitesConfig + testAccSecureAccessInternalDomainConfig_all(),
+		Config: testAccSecureAccessTrafficSteeringBypassSecureAccessPrerequisitesConfig + testAccSecureAccessTrafficSteeringBypassSecureAccessConfig_all(),
 		Check:  resource.ComposeTestCheckFunc(checks...),
 	})
 	steps = append(steps, resource.TestStep{
-		ResourceName: "secureaccess_internal_domain.test",
+		ResourceName: "secureaccess_traffic_steering_bypass_secure_access.test",
 		ImportState:  true,
 	})
 
@@ -62,9 +62,9 @@ func TestAccSecureAccessInternalDomain(t *testing.T) {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
 
-const testAccSecureAccessInternalDomainPrerequisitesConfig = `
+const testAccSecureAccessTrafficSteeringBypassSecureAccessPrerequisitesConfig = `
 resource "secureaccess_site" "test" {
-  name = "my_internal_domain"
+  name = "my_traffic_steering_bypass_sa"
 }
 `
 
@@ -72,9 +72,9 @@ resource "secureaccess_site" "test" {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccConfigMinimal
 
-func testAccSecureAccessInternalDomainConfig_minimum() string {
-	config := `resource "secureaccess_internal_domain" "test" {` + "\n"
-	config += `	domain = "mydomain.local"` + "\n"
+func testAccSecureAccessTrafficSteeringBypassSecureAccessConfig_minimum() string {
+	config := `resource "secureaccess_traffic_steering_bypass_secure_access" "test" {` + "\n"
+	config += `	destination = "example.com"` + "\n"
 	config += `}` + "\n"
 	return config
 }
@@ -83,9 +83,9 @@ func testAccSecureAccessInternalDomainConfig_minimum() string {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccConfigAll
 
-func testAccSecureAccessInternalDomainConfig_all() string {
-	config := `resource "secureaccess_internal_domain" "test" {` + "\n"
-	config += `	domain = "mydomain.local"` + "\n"
+func testAccSecureAccessTrafficSteeringBypassSecureAccessConfig_all() string {
+	config := `resource "secureaccess_traffic_steering_bypass_secure_access" "test" {` + "\n"
+	config += `	destination = "example.com"` + "\n"
 	config += `	description = "My Internal Domain"` + "\n"
 	config += `	include_all_mobile_devices = false` + "\n"
 	config += `	include_all_virtual_appliances = false` + "\n"

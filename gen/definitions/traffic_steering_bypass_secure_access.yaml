@@ -1,16 +1,17 @@
 # Manual resource
 # -> adjustBody() - drop `id`
 ---
-name: Internal Domain
+name: Traffic Steering Bypass Secure Access
 rest_endpoint: /deployments/v2/internaldomains
 doc_category: Resources
 adjust_body: true
 attributes:
   - model_name: domain
+    tf_name: destination
     type: String
-    description: Domain name.
+    description: Destination name.
     mandatory: true
-    example: mydomain.local
+    example: example.com
   - model_name: description
     type: String
     description: Description of the Internal Domain.
@@ -27,11 +28,11 @@ attributes:
   - model_name: siteIds
     type: Set
     element_type: Int64
-    description: IDs of the Sites associated with the Internal Domain.
+    description: IDs of the associated Sites.
     example: "123"
     test_value: "[secureaccess_site.test.id]"
 
 test_prerequisites: |-
   resource "secureaccess_site" "test" {
-    name = "my_internal_domain"
+    name = "my_traffic_steering_bypass_sa"
   }

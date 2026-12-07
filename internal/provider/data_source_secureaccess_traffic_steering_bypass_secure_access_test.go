@@ -28,18 +28,18 @@ import (
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSource
 
-func TestAccDataSourceSecureAccessInternalDomain(t *testing.T) {
+func TestAccDataSourceSecureAccessTrafficSteeringBypassSecureAccess(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_internal_domain.test", "domain", "mydomain.local"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_internal_domain.test", "description", "My Internal Domain"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_internal_domain.test", "include_all_mobile_devices", "false"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_internal_domain.test", "include_all_virtual_appliances", "false"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_traffic_steering_bypass_secure_access.test", "destination", "example.com"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_traffic_steering_bypass_secure_access.test", "description", "My Internal Domain"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_traffic_steering_bypass_secure_access.test", "include_all_mobile_devices", "false"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_traffic_steering_bypass_secure_access.test", "include_all_virtual_appliances", "false"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccDataSourceSecureAccessInternalDomainPrerequisitesConfig + testAccDataSourceSecureAccessInternalDomainConfig(),
+				Config: testAccDataSourceSecureAccessTrafficSteeringBypassSecureAccessPrerequisitesConfig + testAccDataSourceSecureAccessTrafficSteeringBypassSecureAccessConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -50,9 +50,9 @@ func TestAccDataSourceSecureAccessInternalDomain(t *testing.T) {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
 
-const testAccDataSourceSecureAccessInternalDomainPrerequisitesConfig = `
+const testAccDataSourceSecureAccessTrafficSteeringBypassSecureAccessPrerequisitesConfig = `
 resource "secureaccess_site" "test" {
-  name = "my_internal_domain"
+  name = "my_traffic_steering_bypass_sa"
 }
 `
 
@@ -60,9 +60,9 @@ resource "secureaccess_site" "test" {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig
 
-func testAccDataSourceSecureAccessInternalDomainConfig() string {
-	config := `resource "secureaccess_internal_domain" "test" {` + "\n"
-	config += `	domain = "mydomain.local"` + "\n"
+func testAccDataSourceSecureAccessTrafficSteeringBypassSecureAccessConfig() string {
+	config := `resource "secureaccess_traffic_steering_bypass_secure_access" "test" {` + "\n"
+	config += `	destination = "example.com"` + "\n"
 	config += `	description = "My Internal Domain"` + "\n"
 	config += `	include_all_mobile_devices = false` + "\n"
 	config += `	include_all_virtual_appliances = false` + "\n"
@@ -70,8 +70,8 @@ func testAccDataSourceSecureAccessInternalDomainConfig() string {
 	config += `}` + "\n"
 
 	config += `
-		data "secureaccess_internal_domain" "test" {
-			id = secureaccess_internal_domain.test.id
+		data "secureaccess_traffic_steering_bypass_secure_access" "test" {
+			id = secureaccess_traffic_steering_bypass_secure_access.test.id
 		}
 	`
 	return config

@@ -37,34 +37,34 @@ import (
 
 // Ensure the implementation satisfies the expected interfaces.
 var (
-	_ datasource.DataSource              = &InternalDomainDataSource{}
-	_ datasource.DataSourceWithConfigure = &InternalDomainDataSource{}
+	_ datasource.DataSource              = &TrafficSteeringBypassSecureAccessDataSource{}
+	_ datasource.DataSourceWithConfigure = &TrafficSteeringBypassSecureAccessDataSource{}
 )
 
-func NewInternalDomainDataSource() datasource.DataSource {
-	return &InternalDomainDataSource{}
+func NewTrafficSteeringBypassSecureAccessDataSource() datasource.DataSource {
+	return &TrafficSteeringBypassSecureAccessDataSource{}
 }
 
-type InternalDomainDataSource struct {
+type TrafficSteeringBypassSecureAccessDataSource struct {
 	client *secureaccess.Client
 }
 
-func (d *InternalDomainDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_internal_domain"
+func (d *TrafficSteeringBypassSecureAccessDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_traffic_steering_bypass_secure_access"
 }
 
-func (d *InternalDomainDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+func (d *TrafficSteeringBypassSecureAccessDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the Internal Domain.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the Traffic Steering Bypass Secure Access.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "Id of the object",
 				Required:            true,
 			},
-			"domain": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Domain name.").String,
+			"destination": schema.StringAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Destination name.").String,
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
@@ -80,7 +80,7 @@ func (d *InternalDomainDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"site_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Sites associated with the Internal Domain.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the associated Sites.").String,
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},
@@ -88,7 +88,7 @@ func (d *InternalDomainDataSource) Schema(ctx context.Context, req datasource.Sc
 	}
 }
 
-func (d *InternalDomainDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, _ *datasource.ConfigureResponse) {
+func (d *TrafficSteeringBypassSecureAccessDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, _ *datasource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -100,8 +100,8 @@ func (d *InternalDomainDataSource) Configure(_ context.Context, req datasource.C
 
 // Section below is generated&owned by "gen/generator.go". //template:begin read
 
-func (d *InternalDomainDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
-	var config InternalDomain
+func (d *TrafficSteeringBypassSecureAccessDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	var config TrafficSteeringBypassSecureAccess
 
 	// Read config
 	diags := req.Config.Get(ctx, &config)
