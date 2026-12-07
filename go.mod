@@ -10,7 +10,7 @@ require (
 	github.com/hashicorp/terraform-plugin-log v0.11.0
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
 	github.com/netascode/go-secureaccess v0.0.0-20261130120939-32d2fc7881cc
-	github.com/tidwall/gjson v1.20.7
+	github.com/tidwall/gjson v1.21.0
 	github.com/tidwall/sjson v1.2.11
 	golang.org/x/tools v0.53.0
 	gopkg.in/yaml.v3 v3.0.1
