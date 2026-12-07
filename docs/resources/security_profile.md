@@ -17,6 +17,7 @@ This resource manages an Internet Security Profile.
 ```terraform
 resource "secureaccess_security_profile" "example" {
   name                   = "my_security_profile"
+  type                   = "internet"
   threat_category_id     = 123456
   notification_page_id   = 345678
   single_sign_on         = true
@@ -36,6 +37,8 @@ resource "secureaccess_security_profile" "example" {
 
 - `name` (String) Name of the Security Profile (Web UI Profile name). A change of the name replaces the Security Profile.
 - `threat_category_id` (Number) ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.
+- `type` (String) Type of the Security Profile. A Security Profile of the type `internet` is an Internet Security Profile. A change of the type replaces the Security Profile.
+  - Choices: `internet`
 
 ### Optional
 

@@ -34,6 +34,7 @@ import (
 type SecurityProfile struct {
 	Id                   types.String `tfsdk:"id"`
 	Name                 types.String `tfsdk:"name"`
+	Type                 types.String `tfsdk:"type"`
 	ThreatCategoryId     types.Int64  `tfsdk:"threat_category_id"`
 	NotificationPageId   types.Int64  `tfsdk:"notification_page_id"`
 	SingleSignOn         types.Bool   `tfsdk:"single_sign_on"`
@@ -190,6 +191,10 @@ func (data SecurityProfile) adjustBody(ctx context.Context, req string) string {
 // of Terraform is a difference in the plan. `prior` is not needed for that.
 // The caller makes sure that the response has the embedded `policySetting`, without it the options keep their value.
 func (data *SecurityProfile) adjustRead(ctx context.Context, res gjson.Result, prior *SecurityProfile) {
+	// `type` is the bundle type, a flat field of every answer
+	if bundle := res.Get("bundleTypeId"); bundle.Exists() {
+		data.Type = types.StringValue(securityProfileTypeOf(bundle.Int()))
+	}
 	if st, ok := securityProfileStateFromBody(res); ok {
 		data.setSettings(st.options())
 	}

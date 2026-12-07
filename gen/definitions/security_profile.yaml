@@ -4,6 +4,7 @@
 # Manual model
 # -> adjustBody() - removes `id` and, in an Update, the attributes with a fixed `value` from the body (the generated toBody() writes them into every body)
 # -> adjustRead() - reads the `tf_only` options from the embedded `policySetting` and `fileInspectionSetting` and from `settingGroupBypassInspectionGroupId`, see securityProfileStateFromBody() in helpers_security_profile.go. `decryption` is made up
+#                   Reads `type` from `bundleTypeId`, see securityProfileTypeOf() in helpers_security_profile.go. `type` is made up too
 # APIBEHAVIOUR: `policySetting` and `fileInspectionSetting` are only embedded in a GET with `optionalFields=["policySetting","fileInspectionSetting"]`, POST and PUT answer with the flat profile
 # APIBEHAVIOUR: POST accepts `name`, `bundleTypeId`, `priority` (required), `securitySettingGroupId`, `aupSettingGroupId`, `landerSettingGroupId` and `restrictionSettingId`, it rejects the options (`saml`, `safeSearch`, `fileEngines`, `swgDisplayBlockPage`,
 #               `mcpSemanticInspection`, `settingGroupBypassInspectionGroupId`: "is not an allowed field"). A new profile has Single Sign-On off, SafeSearch off, File Inspection off, Disable Decryption and the list None
@@ -33,7 +34,7 @@
 #               changes a duplicate into another id ([16,16] is stored as [17]), so they are a set. It keeps the lists when the status is off, the Web UI empties both and saves File Type Blocking as off without a selected type. The upload list is not an option here
 #               (the Web UI shows it only with outbound file type control). The file type catalog of the Web UI has no public route
 # No data source: existing Security Profiles can share a name, so a lookup by name is ambiguous
-# Not exposed: `bundleTypeId` (fixed value 2, Internet), `priority` (fixed value 0), `aupSettingGroupId` (fixed value 9), `restrictionSettingId`, `isDefault`, `isSwgDefault`, `isFwaasDefault`, `policySettingGroupId`,
+# Not exposed: `priority` (fixed value 0), `aupSettingGroupId` (fixed value 9),`restrictionSettingId`, `isDefault`, `isSwgDefault`, `isFwaasDefault`, `policySettingGroupId`,
 #              `fileInspectionSettingGroupId`, `applicationAupSettingGroupId`, `fileTypeControlStatus` (part of `blocked_file_type_ids`), `fileTypeBlockedForUpload`, `aiSupplyChainCategories`,
 #              `intelligentProxy`, `intelligentProxyHttps`, `swgDisplayBlockPage` (part of `decryption`), `upIntelligentProxy`, `upIntelligentProxyHttps`, `ipFiltering`, `httpHeaderConstraints`, `httpHeaderContentLength`,
 #              `cdrDownload`, `exceptiondomainlistId`, `decryptExceptionCategories`, `reporting`, `disableLogging`, `disableReporting`, `whitelistOnly`, `trafficDirection`, `fileHashObjectId`, `restriction`, `organizationId`,
@@ -51,6 +52,7 @@ res_description: >-
   The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
 attributes:
   # API fixed values
+  # `bundleTypeId` 2 is `type` `internet`, the only value of `type` so far (a Private Access profile has 5)
   - model_name: bundleTypeId
     type: Int64
     value: 2
@@ -71,6 +73,17 @@ attributes:
       Name of the Security Profile (Web UI Profile name).
       A change of the name replaces the Security Profile.
     example: my_security_profile
+  - model_name: type
+    type: String
+    tf_only: true
+    mandatory: true
+    requires_replace: true
+    enum_values: ["internet"]
+    description: >-
+      Type of the Security Profile. A Security Profile of the type `internet` is an Internet Security Profile.
+      A change of the type replaces the Security Profile.
+    example: internet
+    test_value: '"internet"'
   - model_name: securitySettingGroupId
     tf_name: threat_category_id
     type: Int64

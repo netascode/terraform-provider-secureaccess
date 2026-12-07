@@ -88,6 +88,16 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
+			"type": schema.StringAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Type of the Security Profile. A Security Profile of the type `internet` is an Internet Security Profile. A change of the type replaces the Security Profile.").AddStringEnumDescription("internet").String,
+				Required:            true,
+				Validators: []validator.String{
+					stringvalidator.OneOf("internet"),
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
 			"threat_category_id": schema.Int64Attribute{
 				MarkdownDescription: helpers.NewAttributeDescription("ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.").String,
 				Required:            true,
@@ -377,11 +387,6 @@ func (r *SecurityProfileResource) Read(ctx context.Context, req resource.ReadReq
 
 	// After `terraform import` we switch to a full read.
 	if imp {
-		// This resource manages Internet Security Profiles: the next apply would write Internet options to a profile of another type
-		if bundle := res.Get("bundleTypeId").Int(); bundle != 2 {
-			resp.Diagnostics.AddError("Import error", fmt.Sprintf("The Security Profile has the bundle type %d, this resource only manages Internet Security Profiles (bundle type 2).", bundle))
-			return
-		}
 		state.fromBody(ctx, res.Result)
 	} else {
 		state.fromBodyPartial(ctx, res.Result)

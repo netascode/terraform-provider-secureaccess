@@ -1,5 +1,6 @@
 resource "secureaccess_security_profile" "example" {
   name                   = "my_security_profile"
+  type                   = "internet"
   threat_category_id     = 123456
   notification_page_id   = 345678
   single_sign_on         = true

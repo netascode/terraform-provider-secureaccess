@@ -47,6 +47,23 @@ func TestSecurityProfileDecryptionMode(t *testing.T) {
 	}
 }
 
+func TestSecurityProfileTypeOf(t *testing.T) {
+	tests := []struct {
+		bundleTypeId int64
+		want         string
+	}{
+		{2, "internet"},
+		{5, "private"},
+		{1, "unknown"},
+		{0, "unknown"},
+	}
+	for _, tt := range tests {
+		if got := securityProfileTypeOf(tt.bundleTypeId); got != tt.want {
+			t.Errorf("securityProfileTypeOf(%d) = %q, want %q", tt.bundleTypeId, got, tt.want)
+		}
+	}
+}
+
 // profileBody is the answer of a GET with `optionalFields`: the list of the profile, the policy setting and the file inspection setting as JSON.
 func profileBody(list, policy, fileInspection string) string {
 	return `{"settingGroupBypassInspectionGroupId":` + list + `,"policySetting":` + policy + `,"fileInspectionSetting":` + fileInspection + `}`

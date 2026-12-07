@@ -78,6 +78,7 @@ data "secureaccess_notification_page" "test" {
 func testAccSecureAccessSecurityProfileConfig_minimum() string {
 	config := `resource "secureaccess_security_profile" "test" {` + "\n"
 	config += `	name = "my_security_profile"` + "\n"
+	config += `	type = "internet"` + "\n"
 	config += `	threat_category_id = data.secureaccess_threat_category.test.id` + "\n"
 	config += `}` + "\n"
 	return config
@@ -90,6 +91,7 @@ func testAccSecureAccessSecurityProfileConfig_minimum() string {
 func testAccSecureAccessSecurityProfileConfig_all() string {
 	config := `resource "secureaccess_security_profile" "test" {` + "\n"
 	config += `	name = "my_security_profile"` + "\n"
+	config += `	type = "internet"` + "\n"
 	config += `	threat_category_id = data.secureaccess_threat_category.test.id` + "\n"
 	config += `	notification_page_id = data.secureaccess_notification_page.test.id` + "\n"
 	config += `	single_sign_on = false` + "\n"

@@ -42,6 +42,19 @@ const (
 	securityProfileDecryptionDisabled                = "disabled"                   // Disable Decryption
 )
 
+// securityProfileTypeOf returns the `type` of a Security Profile for the bundle type of the API: 2 is `internet`. 5 is a Private Access
+// profile, which this resource does not manage yet, and any other bundle type is `unknown`. The type is read from the API, so a profile of
+// another type shows as a difference (a replacement) in the plan.
+func securityProfileTypeOf(bundleTypeId int64) string {
+	switch bundleTypeId {
+	case 2:
+		return "internet"
+	case 5:
+		return "private"
+	}
+	return "unknown"
+}
+
 const (
 	// The keys of the PUT bodies that the planner builds.
 	securityProfileKeyList      = "settingGroupBypassInspectionGroupId"
