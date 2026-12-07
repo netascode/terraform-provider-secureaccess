@@ -36,6 +36,7 @@ resource "secureaccess_security_profile" "example" {
 ### Required
 
 - `name` (String) Name of the Security Profile (Web UI Profile name). A change of the name replaces the Security Profile.
+- `notification_page_id` (Number) ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.
 - `threat_category_id` (Number) ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.
 - `type` (String) Type of the Security Profile. A Security Profile of the type `internet` is an Internet Security Profile. A change of the type replaces the Security Profile.
   - Choices: `internet`
@@ -51,8 +52,6 @@ resource "secureaccess_security_profile" "example" {
   - Default value: `false`
 - `malware_analytics` (Boolean) Specifies whether Cisco Secure Malware Analytics is enabled (Web UI Security and Acceptable Use Controls, File Inspection, Cisco Secure Malware Analytics). It requires `file_inspection`. The Sandbox Region is set in the Web UI, this resource does not read or set it.
   - Default value: `false`
-- `notification_page_id` (Number) ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source. The default is the system-provided Notification Page, which the data source does not return.
-  - Default value: `4`
 - `safe_search` (Boolean) Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch).
   - Default value: `false`
 - `single_sign_on` (Boolean) Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = "enabled"`.

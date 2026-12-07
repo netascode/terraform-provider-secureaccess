@@ -11,7 +11,7 @@
 # APIBEHAVIOUR: PUT is a partial update (`{}` is accepted). An unknown id of the Threat Category or of the Notification Page is rejected (POST 400 `Bundle error`, PUT 403)
 # APIBEHAVIOUR: `priority` is a position in one ordered list of all Security Profiles: POST inserts at the lower of the requested position and the number of profiles minus one, PUT moves the profile, DELETE closes the gap.
 #               The Web UI has no priority and creates a profile with priority 0 (the top, every other profile moves down), so it is a fixed value, sent on create only
-# APIBEHAVIOUR: the Web UI sends the system-provided `aupSettingGroupId` 9 and `landerSettingGroupId` 4 ("System-provided", the default of `notification_page_id`). The lists of the data sources `secureaccess_content_category_list`
+# APIBEHAVIOUR: the Web UI sends the system-provided `aupSettingGroupId` 9 and `landerSettingGroupId` 4 ("System-provided"). The lists of the data sources `secureaccess_content_category_list`
 #               and `secureaccess_notification_page` do not return them (GET `/policies/v2/landerSettings/4` answers 404)
 # APIBEHAVIOUR: renaming a profile leaves its policy setting behind after DELETE and the API cannot remove it (DELETE `/policies/v2/policysettings/{id}` answers 404), so a change of `name` replaces the profile.
 #               An empty name and a name of 300 characters are rejected (400). A POST with the name of an existing profile is rejected too (400 "Duplicate Entry. Setting with this same name already exists."), although existing profiles can share a name.
@@ -95,11 +95,9 @@ attributes:
   - model_name: landerSettingGroupId
     tf_name: notification_page_id
     type: Int64
+    mandatory: true
     write_changes_only: true
-    default_value: 4
-    description: >-
-      ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.
-      The default is the system-provided Notification Page, which the data source does not return.
+    description: ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.
     example: 345678
     test_value: data.secureaccess_notification_page.test.id
   # The options below are read by adjustRead() and written by planSecurityProfileSettings(), see the header

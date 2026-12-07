@@ -31,7 +31,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -103,10 +102,8 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Required:            true,
 			},
 			"notification_page_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source. The default is the system-provided Notification Page, which the data source does not return.").AddDefaultValueDescription("4").String,
-				Optional:            true,
-				Computed:            true,
-				Default:             int64default.StaticInt64(4),
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.").String,
+				Required:            true,
 			},
 			"single_sign_on": schema.BoolAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`.").AddDefaultValueDescription("false").String,
@@ -204,15 +201,6 @@ func (r *SecurityProfileResource) getSecurityProfile(ctx context.Context, id str
 	return res, st, nil
 }
 
-// putSecurityProfile sends one PUT.
-func (r *SecurityProfileResource) putSecurityProfile(ctx context.Context, id, body string, reqMods ...func(*secureaccess.Req)) error {
-	res, err := r.client.Put(ctx, SecurityProfile{}.getPath()+"/"+url.QueryEscape(id), body, reqMods...)
-	if err != nil {
-		return fmt.Errorf("%s, %s", err, res.String())
-	}
-	return nil
-}
-
 // runSecurityProfileSteps sends the PUTs of a plan one after the other and stops at the first error. It returns the number of steps that
 // were sent without an error and, with an error, the step that failed. A step that is marked ExpectRejected may answer 403: the API has
 // applied the body although it rejects the list id 0, so the 403 is not an error, the result is checked by the caller. No other error
@@ -220,12 +208,13 @@ func (r *SecurityProfileResource) putSecurityProfile(ctx context.Context, id, bo
 func (r *SecurityProfileResource) runSecurityProfileSteps(ctx context.Context, id string, steps []securityProfileStep, reqMods ...func(*secureaccess.Req)) (int, *securityProfileStep, error) {
 	for i, step := range steps {
 		tflog.Debug(ctx, fmt.Sprintf("%s: PUT %d of %d: %s", id, i+1, len(steps), step.Body))
-		if err := r.putSecurityProfile(ctx, id, step.Body, reqMods...); err != nil {
+		res, err := r.client.Put(ctx, SecurityProfile{}.getPath()+"/"+url.QueryEscape(id), step.Body, reqMods...)
+		if err != nil {
 			if step.ExpectRejected && strings.Contains(err.Error(), "StatusCode 403") {
 				tflog.Debug(ctx, fmt.Sprintf("%s: PUT %d of %d was answered with 403 as expected, the result is checked with a GET", id, i+1, len(steps)))
 				continue
 			}
-			return i, &steps[i], fmt.Errorf("Failed to configure object (PUT %d of %d, %s), got error: %s", i+1, len(steps), step.Body, err)
+			return i, &steps[i], fmt.Errorf("Failed to configure object (PUT %d of %d, %s), got error: %s, %s", i+1, len(steps), step.Body, err, res.String())
 		}
 	}
 	return len(steps), nil, nil
@@ -296,12 +285,7 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Create", plan.Id.ValueString()))
 
-	// Values that were not known at plan time are known now: check the combinations of options before anything is created
 	want, _ := plan.settings()
-	if problems := securityProfileSettingsProblems(want); len(problems) > 0 {
-		resp.Diagnostics.AddAttributeError(path.Root(problems[0].Attribute), "Invalid combination of options", problems[0].Message)
-		return
-	}
 
 	// Create object
 	body := plan.toBody(ctx, SecurityProfile{})
@@ -421,17 +405,14 @@ func (r *SecurityProfileResource) Update(ctx context.Context, req resource.Updat
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Update", plan.Id.ValueString()))
 
 	want, _ := plan.settings()
-	if problems := securityProfileSettingsProblems(want); len(problems) > 0 {
-		resp.Diagnostics.AddAttributeError(path.Root(problems[0].Attribute), "Invalid combination of options", problems[0].Message)
-		return
-	}
 	id := plan.Id.ValueString()
 	wrote := false
 
 	// The Threat Category and the Notification Page go in a request of their own: the API was never given them together with options
 	if body := plan.adjustBody(ctx, plan.toBody(ctx, state)); gjson.Parse(body).IsObject() && len(gjson.Parse(body).Map()) > 0 {
-		if err := r.putSecurityProfile(ctx, id, body, reqMods...); err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (PUT), got error: %s", err))
+		res, err := r.client.Put(ctx, plan.getPath()+"/"+url.QueryEscape(id), body, reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (PUT), got error: %s, %s", err, res.String()))
 			return
 		}
 		wrote = true

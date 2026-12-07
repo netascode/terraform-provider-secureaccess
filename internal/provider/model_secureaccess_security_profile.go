@@ -101,7 +101,7 @@ func (data *SecurityProfile) fromBody(ctx context.Context, res gjson.Result) {
 	if value := res.Get("landerSettingGroupId"); value.Exists() {
 		data.NotificationPageId = types.Int64Value(value.Int())
 	} else {
-		data.NotificationPageId = types.Int64Value(4)
+		data.NotificationPageId = types.Int64Null()
 	}
 	data.SingleSignOn = types.BoolValue(false)
 	data.Decryption = types.StringValue("disabled")
@@ -138,7 +138,7 @@ func (data *SecurityProfile) fromBodyPartial(ctx context.Context, res gjson.Resu
 	}
 	if value := res.Get("landerSettingGroupId"); value.Exists() && !data.NotificationPageId.IsNull() {
 		data.NotificationPageId = types.Int64Value(value.Int())
-	} else if data.NotificationPageId.ValueInt64() != 4 {
+	} else {
 		data.NotificationPageId = types.Int64Null()
 	}
 	if value := res.Get("policySetting.mcpSemanticInspection"); value.Exists() && !data.AiSemanticInspection.IsNull() {
