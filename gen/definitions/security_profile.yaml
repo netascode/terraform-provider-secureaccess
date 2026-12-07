@@ -76,7 +76,7 @@ attributes:
     type: Int64
     mandatory: true
     write_changes_only: true
-    description: ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories), see the `secureaccess_threat_category` data source.
+    description: ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.
     example: 123456
     test_value: data.secureaccess_threat_category.test.id
   - model_name: landerSettingGroupId
@@ -85,7 +85,7 @@ attributes:
     write_changes_only: true
     default_value: 4
     description: >-
-      ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page), see the `secureaccess_notification_page` data source.
+      ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.
       The default is the system-provided Notification Page, which the data source does not return.
     example: 345678
     test_value: data.secureaccess_notification_page.test.id
@@ -105,7 +105,7 @@ attributes:
     default_value: disabled
     enum_values: ["enabled", "end_user_notification_only", "disabled"]
     description: >-
-      Decryption of the Security Profile (Web UI Decryption): `enabled` is Enable Decryption, `end_user_notification_only` is End-User Notification Only and `disabled` is Disable Decryption.
+      Decryption of the Security Profile (Web UI Decryption).
       With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.
     example: enabled
     test_value: '"end_user_notification_only"'
@@ -114,7 +114,7 @@ attributes:
     type: Int64
     tf_only: true
     description: >-
-      ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list), the ID of a Do Not Decrypt list.
+      ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list).
       It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. If it is not set, the Do Not Decrypt list is None.
     example: 567890
     exclude_test: true
@@ -148,7 +148,7 @@ attributes:
     element_type: Int64
     tf_only: true
     description: >-
-      IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types). File Type Blocking is on with at least one ID, and off without any.
+      IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).
     example: 16
     test_value: '[16, 18]'
   - model_name: mcpSemanticInspection
@@ -158,7 +158,6 @@ attributes:
     computed: true
     description: >-
       Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).
-      It is read only, the API does not accept a change of it, so it can only be changed in the Web UI.
     exclude_example: true
     exclude_test: true
 

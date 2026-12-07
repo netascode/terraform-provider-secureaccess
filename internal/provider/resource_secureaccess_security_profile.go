@@ -89,11 +89,11 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"threat_category_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories), see the `secureaccess_threat_category` data source.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.").String,
 				Required:            true,
 			},
 			"notification_page_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page), see the `secureaccess_notification_page` data source. The default is the system-provided Notification Page, which the data source does not return.").AddDefaultValueDescription("4").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source. The default is the system-provided Notification Page, which the data source does not return.").AddDefaultValueDescription("4").String,
 				Optional:            true,
 				Computed:            true,
 				Default:             int64default.StaticInt64(4),
@@ -105,7 +105,7 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Default:             booldefault.StaticBool(false),
 			},
 			"decryption": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Decryption of the Security Profile (Web UI Decryption): `enabled` is Enable Decryption, `end_user_notification_only` is End-User Notification Only and `disabled` is Disable Decryption. With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.").AddStringEnumDescription("enabled", "end_user_notification_only", "disabled").AddDefaultValueDescription("disabled").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.").AddStringEnumDescription("enabled", "end_user_notification_only", "disabled").AddDefaultValueDescription("disabled").String,
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{
@@ -114,7 +114,7 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Default: stringdefault.StaticString("disabled"),
 			},
 			"do_not_decrypt_list_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list), the ID of a Do Not Decrypt list. It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. If it is not set, the Do Not Decrypt list is None.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. If it is not set, the Do Not Decrypt list is None.").String,
 				Optional:            true,
 			},
 			"safe_search": schema.BoolAttribute{
@@ -136,12 +136,12 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Default:             booldefault.StaticBool(false),
 			},
 			"blocked_file_type_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types). File Type Blocking is on with at least one ID, and off without any.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
 			"ai_semantic_inspection": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection). It is read only, the API does not accept a change of it, so it can only be changed in the Web UI.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).").String,
 				Computed:            true,
 				PlanModifiers: []planmodifier.Bool{
 					boolplanmodifier.UseStateForUnknown(),
