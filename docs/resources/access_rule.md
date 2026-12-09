@@ -18,10 +18,10 @@ This resource manages an Access Rule.
 
 ```terraform
 resource "secureaccess_access_rule" "example" {
-  name                                 = "my_internal_network"
+  name                                 = "my_access_rule"
   description                          = "Allows access to internal network"
   action                               = "allow"
-  priority                             = 1
+  priority                             = 2
   enabled                              = true
   source_identity_ids                  = [683051912]
   source_identity_type_ids             = [7]

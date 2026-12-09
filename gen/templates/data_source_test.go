@@ -78,6 +78,40 @@ func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 		},
 	})
 }
+{{- else if .NoResource}}
+
+// The data source has no corresponding resource, the example of each query attribute identifies an object that exists on every tenant.
+// Only the query attributes are known, the other attributes are only checked to be set, as their values depend on the tenant.
+func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
+	{{- if len .TestTags}}
+	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") == ""{{end}} {
+        t.Skip("skipping test, set environment variable {{range $i, $e := .TestTags}}{{if $i}} and {{end}}{{$e}}{{end}}")
+	}
+	{{- end}}
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_{{snakeCase .Name}}.test", "id"))
+	{{- range .Attributes}}
+	{{- if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .ResourceId) (not .Computed) (not .TfOnly) (not (isNestedListMapSet .)) (not (isList .)) (not (isSet .)) (not .Reference) (not .DataSourceOptionalParameter)}}
+	{{- if .DataSourceQuery}}
+	checks = append(checks, {{if .CaseInsensitive}}resource.TestMatchResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("{{.Example}}")+`$`)){{else}}resource.TestCheckResourceAttr("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}", "{{.Example}}"){{end}})
+	{{- else}}
+	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_{{snakeCase $name}}.test", "{{.TfName}}"))
+	{{- end}}
+	{{- end}}
+	{{- end}}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{{- range $index, $dataSourceAttribute := $dataSourceAttributes}}
+			{
+				Config: {{if $.TestPrerequisites}}testAccDataSourceSecureAccess{{camelCase $.Name}}PrerequisitesConfig+{{end}}testAccNamed{{- if not (eq $dataSourceAttribute.TfName "name") }}By{{toGoName $dataSourceAttribute.TfName}}{{end}}DataSourceSecureAccess{{camelCase $.Name}}Config(),
+				Check: resource.ComposeTestCheckFunc(checks...),
+			},
+			{{- end}}
+		},
+	})
+}
 {{- else}}
 
 func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
@@ -274,6 +308,23 @@ func testAccDataSourceSecureAccess{{camelCase .Name}}OneConfig() string {
 	`
 	return config
 }
+{{- else if .NoResource}}
+{{- range $index, $dataSourceAttribute := $dataSourceAttributes}}
+
+func testAccNamed{{- if not (eq $dataSourceAttribute.TfName "name") }}By{{toGoName $dataSourceAttribute.TfName}}{{end}}DataSourceSecureAccess{{camelCase $.Name}}Config() string {
+	config := `
+		data "secureaccess_{{snakeCase $.Name}}" "test" {
+			{{- range $.Attributes}}
+			{{- if and (or .Reference .DataSourceOptionalParameter) (not .ExcludeTest)}}
+			{{.TfName}} = {{if .TestValue}}{{.TestValue}}{{else}}{{if eq .Type "String"}}"{{.Example}}"{{else if isStringListSet .}}["{{.Example}}"]{{else if isInt64ListSet .}}[{{.Example}}]{{else}}{{.Example}}{{end}}{{end}}
+			{{- end}}
+			{{- end}}
+			{{$dataSourceAttribute.TfName}} = {{if eq $dataSourceAttribute.Type "String"}}"{{$dataSourceAttribute.Example}}"{{else}}{{$dataSourceAttribute.Example}}{{end}}
+		}
+	`
+	return config
+}
+{{- end}}
 {{- else}}
 
 func testAccDataSourceSecureAccess{{camelCase .Name}}Config() string {

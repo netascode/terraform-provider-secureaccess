@@ -1,6 +1,9 @@
 ---
 name: Content Categories
 rest_endpoint: /reports/v2/categories
+paginator:
+  type: KeyedNoPagination
+  items_path: data
 doc_category: Resources
 no_resource: true
 no_import: true

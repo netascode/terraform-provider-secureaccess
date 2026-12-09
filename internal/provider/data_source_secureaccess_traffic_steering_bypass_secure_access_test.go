@@ -42,6 +42,10 @@ func TestAccDataSourceSecureAccessTrafficSteeringBypassSecureAccess(t *testing.T
 				Config: testAccDataSourceSecureAccessTrafficSteeringBypassSecureAccessPrerequisitesConfig + testAccDataSourceSecureAccessTrafficSteeringBypassSecureAccessConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
+			{
+				Config: testAccDataSourceSecureAccessTrafficSteeringBypassSecureAccessPrerequisitesConfig + testAccNamedByDestinationDataSourceSecureAccessTrafficSteeringBypassSecureAccessConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
 		},
 	})
 }
@@ -72,6 +76,23 @@ func testAccDataSourceSecureAccessTrafficSteeringBypassSecureAccessConfig() stri
 	config += `
 		data "secureaccess_traffic_steering_bypass_secure_access" "test" {
 			id = secureaccess_traffic_steering_bypass_secure_access.test.id
+		}
+	`
+	return config
+}
+
+func testAccNamedByDestinationDataSourceSecureAccessTrafficSteeringBypassSecureAccessConfig() string {
+	config := `resource "secureaccess_traffic_steering_bypass_secure_access" "test" {` + "\n"
+	config += `	destination = "example.com"` + "\n"
+	config += `	description = "My Internal Domain"` + "\n"
+	config += `	include_all_mobile_devices = false` + "\n"
+	config += `	include_all_virtual_appliances = false` + "\n"
+	config += `	site_ids = [secureaccess_site.test.id]` + "\n"
+	config += `}` + "\n"
+
+	config += `
+		data "secureaccess_traffic_steering_bypass_secure_access" "test" {
+			destination = secureaccess_traffic_steering_bypass_secure_access.test.destination
 		}
 	`
 	return config

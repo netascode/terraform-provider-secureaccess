@@ -65,7 +65,7 @@ attributes:
     type: String
     mandatory: true
     description: Name of the Access Rule.
-    example: my_internal_network
+    example: my_access_rule
     string_min_length: 2
     string_max_length: 50
     # data_source_query: true
@@ -89,7 +89,7 @@ attributes:
       Priority of the Access Rule.
       This value is respected on creation, but not tracked afterwards.
       All rules with lower priorities must be created before this Access Rule.
-    example: 1
+    example: 2
     write_only: true
   - model_name: ruleIsEnabled
     tf_name: enabled
