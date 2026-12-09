@@ -3,12 +3,12 @@
 page_title: "secureaccess_notification_page Data Source - terraform-provider-secureaccess"
 subcategory: "Secure"
 description: |-
-  This data source reads a Notification Page, found by its id or by its name.
+  This data source reads a Notification Page, found by its id, by its name or as the default one with is_default.
 ---
 
 # secureaccess_notification_page (Data Source)
 
-This data source reads a Notification Page, found by its `id` or by its `name`.
+This data source reads a Notification Page, found by its `id`, by its `name` or as the default one with `is_default`.
 
 ## Example Usage
 
@@ -24,11 +24,11 @@ data "secureaccess_notification_page" "example" {
 ### Optional
 
 - `id` (String) Id of the object
+- `is_default` (Boolean) Specifies whether the Notification Page is the default one. Set it to `true` to find the default Notification Page, `false` is not supported.
 - `name` (String) Name of the Notification Page.
 
 ### Read-Only
 
 - `contact_form` (Boolean) Specifies whether the contact form is enabled.
-- `is_default` (Boolean) Specifies whether the Notification Page is the default one.
 - `is_swg_default` (Boolean) Specifies whether the Notification Page is the default one for the secure web gateway (SWG).
 - `show_diagnostic_info` (Boolean) Specifies whether diagnostic information is shown.
