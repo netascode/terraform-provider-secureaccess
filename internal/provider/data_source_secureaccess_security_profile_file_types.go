@@ -38,44 +38,44 @@ import (
 
 // Ensure the implementation satisfies the expected interfaces.
 var (
-	_ datasource.DataSource              = &FileTypesDataSource{}
-	_ datasource.DataSourceWithConfigure = &FileTypesDataSource{}
+	_ datasource.DataSource              = &SecurityProfileFileTypesDataSource{}
+	_ datasource.DataSourceWithConfigure = &SecurityProfileFileTypesDataSource{}
 )
 
-func NewFileTypesDataSource() datasource.DataSource {
-	return &FileTypesDataSource{}
+func NewSecurityProfileFileTypesDataSource() datasource.DataSource {
+	return &SecurityProfileFileTypesDataSource{}
 }
 
-type FileTypesDataSource struct {
+type SecurityProfileFileTypesDataSource struct {
 	client *secureaccess.Client
 }
 
-func (d *FileTypesDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_file_types"
+func (d *SecurityProfileFileTypesDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_security_profile_file_types"
 }
 
-func (d *FileTypesDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+func (d *SecurityProfileFileTypesDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource reads File Types, the file types of the Web UI File Type Blocking of a Security Profile.\n The File Types are hardcoded in the provider. Their IDs are not the IDs of the `secureaccess_dlp_file_types` data source.\n If `items` is empty, all File Types are returned, otherwise only the listed ones.\n").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource reads Security Profile File Types, the file types that a Security Profile can block (Web UI Security and Acceptable Use Controls, File Type Blocking).\n If `items` is empty, all Security Profile File Types are returned, otherwise only the listed ones.\n").String,
 
 		Attributes: map[string]schema.Attribute{
 			"items": schema.MapNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Map of File Types. The key of the map is the name of the individual File Type, which is its file extension.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Map of Security Profile File Types. The key of the map is the name of the individual Security Profile File Type, which is its file extension.").String,
 				Optional:            true,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "ID of the File Type, as the Web UI File Type Blocking of a Security Profile uses it.",
+							MarkdownDescription: "ID of the Security Profile File Type.",
 							Computed:            true,
 						},
 						"group_id": schema.Int64Attribute{
-							MarkdownDescription: "ID of the File Type Group the File Type belongs to.",
+							MarkdownDescription: "ID of the File Type Group the Security Profile File Type belongs to.",
 							Computed:            true,
 						},
 						"group": schema.StringAttribute{
-							MarkdownDescription: "Name of the File Type Group the File Type belongs to, for example `Executables`.",
+							MarkdownDescription: "Name of the File Type Group the Security Profile File Type belongs to, for example `Executables`.",
 							Computed:            true,
 						},
 					},
@@ -85,7 +85,7 @@ func (d *FileTypesDataSource) Schema(ctx context.Context, req datasource.SchemaR
 	}
 }
 
-func (d *FileTypesDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, _ *datasource.ConfigureResponse) {
+func (d *SecurityProfileFileTypesDataSource) Configure(_ context.Context, req datasource.ConfigureRequest, _ *datasource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -95,8 +95,8 @@ func (d *FileTypesDataSource) Configure(_ context.Context, req datasource.Config
 
 // End of section. //template:end model
 
-func (d *FileTypesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
-	var config FileTypes
+func (d *SecurityProfileFileTypesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	var config SecurityProfileFileTypes
 
 	// Read config
 	diags := req.Config.Get(ctx, &config)
@@ -105,9 +105,9 @@ func (d *FileTypesDataSource) Read(ctx context.Context, req datasource.ReadReque
 		return
 	}
 
-	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", "File Types"))
+	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", "Security Profile File Types"))
 
-	body := fileTypesStaticBody()
+	body := securityProfileFileTypesStaticBody()
 	res := secureaccess.Res{
 		Result: gjson.ParseBytes(body),
 	}
@@ -121,10 +121,10 @@ func (d *FileTypesDataSource) Read(ctx context.Context, req datasource.ReadReque
 
 	// Read all items if user did not provide any specific item names in the config
 	if len(config.Items) == 0 {
-		config.Items = map[string]FileTypesItems{}
+		config.Items = map[string]SecurityProfileFileTypesItems{}
 		res.ForEach(func(_, v gjson.Result) bool {
 			if name := v.Get("name").String(); name != "" {
-				config.Items[name] = FileTypesItems{}
+				config.Items[name] = SecurityProfileFileTypesItems{}
 			}
 			return true
 		})
@@ -133,18 +133,18 @@ func (d *FileTypesDataSource) Read(ctx context.Context, req datasource.ReadReque
 	config.fromBody(ctx, res.Result)
 	for _, name := range requestedNames {
 		if _, ok := config.Items[name]; !ok {
-			resp.Diagnostics.AddWarning("Item not found", fmt.Sprintf("%s: %q not found, removed from `items`.", "File Types", name))
+			resp.Diagnostics.AddWarning("Item not found", fmt.Sprintf("%s: %q not found, removed from `items`.", "Security Profile File Types", name))
 		}
 	}
 
-	tflog.Debug(ctx, fmt.Sprintf("%s: Read finished successfully", "File Types"))
+	tflog.Debug(ctx, fmt.Sprintf("%s: Read finished successfully", "Security Profile File Types"))
 
 	diags = resp.State.Set(ctx, &config)
 	resp.Diagnostics.Append(diags...)
 }
 
-// fileTypesStaticBody returns fileTypesStatic as a JSON list of the File Types with the name of their File Type Group
-func fileTypesStaticBody() []byte {
-	body, _ := json.Marshal(fileTypesStatic)
+// securityProfileFileTypesStaticBody returns securityProfileFileTypesStatic as a JSON list of the File Types with the name of their File Type Group
+func securityProfileFileTypesStaticBody() []byte {
+	body, _ := json.Marshal(securityProfileFileTypesStatic)
 	return body
 }

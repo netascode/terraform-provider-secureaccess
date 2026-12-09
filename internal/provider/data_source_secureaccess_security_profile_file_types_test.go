@@ -30,30 +30,30 @@ import (
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSource
 
-// Step 1 reads all File Types and expects at least one, step 2 reads only the example item
-func TestAccDataSourceSecureAccessFileTypes(t *testing.T) {
+// Step 1 reads all Security Profile File Types and expects at least one, step 2 reads only the example item
+func TestAccDataSourceSecureAccessSecurityProfileFileTypes(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttrWith("data.secureaccess_file_types.test", "items.%", func(value string) error {
+	checks = append(checks, resource.TestCheckResourceAttrWith("data.secureaccess_security_profile_file_types.test", "items.%", func(value string) error {
 		if n, err := strconv.Atoi(value); err != nil || n < 1 {
 			return fmt.Errorf("expected at least one item, got %q", value)
 		}
 		return nil
 	}))
 	var checksOne []resource.TestCheckFunc
-	checksOne = append(checksOne, resource.TestCheckResourceAttr("data.secureaccess_file_types.one", "items.%", "1"))
-	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_file_types.one", "items.avi.id"))
-	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_file_types.one", "items.avi.group_id"))
-	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_file_types.one", "items.avi.group"))
+	checksOne = append(checksOne, resource.TestCheckResourceAttr("data.secureaccess_security_profile_file_types.one", "items.%", "1"))
+	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_security_profile_file_types.one", "items.avi.id"))
+	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_security_profile_file_types.one", "items.avi.group_id"))
+	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_security_profile_file_types.one", "items.avi.group"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccDataSourceSecureAccessFileTypesConfig(),
+				Config: testAccDataSourceSecureAccessSecurityProfileFileTypesConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 			{
-				Config: testAccDataSourceSecureAccessFileTypesOneConfig(),
+				Config: testAccDataSourceSecureAccessSecurityProfileFileTypesOneConfig(),
 				Check:  resource.ComposeTestCheckFunc(checksOne...),
 			},
 		},
@@ -67,17 +67,17 @@ func TestAccDataSourceSecureAccessFileTypes(t *testing.T) {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig
 
-func testAccDataSourceSecureAccessFileTypesConfig() string {
+func testAccDataSourceSecureAccessSecurityProfileFileTypesConfig() string {
 	config := `
-		data "secureaccess_file_types" "test" {
+		data "secureaccess_security_profile_file_types" "test" {
 		}
 	`
 	return config
 }
 
-func testAccDataSourceSecureAccessFileTypesOneConfig() string {
+func testAccDataSourceSecureAccessSecurityProfileFileTypesOneConfig() string {
 	config := `
-		data "secureaccess_file_types" "one" {
+		data "secureaccess_security_profile_file_types" "one" {
 			items = {
 				"avi" = {}
 			}

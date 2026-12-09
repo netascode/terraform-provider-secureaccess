@@ -32,11 +32,11 @@ import (
 
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
-type FileTypes struct {
-	Items map[string]FileTypesItems `tfsdk:"items"`
+type SecurityProfileFileTypes struct {
+	Items map[string]SecurityProfileFileTypesItems `tfsdk:"items"`
 }
 
-type FileTypesItems struct {
+type SecurityProfileFileTypesItems struct {
 	Id      types.Int64  `tfsdk:"id"`
 	GroupId types.Int64  `tfsdk:"group_id"`
 	Group   types.String `tfsdk:"group"`
@@ -44,16 +44,16 @@ type FileTypesItems struct {
 
 // End of section. //template:end types
 
-// fileTypesStatic holds the hardcoded File Types. They are the file types of the Web UI File Type Blocking of a Security Profile: 112 File Types in
+// securityProfileFileTypeStatic and securityProfileFileTypesStatic hold the hardcoded Security Profile File Types. They are the file types of the Web UI File Type Blocking of a Security Profile: 112 File Types in
 // 9 File Type Groups, sorted by id (16 to 127, none is missing). The ids are not the ids of the DLP File Types, see `secureaccess_dlp_file_types`
-type fileTypeStatic struct {
+type securityProfileFileTypeStatic struct {
 	Id        int64  `json:"id"`
 	Name      string `json:"name"`
 	GroupId   int64  `json:"groupId"`
 	GroupName string `json:"groupName"`
 }
 
-var fileTypesStatic = []fileTypeStatic{
+var securityProfileFileTypesStatic = []securityProfileFileTypeStatic{
 	{Id: 16, Name: "avi", GroupId: 5, GroupName: "Videos"},
 	{Id: 17, Name: "moo", GroupId: 1, GroupName: "Executables"},
 	{Id: 18, Name: "mpa", GroupId: 3, GroupName: "Audio"},
@@ -170,7 +170,7 @@ var fileTypesStatic = []fileTypeStatic{
 
 // Section below is generated&owned by "gen/generator.go". //template:begin getPath
 
-func (data FileTypes) getPath() string {
+func (data SecurityProfileFileTypes) getPath() string {
 	return "NOT_AVAILABLE"
 }
 
@@ -186,7 +186,7 @@ func (data FileTypes) getPath() string {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBody
 
-func (data *FileTypes) fromBody(ctx context.Context, res gjson.Result) {
+func (data *SecurityProfileFileTypes) fromBody(ctx context.Context, res gjson.Result) {
 	// Build lookup map for O(1) access
 	itemsByName := make(map[string]gjson.Result)
 	res.ForEach(func(_, v gjson.Result) bool {
