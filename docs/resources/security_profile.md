@@ -43,6 +43,9 @@ resource "secureaccess_security_profile" "example" {
 
 ### Optional
 
+- `ai_supply_chain_code_execution` (Boolean) Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution). If the API accepts the value but does not store it, the provider reports an error.
+- `ai_supply_chain_copyleft_license` (Boolean) Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License). If the API accepts the value but does not store it, the provider reports an error.
+- `ai_supply_chain_prohibited_suppliers` (Boolean) Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers). If the API accepts the value but does not store it, the provider reports an error.
 - `blocked_file_type_ids` (Set of Number) IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).
 - `decryption` (String) Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.
   - Choices: `enabled`, `end_user_notification_only`, `disabled`

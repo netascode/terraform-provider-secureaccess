@@ -135,6 +135,18 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
+			"ai_supply_chain_prohibited_suppliers": schema.BoolAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers). If the API accepts the value but does not store it, the provider reports an error.").String,
+				Optional:            true,
+			},
+			"ai_supply_chain_code_execution": schema.BoolAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution). If the API accepts the value but does not store it, the provider reports an error.").String,
+				Optional:            true,
+			},
+			"ai_supply_chain_copyleft_license": schema.BoolAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License). If the API accepts the value but does not store it, the provider reports an error.").String,
+				Optional:            true,
+			},
 			"ai_semantic_inspection": schema.BoolAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).").String,
 				Computed:            true,
@@ -216,7 +228,7 @@ func (step securityProfileStep) carriesListId() bool {
 }
 
 // setOptionsFromGet reads the Security Profile and puts what the API stores for the options that data manages into data (Single Sign-On,
-// Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics and File Type Blocking). An option that is not set stays
+// Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics, File Type Blocking and AI Supply Chain Blocking). An option that is not set stays
 // null. data keeps the values of the plan for everything else, so that a name that the API normalizes does not make the result differ from the
 // plan. It returns what the API stores.
 func (r *SecurityProfileResource) setOptionsFromGet(ctx context.Context, data *SecurityProfile, reqMods ...func(*secureaccess.Req)) (securityProfileState, error) {
@@ -276,8 +288,9 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 
 	want, managed, _ := plan.settings()
 
-	// A new Security Profile has the options of a new profile (see the header of the definition), so a combination of an option that is set and
-	// one that is not set and cannot work is known before the POST: refuse it before anything is created.
+	// A new Security Profile has the options of a new profile (see the header of the definition, its AI Supply Chain Blocking is assumed to be off:
+	// the plan after the POST uses what the API stores), so a combination of an option that is set and one that is not set and cannot work is
+	// known before the POST: refuse it before anything is created.
 	if _, err := planSecurityProfileSettings(securityProfileState{}, want, managed); err != nil {
 		resp.Diagnostics.AddError("Invalid combination of options", err.Error())
 		return

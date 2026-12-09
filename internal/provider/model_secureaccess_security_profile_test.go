@@ -69,17 +69,20 @@ func int64Set(ids ...int64) types.Set {
 func TestSecurityProfileSettings(t *testing.T) {
 	known := func() SecurityProfile {
 		return SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(701), SafeSearch: types.BoolValue(true),
-			FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(18, 16, 22)}
+			FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(18, 16, 22),
+			AiSupplyChainProhibitedSuppliers: types.BoolValue(true), AiSupplyChainCodeExecution: types.BoolValue(false), AiSupplyChainCopyleftLicense: types.BoolValue(true)}
 	}
 	s, m, ok := known().settings()
-	want := securityProfileSettings{SingleSignOn: true, Decryption: "enabled", DoNotDecryptListId: idp(701), SafeSearch: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18, 22}}
+	want := securityProfileSettings{SingleSignOn: true, Decryption: "enabled", DoNotDecryptListId: idp(701), SafeSearch: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18, 22},
+		AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCopyleftLicense: true}
 	if !ok || !sameSettings(s, want) || m != allSecurityProfileOptions {
 		t.Errorf("settings() = %+v, %+v, %t, want %+v and every option managed", s, m, ok, want)
 	}
 
 	// null options
 	nulls := SecurityProfile{SingleSignOn: types.BoolNull(), Decryption: types.StringNull(), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolNull(),
-		FileInspection: types.BoolNull(), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: types.SetNull(types.Int64Type)}
+		FileInspection: types.BoolNull(), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: types.SetNull(types.Int64Type),
+		AiSupplyChainProhibitedSuppliers: types.BoolNull(), AiSupplyChainCodeExecution: types.BoolNull(), AiSupplyChainCopyleftLicense: types.BoolNull()}
 	if s, m, ok := nulls.settings(); !ok || !sameSettings(s, securityProfileSettings{}) || m != (securityProfileManaged{}) {
 		t.Errorf("null options: settings() = %+v, %+v, %t, want nothing managed", s, m, ok)
 	}
@@ -100,6 +103,14 @@ func TestSecurityProfileSettings(t *testing.T) {
 			d.FileInspection = types.BoolValue(false)
 			d.MalwareAnalytics = types.BoolValue(false)
 		}, securityProfileManaged{SingleSignOn: true, SafeSearch: true, FileInspection: true, MalwareAnalytics: true}},
+		{"false of an AI Supply Chain Blocking option is managed", func(d *SecurityProfile) { d.AiSupplyChainCodeExecution = types.BoolValue(false) }, securityProfileManaged{AiSupplyChainCodeExecution: true}},
+		{"Prohibited Suppliers alone is managed", func(d *SecurityProfile) { d.AiSupplyChainProhibitedSuppliers = types.BoolValue(true) }, securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}},
+		{"Copyleft License alone is managed", func(d *SecurityProfile) { d.AiSupplyChainCopyleftLicense = types.BoolValue(true) }, securityProfileManaged{AiSupplyChainCopyleftLicense: true}},
+		{"every AI Supply Chain Blocking option", func(d *SecurityProfile) {
+			d.AiSupplyChainProhibitedSuppliers = types.BoolValue(true)
+			d.AiSupplyChainCodeExecution = types.BoolValue(false)
+			d.AiSupplyChainCopyleftLicense = types.BoolValue(true)
+		}, securityProfileManaged{AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true}},
 	}
 	for _, tt := range managedTests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -111,15 +122,34 @@ func TestSecurityProfileSettings(t *testing.T) {
 		})
 	}
 
+	// the value of every AI Supply Chain Blocking option is its own
+	for name, mod := range map[string]struct {
+		set  func(*SecurityProfile)
+		want securityProfileSettings
+	}{
+		"Prohibited Suppliers": {func(d *SecurityProfile) { d.AiSupplyChainProhibitedSuppliers = types.BoolValue(true) }, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true}},
+		"Code Execution":       {func(d *SecurityProfile) { d.AiSupplyChainCodeExecution = types.BoolValue(true) }, securityProfileSettings{AiSupplyChainCodeExecution: true}},
+		"Copyleft License":     {func(d *SecurityProfile) { d.AiSupplyChainCopyleftLicense = types.BoolValue(true) }, securityProfileSettings{AiSupplyChainCopyleftLicense: true}},
+	} {
+		d := nulls
+		mod.set(&d)
+		if s, _, ok := d.settings(); !ok || !sameSettings(s, mod.want) || s.aiSupplyChain() != mod.want.aiSupplyChain() {
+			t.Errorf("%s only: settings() = %+v, %t, want %+v", name, s, ok, mod.want)
+		}
+	}
+
 	// unknown values
 	unknowns := map[string]func(*SecurityProfile){
-		"single_sign_on":         func(d *SecurityProfile) { d.SingleSignOn = types.BoolUnknown() },
-		"decryption":             func(d *SecurityProfile) { d.Decryption = types.StringUnknown() },
-		"do_not_decrypt_list_id": func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Unknown() },
-		"safe_search":            func(d *SecurityProfile) { d.SafeSearch = types.BoolUnknown() },
-		"file_inspection":        func(d *SecurityProfile) { d.FileInspection = types.BoolUnknown() },
-		"malware_analytics":      func(d *SecurityProfile) { d.MalwareAnalytics = types.BoolUnknown() },
-		"blocked_file_type_ids":  func(d *SecurityProfile) { d.BlockedFileTypeIds = types.SetUnknown(types.Int64Type) },
+		"single_sign_on":                       func(d *SecurityProfile) { d.SingleSignOn = types.BoolUnknown() },
+		"decryption":                           func(d *SecurityProfile) { d.Decryption = types.StringUnknown() },
+		"do_not_decrypt_list_id":               func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Unknown() },
+		"safe_search":                          func(d *SecurityProfile) { d.SafeSearch = types.BoolUnknown() },
+		"file_inspection":                      func(d *SecurityProfile) { d.FileInspection = types.BoolUnknown() },
+		"malware_analytics":                    func(d *SecurityProfile) { d.MalwareAnalytics = types.BoolUnknown() },
+		"blocked_file_type_ids":                func(d *SecurityProfile) { d.BlockedFileTypeIds = types.SetUnknown(types.Int64Type) },
+		"ai_supply_chain_prohibited_suppliers": func(d *SecurityProfile) { d.AiSupplyChainProhibitedSuppliers = types.BoolUnknown() },
+		"ai_supply_chain_code_execution":       func(d *SecurityProfile) { d.AiSupplyChainCodeExecution = types.BoolUnknown() },
+		"ai_supply_chain_copyleft_license":     func(d *SecurityProfile) { d.AiSupplyChainCopyleftLicense = types.BoolUnknown() },
 		"an unknown element": func(d *SecurityProfile) {
 			d.BlockedFileTypeIds = types.SetValueMust(types.Int64Type, []attr.Value{types.Int64Value(16), types.Int64Unknown()})
 		},
@@ -240,6 +270,25 @@ func TestSecurityProfileSetSettings(t *testing.T) {
 	if !d.DoNotDecryptListId.IsNull() || d.Decryption.ValueString() != securityProfileDecryptionDisabled {
 		t.Errorf("list = %s, decryption = %s, want null and disabled", d.DoNotDecryptListId, d.Decryption)
 	}
+
+	// every AI Supply Chain Blocking option is set from its own value, also false, from null and from the opposite value
+	for _, start := range []types.Bool{types.BoolNull(), types.BoolValue(true), types.BoolValue(false)} {
+		for _, api := range []securityProfileSettings{
+			{AiSupplyChainProhibitedSuppliers: true},
+			{AiSupplyChainCodeExecution: true},
+			{AiSupplyChainCopyleftLicense: true},
+			{AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCopyleftLicense: true},
+			{},
+		} {
+			d = SecurityProfile{BlockedFileTypeIds: types.SetNull(types.Int64Type), AiSupplyChainProhibitedSuppliers: start, AiSupplyChainCodeExecution: start, AiSupplyChainCopyleftLicense: start}
+			api.Decryption = securityProfileDecryptionDisabled
+			d.setSettings(api)
+			if !d.AiSupplyChainProhibitedSuppliers.Equal(types.BoolValue(api.AiSupplyChainProhibitedSuppliers)) || !d.AiSupplyChainCodeExecution.Equal(types.BoolValue(api.AiSupplyChainCodeExecution)) ||
+				!d.AiSupplyChainCopyleftLicense.Equal(types.BoolValue(api.AiSupplyChainCopyleftLicense)) {
+				t.Errorf("start %s, API %+v: AI Supply Chain Blocking = %s, %s, %s", start, api, d.AiSupplyChainProhibitedSuppliers, d.AiSupplyChainCodeExecution, d.AiSupplyChainCopyleftLicense)
+			}
+		}
+	}
 }
 
 // TestSecurityProfileSetManagedSettings checks that only the options that the model manages are set from the API: an option that is null stays
@@ -251,7 +300,7 @@ func TestSecurityProfileSetManagedSettings(t *testing.T) {
 			FileInspection: types.BoolNull(), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: types.SetNull(types.Int64Type)}
 	}
 	api := securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701), SafeSearch: true, FileInspection: true,
-		MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18}}
+		MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18}, AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCopyleftLicense: true}
 
 	// nothing is managed
 	d := nulls()
@@ -262,10 +311,12 @@ func TestSecurityProfileSetManagedSettings(t *testing.T) {
 
 	// every option is managed
 	d = SecurityProfile{SingleSignOn: types.BoolValue(false), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(702), SafeSearch: types.BoolValue(false),
-		FileInspection: types.BoolValue(false), MalwareAnalytics: types.BoolValue(false), BlockedFileTypeIds: int64Set(16)}
+		FileInspection: types.BoolValue(false), MalwareAnalytics: types.BoolValue(false), BlockedFileTypeIds: int64Set(16),
+		AiSupplyChainProhibitedSuppliers: types.BoolValue(false), AiSupplyChainCodeExecution: types.BoolValue(true), AiSupplyChainCopyleftLicense: types.BoolValue(false)}
 	d.setManagedSettings(api)
 	want := SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(701), SafeSearch: types.BoolValue(true),
-		FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(16, 18)}
+		FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(16, 18),
+		AiSupplyChainProhibitedSuppliers: types.BoolValue(true), AiSupplyChainCodeExecution: types.BoolValue(false), AiSupplyChainCopyleftLicense: types.BoolValue(true)}
 	if !d.sameOptions(want) {
 		t.Errorf("managed options = %+v, want %+v", d, want)
 	}
@@ -278,6 +329,16 @@ func TestSecurityProfileSetManagedSettings(t *testing.T) {
 	want.SafeSearch = types.BoolValue(true)
 	if !d.sameOptions(want) {
 		t.Errorf("only safe_search is managed: %+v", d)
+	}
+
+	// only one AI Supply Chain Blocking option is managed, the others stay null
+	d = nulls()
+	d.AiSupplyChainCopyleftLicense = types.BoolValue(false)
+	d.setManagedSettings(api)
+	want = nulls()
+	want.AiSupplyChainCopyleftLicense = types.BoolValue(true)
+	if !d.sameOptions(want) {
+		t.Errorf("only ai_supply_chain_copyleft_license is managed: %+v", d)
 	}
 
 	// Enable Decryption manages the list None: a list that was attached outside of Terraform is read
@@ -350,7 +411,8 @@ func TestSecurityProfileSetManagedSettings(t *testing.T) {
 func TestSecurityProfileSameOptions(t *testing.T) {
 	base := func() SecurityProfile {
 		return SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolValue(false),
-			FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: int64Set(16, 18)}
+			FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: int64Set(16, 18),
+			AiSupplyChainProhibitedSuppliers: types.BoolNull(), AiSupplyChainCodeExecution: types.BoolValue(true), AiSupplyChainCopyleftLicense: types.BoolNull()}
 	}
 	if !base().sameOptions(base()) {
 		t.Errorf("the same options are different")
@@ -361,14 +423,17 @@ func TestSecurityProfileSameOptions(t *testing.T) {
 		t.Errorf("the order of the file types is a difference")
 	}
 	changes := map[string]func(*SecurityProfile){
-		"single_sign_on":         func(d *SecurityProfile) { d.SingleSignOn = types.BoolNull() },
-		"decryption":             func(d *SecurityProfile) { d.Decryption = types.StringValue("disabled") },
-		"do_not_decrypt_list_id": func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Value(701) },
-		"safe_search":            func(d *SecurityProfile) { d.SafeSearch = types.BoolValue(true) },
-		"file_inspection":        func(d *SecurityProfile) { d.FileInspection = types.BoolNull() },
-		"malware_analytics":      func(d *SecurityProfile) { d.MalwareAnalytics = types.BoolValue(false) },
-		"blocked_file_type_ids":  func(d *SecurityProfile) { d.BlockedFileTypeIds = types.SetNull(types.Int64Type) },
-		"an empty set":           func(d *SecurityProfile) { d.BlockedFileTypeIds = int64Set() },
+		"single_sign_on":                       func(d *SecurityProfile) { d.SingleSignOn = types.BoolNull() },
+		"decryption":                           func(d *SecurityProfile) { d.Decryption = types.StringValue("disabled") },
+		"do_not_decrypt_list_id":               func(d *SecurityProfile) { d.DoNotDecryptListId = types.Int64Value(701) },
+		"safe_search":                          func(d *SecurityProfile) { d.SafeSearch = types.BoolValue(true) },
+		"file_inspection":                      func(d *SecurityProfile) { d.FileInspection = types.BoolNull() },
+		"malware_analytics":                    func(d *SecurityProfile) { d.MalwareAnalytics = types.BoolValue(false) },
+		"blocked_file_type_ids":                func(d *SecurityProfile) { d.BlockedFileTypeIds = types.SetNull(types.Int64Type) },
+		"an empty set":                         func(d *SecurityProfile) { d.BlockedFileTypeIds = int64Set() },
+		"ai_supply_chain_prohibited_suppliers": func(d *SecurityProfile) { d.AiSupplyChainProhibitedSuppliers = types.BoolValue(true) },
+		"ai_supply_chain_code_execution":       func(d *SecurityProfile) { d.AiSupplyChainCodeExecution = types.BoolValue(false) },
+		"ai_supply_chain_copyleft_license":     func(d *SecurityProfile) { d.AiSupplyChainCopyleftLicense = types.BoolValue(true) },
 	}
 	for name, mod := range changes {
 		other := base()
@@ -384,7 +449,7 @@ func TestSecurityProfileSameOptions(t *testing.T) {
 func TestSecurityProfileReadPartialAndFull(t *testing.T) {
 	ctx := context.Background()
 	res := gjson.Parse(`{"bundleTypeId":2,"settingGroupBypassInspectionGroupId":701,` +
-		`"policySetting":{"saml":1,"intelligentProxyHttps":true,"swgDisplayBlockPage":0,"safeSearch":true},` +
+		`"policySetting":{"saml":1,"intelligentProxyHttps":true,"swgDisplayBlockPage":0,"safeSearch":true,"aiSupplyChainCategories":"A00000000000000000000000000000000000000000000000000000"},` +
 		`"fileInspectionSetting":{"fileEngines":true,"tgSandbox":true,"fileTypeControlStatus":true,"fileTypeBlockedForDownload":[16,18],"fileTypeBlockedForUpload":[]}}`)
 	nulls := func() SecurityProfile {
 		return SecurityProfile{SingleSignOn: types.BoolNull(), Decryption: types.StringNull(), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolNull(),
@@ -404,6 +469,16 @@ func TestSecurityProfileReadPartialAndFull(t *testing.T) {
 		t.Errorf("partial refresh: type = %s, want internet", d.Type)
 	}
 
+	// partial refresh: only one AI Supply Chain Blocking option is managed, a change that was made outside of Terraform is read
+	d = nulls()
+	d.AiSupplyChainCodeExecution = types.BoolValue(true)
+	d.fromBodyPartial(ctx, res)
+	want = nulls()
+	want.AiSupplyChainCodeExecution = types.BoolValue(false)
+	if !d.sameOptions(want) {
+		t.Errorf("partial refresh: options = %+v, want only ai_supply_chain_code_execution set to false", d)
+	}
+
 	// partial refresh with nothing managed
 	d = nulls()
 	d.fromBodyPartial(ctx, res)
@@ -415,11 +490,55 @@ func TestSecurityProfileReadPartialAndFull(t *testing.T) {
 	var imported SecurityProfile
 	imported.fromBody(ctx, res)
 	full := SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(701), SafeSearch: types.BoolValue(true),
-		FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(16, 18)}
+		FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(16, 18),
+		AiSupplyChainProhibitedSuppliers: types.BoolValue(true), AiSupplyChainCodeExecution: types.BoolValue(false), AiSupplyChainCopyleftLicense: types.BoolValue(true)}
 	if !imported.sameOptions(full) {
 		t.Errorf("full read: options = %+v, want every option read", imported)
 	}
 	if imported.Type.ValueString() != "internet" {
 		t.Errorf("full read: type = %s, want internet", imported.Type)
+	}
+}
+
+// TestSecurityProfileSameOptionsAiValueChange checks that sameOptions sees a change of the value of an AI Supply Chain Blocking option that is set in
+// both models, true to false: Update would otherwise skip the plan and the PUT.
+func TestSecurityProfileSameOptionsAiValueChange(t *testing.T) {
+	blank := func() SecurityProfile {
+		return SecurityProfile{SingleSignOn: types.BoolNull(), Decryption: types.StringNull(), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolNull(),
+			FileInspection: types.BoolNull(), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: types.SetNull(types.Int64Type),
+			AiSupplyChainProhibitedSuppliers: types.BoolNull(), AiSupplyChainCodeExecution: types.BoolNull(), AiSupplyChainCopyleftLicense: types.BoolNull()}
+	}
+	for name, set := range map[string]func(*SecurityProfile, types.Bool){
+		"prohibited": func(d *SecurityProfile, v types.Bool) { d.AiSupplyChainProhibitedSuppliers = v },
+		"code":       func(d *SecurityProfile, v types.Bool) { d.AiSupplyChainCodeExecution = v },
+		"copyleft":   func(d *SecurityProfile, v types.Bool) { d.AiSupplyChainCopyleftLicense = v },
+	} {
+		a, b := blank(), blank()
+		set(&a, types.BoolValue(true))
+		set(&b, types.BoolValue(false))
+		if !a.sameOptions(a) || a.sameOptions(b) || b.sameOptions(a) {
+			t.Errorf("%s: true and false are the same options, or an option is not the same as itself", name)
+		}
+	}
+}
+
+// TestSecurityProfileSetManagedSettingsAiValuesDiffer checks that every AI Supply Chain Blocking option is read from its own value, with values that
+// differ between the options (a swap of two options that are always the same would not show).
+func TestSecurityProfileSetManagedSettingsAiValuesDiffer(t *testing.T) {
+	for _, api := range []securityProfileSettings{
+		{AiSupplyChainProhibitedSuppliers: true},
+		{AiSupplyChainCopyleftLicense: true},
+		{AiSupplyChainCodeExecution: true},
+		{AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true},
+		{AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true},
+	} {
+		api.Decryption = securityProfileDecryptionDisabled
+		d := SecurityProfile{BlockedFileTypeIds: types.SetNull(types.Int64Type), AiSupplyChainProhibitedSuppliers: types.BoolValue(!api.AiSupplyChainProhibitedSuppliers),
+			AiSupplyChainCodeExecution: types.BoolValue(!api.AiSupplyChainCodeExecution), AiSupplyChainCopyleftLicense: types.BoolValue(!api.AiSupplyChainCopyleftLicense)}
+		d.setManagedSettings(api)
+		if d.AiSupplyChainProhibitedSuppliers.ValueBool() != api.AiSupplyChainProhibitedSuppliers || d.AiSupplyChainCodeExecution.ValueBool() != api.AiSupplyChainCodeExecution ||
+			d.AiSupplyChainCopyleftLicense.ValueBool() != api.AiSupplyChainCopyleftLicense {
+			t.Errorf("API %+v: got %s, %s, %s", api, d.AiSupplyChainProhibitedSuppliers, d.AiSupplyChainCodeExecution, d.AiSupplyChainCopyleftLicense)
+		}
 	}
 }

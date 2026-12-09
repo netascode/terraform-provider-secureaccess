@@ -107,11 +107,12 @@ func testAccSecureAccessSecurityProfileConfig_all() string {
 // End of section. //template:end testAccConfigAll
 
 // Manual tests: change the options of a Security Profile step by step through the Decryption modes, Single Sign-On, SafeSearch, File Inspection,
-// Malware Analytics and File Type Blocking, not covered by the generated tests. The API stores the options in several places and some changes
+// Malware Analytics, File Type Blocking and AI Supply Chain Blocking, not covered by the generated tests. The API stores the options in several places and some changes
 // need more than one request, so every step checks the options, and the plan after each apply must be empty.
 
 // testAccSecureAccessSecurityProfileOptions is the configuration of one step. An empty field is the value of a new Security Profile: Disable
 // Decryption, everything off, no file types and no Do Not Decrypt list. "-" leaves the option out of the configuration, so that it is not managed.
+// The three AI Supply Chain Blocking options are the other way round: an empty field leaves the option out and there is no "-".
 type testAccSecureAccessSecurityProfileOptions struct {
 	decryption       string
 	singleSignOn     string
@@ -122,6 +123,11 @@ type testAccSecureAccessSecurityProfileOptions struct {
 	fileTypeCount    string // number of IDs in fileTypes
 	list             string // expression of the Do Not Decrypt list, empty for none and "-" to leave it out
 	listId           string // value of the expression, to check
+
+	// AI Supply Chain Blocking: "true" or "false", an empty field leaves the option out of the configuration (it is not managed and not in the state)
+	aiProhibitedSuppliers string
+	aiCodeExecution       string
+	aiCopyleftLicense     string
 }
 
 // attribute is the line of the configuration for an option, or nothing if the option is left out.
@@ -165,6 +171,15 @@ func (o testAccSecureAccessSecurityProfileOptions) config(prerequisites string) 
 	if o.list != "" && o.list != "-" {
 		config += `  do_not_decrypt_list_id = ` + o.list + "\n"
 	}
+	for _, ai := range []struct{ name, value string }{
+		{"ai_supply_chain_prohibited_suppliers", o.aiProhibitedSuppliers},
+		{"ai_supply_chain_code_execution", o.aiCodeExecution},
+		{"ai_supply_chain_copyleft_license", o.aiCopyleftLicense},
+	} {
+		if ai.value != "" {
+			config += `  ` + ai.name + ` = ` + ai.value + "\n"
+		}
+	}
 	config += `}` + "\n"
 	return testAccSecureAccessSecurityProfilePrerequisitesConfig + prerequisites + config
 }
@@ -183,6 +198,17 @@ func (o testAccSecureAccessSecurityProfileOptions) checks(extra ...resource.Test
 		o.check("file_inspection", o.fileInspection, "false"),
 		o.check("malware_analytics", o.malwareAnalytics, "false"),
 		o.check("blocked_file_type_ids.#", fileTypeCount, "0"),
+	}
+	for _, ai := range []struct{ name, value string }{
+		{"ai_supply_chain_prohibited_suppliers", o.aiProhibitedSuppliers},
+		{"ai_supply_chain_code_execution", o.aiCodeExecution},
+		{"ai_supply_chain_copyleft_license", o.aiCopyleftLicense},
+	} {
+		if ai.value == "" {
+			checks = append(checks, resource.TestCheckNoResourceAttr(name, ai.name))
+		} else {
+			checks = append(checks, resource.TestCheckResourceAttr(name, ai.name, ai.value))
+		}
 	}
 	if o.listId == "" || o.list == "-" {
 		checks = append(checks, resource.TestCheckNoResourceAttr(name, "do_not_decrypt_list_id"))

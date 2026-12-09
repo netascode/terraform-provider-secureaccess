@@ -22,6 +22,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/tidwall/gjson"
 )
@@ -34,6 +36,9 @@ import (
 //
 // File Inspection, Malware Analytics and File Type Blocking are stored in the file inspection setting (`fileInspectionSetting` of the same GET). They
 // have no ordering to the Decryption steps and go in one request of their own.
+//
+// The three AI Supply Chain Blocking options are the bits of one string of the policy setting, `aiSupplyChainCategories`, and are written with it in a
+// request of their own: see aiSupplyChainFirstDigit() and aiSupplyChainMaskWith().
 
 const (
 	// The values of `decryption`: the three radio buttons of the Web UI Decryption.
@@ -61,6 +66,7 @@ const (
 	securityProfileKeyBlockPage = "swgDisplayBlockPage"
 	securityProfileKeySaml      = "saml"
 	securityProfileKeySafe      = "safeSearch"
+	securityProfileKeyAiSupply  = "aiSupplyChainCategories"
 
 	securityProfileKeyFileEngines   = "fileEngines"
 	securityProfileKeySandbox       = "tgSandbox"
@@ -83,6 +89,25 @@ type securityProfileSettings struct {
 	FileInspection     bool    // `fileEngines` of the file inspection setting
 	MalwareAnalytics   bool    // `tgSandbox` of the file inspection setting, needs File Inspection
 	BlockedFileTypeIds []int64 // `fileTypeBlockedForDownload` of the file inspection setting, sorted without duplicates. None is File Type Blocking off
+
+	AiSupplyChainProhibitedSuppliers bool // the bit 2 of `aiSupplyChainCategories` of the policy setting
+	AiSupplyChainCodeExecution       bool // the bit 4
+	AiSupplyChainCopyleftLicense     bool // the bit 8
+}
+
+// aiSupplyChain returns the three AI Supply Chain Blocking options as the bits of the first digit of the mask.
+func (s securityProfileSettings) aiSupplyChain() uint8 {
+	var bits uint8
+	if s.AiSupplyChainProhibitedSuppliers {
+		bits |= aiSupplyChainProhibitedSuppliers
+	}
+	if s.AiSupplyChainCodeExecution {
+		bits |= aiSupplyChainCodeExecution
+	}
+	if s.AiSupplyChainCopyleftLicense {
+		bits |= aiSupplyChainCopyleftLicense
+	}
+	return bits
 }
 
 // securityProfileManaged says which options the configuration manages. An option that is not set is not managed: nothing is written for it and
@@ -95,10 +120,22 @@ type securityProfileManaged struct {
 	FileInspection     bool
 	MalwareAnalytics   bool
 	BlockedFileTypeIds bool
+
+	AiSupplyChainProhibitedSuppliers bool
+	AiSupplyChainCodeExecution       bool
+	AiSupplyChainCopyleftLicense     bool
+}
+
+// aiSupplyChain is true if the configuration manages at least one of the AI Supply Chain Blocking options, which share one string.
+func (m securityProfileManaged) aiSupplyChain() bool {
+	return m.AiSupplyChainProhibitedSuppliers || m.AiSupplyChainCodeExecution || m.AiSupplyChainCopyleftLicense
 }
 
 // allSecurityProfileOptions manages every option.
-var allSecurityProfileOptions = securityProfileManaged{true, true, true, true, true, true, true}
+var allSecurityProfileOptions = securityProfileManaged{
+	SingleSignOn: true, Decryption: true, List: true, SafeSearch: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: true,
+	AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true,
+}
 
 // securityProfilePolicyOptions are the options that a request for the Do Not Decrypt list can change on the way, they are the ones that are put
 // back after such a request failed.
@@ -127,6 +164,15 @@ func (m securityProfileManaged) fill(want, stored securityProfileSettings) secur
 	if !m.BlockedFileTypeIds {
 		want.BlockedFileTypeIds = stored.BlockedFileTypeIds
 	}
+	if !m.AiSupplyChainProhibitedSuppliers {
+		want.AiSupplyChainProhibitedSuppliers = stored.AiSupplyChainProhibitedSuppliers
+	}
+	if !m.AiSupplyChainCodeExecution {
+		want.AiSupplyChainCodeExecution = stored.AiSupplyChainCodeExecution
+	}
+	if !m.AiSupplyChainCopyleftLicense {
+		want.AiSupplyChainCopyleftLicense = stored.AiSupplyChainCopyleftLicense
+	}
 	return want
 }
 
@@ -144,6 +190,11 @@ type securityProfileState struct {
 	TgSandbox       bool    // `tgSandbox`
 	FileTypeControl bool    // `fileTypeControlStatus`
 	BlockedDownload []int64 // `fileTypeBlockedForDownload`, sorted without duplicates, the API keeps the ids when `fileTypeControlStatus` is off
+
+	// AiSupplyChain is `aiSupplyChainCategories`, the string as it is stored, or `(not a string: ...)` with the JSON of a value that is not a string.
+	// The empty string reads as `0`: it is what a missing key, a `null` and the empty state of the Create pre-check have. A value that is not `0` or
+	// 54 hexadecimal digits cannot be read, it reads as all three options off, see aiSupplyChainFirstDigit().
+	AiSupplyChain string
 }
 
 // securityProfileDecryptionMode reads the Decryption radio button back from the stored fields: Enable Decryption if `intelligentProxyHttps` is on,
@@ -177,6 +228,16 @@ func securityProfileStateFromBody(res gjson.Result) (st securityProfileState, ok
 	st.Https = policy.Get("intelligentProxyHttps").Bool()
 	st.BlockPage = policy.Get("swgDisplayBlockPage").Bool()
 	st.SafeSearch = policy.Get("safeSearch").Bool()
+	// The mask is not one of the keys that the read needs: a policy setting without it, or with `null`, is read as `0` (it is not known whether
+	// the API ever leaves it out, a value that the API does not store is found by the check after a write), and a value that is not a string is
+	// kept in a form that cannot be read
+	if mask := policy.Get(securityProfileKeyAiSupply); mask.Exists() && mask.Type != gjson.Null {
+		if mask.Type == gjson.String {
+			st.AiSupplyChain = mask.String()
+		} else {
+			st.AiSupplyChain = aiSupplyChainNotAString + mask.Raw + ")"
+		}
+	}
 	fileInspection := res.Get("fileInspectionSetting")
 	if !fileInspection.IsObject() {
 		return securityProfileState{}, false
@@ -212,6 +273,11 @@ func (st securityProfileState) options() securityProfileSettings {
 		FileInspection:   st.FileEngines,
 		MalwareAnalytics: st.TgSandbox,
 	}
+	// A mask that cannot be read shows as off here, the planner and the check after a write do not accept it for an option that is managed
+	first, _ := aiSupplyChainFirstDigit(st.AiSupplyChain)
+	s.AiSupplyChainProhibitedSuppliers = first&aiSupplyChainProhibitedSuppliers != 0
+	s.AiSupplyChainCodeExecution = first&aiSupplyChainCodeExecution != 0
+	s.AiSupplyChainCopyleftLicense = first&aiSupplyChainCopyleftLicense != 0
 	if s.Decryption == securityProfileDecryptionEnabled {
 		s.DoNotDecryptListId = st.List
 	}
@@ -220,6 +286,61 @@ func (st securityProfileState) options() securityProfileSettings {
 		s.BlockedFileTypeIds = st.BlockedDownload
 	}
 	return s
+}
+
+// aiSupplyChainNotAString is the start of what a stored value that is not a string is kept as, see securityProfileStateFromBody().
+const aiSupplyChainNotAString = "(not a string: "
+
+// `aiSupplyChainCategories` is a string that is `0` if AI Supply Chain Blocking is off and otherwise 54 hexadecimal digits: the first adds up the
+// categories that are blocked and the other 53 are 0. Each option alone was set in the Web UI of a production organization and read back, the sum
+// of several is from the vendor guide. The bit 1 of the first digit and the other digits are no option of the Web UI, they are kept as the API
+// stores them.
+const (
+	aiSupplyChainMaskLength          = 54
+	aiSupplyChainProhibitedSuppliers = 2
+	aiSupplyChainCodeExecution       = 4
+	aiSupplyChainCopyleftLicense     = 8
+	aiSupplyChainCategories          = aiSupplyChainProhibitedSuppliers | aiSupplyChainCodeExecution | aiSupplyChainCopyleftLicense
+)
+
+// aiSupplyChainFirstDigit returns the first digit of a mask. The empty string, a mask that is missing, reads as `0`. ok is false for a value that is
+// not `0` or 54 hexadecimal digits (in either case), which is not read: it is unknown what the API means by it.
+func aiSupplyChainFirstDigit(mask string) (digit uint8, ok bool) {
+	if mask == "" || mask == "0" {
+		return 0, true
+	}
+	if len(mask) != aiSupplyChainMaskLength {
+		return 0, false
+	}
+	for i := 0; i < len(mask); i++ {
+		if c := mask[i]; (c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F') {
+			return 0, false
+		}
+	}
+	first, err := strconv.ParseUint(mask[:1], 16, 8)
+	if err != nil {
+		return 0, false
+	}
+	return uint8(first), true
+}
+
+// aiSupplyChainMaskWith returns the mask that has the given categories (the bits 2, 4 and 8 of the first digit) and the rest of the stored mask as it
+// is. It is `0` if nothing is blocked and nothing else is set, which is what the Web UI stores with all three options off. ok is false if the
+// stored mask cannot be read.
+func aiSupplyChainMaskWith(stored string, categories uint8) (mask string, ok bool) {
+	first, ok := aiSupplyChainFirstDigit(stored)
+	if !ok {
+		return "", false
+	}
+	rest := strings.Repeat("0", aiSupplyChainMaskLength-1)
+	if len(stored) == aiSupplyChainMaskLength {
+		rest = stored[1:]
+	}
+	first = first&^aiSupplyChainCategories | categories&aiSupplyChainCategories
+	if first == 0 && strings.Trim(rest, "0") == "" {
+		return "0", true
+	}
+	return strings.ToUpper(strconv.FormatUint(uint64(first), 16)) + rest, true
 }
 
 // normalizeFileTypeIds sorts file type ids and removes duplicates, as a set of ids is: the API sorts them, and it changes a duplicate into another id.
@@ -301,6 +422,8 @@ type securityProfileStepKeys struct {
 //     request that switches Decryption on, or after it if Decryption is on already, and `saml` 0 goes in a request of its own before the
 //     requests that switch Decryption off.
 //   - SafeSearch is independent. It goes with the first request if that has one key of the proven pairs (a list id or `saml`), otherwise in a request of its own.
+//   - AI Supply Chain Blocking is one string, `aiSupplyChainCategories`, and goes in one request of its own, before the file inspection request:
+//     only the string alone was proven (on production, int answers 200 and ignores it, which the check after the write reports).
 //   - File Inspection, Malware Analytics and File Type Blocking go in one request of their own, last. That request was proven by the acceptance test on int
 //     ({fileEngines, tgSandbox: false, fileTypeControlStatus, fileTypeBlockedForDownload} in one PUT).
 //
@@ -337,6 +460,20 @@ func planSecurityProfileSettings(cur securityProfileState, want securityProfileS
 			steps[0].keys[securityProfileKeySafe] = want.SafeSearch
 		default:
 			steps = append(steps, securityProfileStepKeys{keys: map[string]any{securityProfileKeySafe: want.SafeSearch}})
+		}
+	}
+
+	// AI Supply Chain Blocking: the three options are the bits of one string, written in a request of its own with the rest of the stored string as
+	// it is. An option that is not managed has its stored bit, so only the managed ones change.
+	// A mask that cannot be read reads as all three off, like in options(), and is not changed: its other digits would be lost. It is only an error
+	// if a change is wanted.
+	if managed.aiSupplyChain() {
+		if first, _ := aiSupplyChainFirstDigit(cur.AiSupplyChain); first&aiSupplyChainCategories != want.aiSupplyChain() {
+			mask, ok := aiSupplyChainMaskWith(cur.AiSupplyChain, want.aiSupplyChain())
+			if !ok {
+				return nil, fmt.Errorf("the API stores %s for the AI Supply Chain Blocking, which is not `0` or 54 hexadecimal digits and is read as all options off, so `ai_supply_chain_prohibited_suppliers`, `ai_supply_chain_code_execution` and `ai_supply_chain_copyleft_license` cannot be changed", describeAiSupplyChainMask(cur.AiSupplyChain))
+			}
+			steps = append(steps, securityProfileStepKeys{keys: map[string]any{securityProfileKeyAiSupply: mask}})
 		}
 	}
 
@@ -445,7 +582,8 @@ func securityProfileDecryptionSteps(cur securityProfileState, want securityProfi
 // sameSettings is true if two sets of options are the same, a list id counts by its value.
 func sameSettings(a, b securityProfileSettings) bool {
 	return a.SingleSignOn == b.SingleSignOn && a.Decryption == b.Decryption && a.SafeSearch == b.SafeSearch && sameListId(a.DoNotDecryptListId, b.DoNotDecryptListId) &&
-		a.FileInspection == b.FileInspection && a.MalwareAnalytics == b.MalwareAnalytics && slices.Equal(normalizeFileTypeIds(a.BlockedFileTypeIds), normalizeFileTypeIds(b.BlockedFileTypeIds))
+		a.FileInspection == b.FileInspection && a.MalwareAnalytics == b.MalwareAnalytics && slices.Equal(normalizeFileTypeIds(a.BlockedFileTypeIds), normalizeFileTypeIds(b.BlockedFileTypeIds)) &&
+		a.aiSupplyChain() == b.aiSupplyChain()
 }
 
 func sameListId(a, b *int64) bool {
@@ -488,7 +626,37 @@ func securityProfileStateMismatches(want securityProfileSettings, got securityPr
 	if managed.BlockedFileTypeIds && !slices.Equal(normalizeFileTypeIds(want.BlockedFileTypeIds), gotOptions.BlockedFileTypeIds) {
 		mismatches = append(mismatches, fmt.Sprintf("blocked_file_type_ids is %v, the API has %v", normalizeFileTypeIds(want.BlockedFileTypeIds), gotOptions.BlockedFileTypeIds))
 	}
+	// A mask that cannot be read reads as all three off: it is a difference only if an option is wanted on, and then it is one text, not one for
+	// every option
+	if _, ok := aiSupplyChainFirstDigit(got.AiSupplyChain); !ok {
+		// only the managed options count: the others are false here
+		if managed.fill(want, securityProfileSettings{}).aiSupplyChain() != 0 {
+			mismatches = append(mismatches, fmt.Sprintf("the AI Supply Chain Blocking options are not readable, the API has %s", describeAiSupplyChainMask(got.AiSupplyChain)))
+		}
+	} else {
+		for _, o := range []struct {
+			managed    bool
+			name       string
+			want, have bool
+		}{
+			{managed.AiSupplyChainProhibitedSuppliers, "ai_supply_chain_prohibited_suppliers", want.AiSupplyChainProhibitedSuppliers, gotOptions.AiSupplyChainProhibitedSuppliers},
+			{managed.AiSupplyChainCodeExecution, "ai_supply_chain_code_execution", want.AiSupplyChainCodeExecution, gotOptions.AiSupplyChainCodeExecution},
+			{managed.AiSupplyChainCopyleftLicense, "ai_supply_chain_copyleft_license", want.AiSupplyChainCopyleftLicense, gotOptions.AiSupplyChainCopyleftLicense},
+		} {
+			if o.managed && o.want != o.have {
+				mismatches = append(mismatches, fmt.Sprintf("%s is %t, the API has %t", o.name, o.want, o.have))
+			}
+		}
+	}
 	return mismatches
+}
+
+// describeAiSupplyChainMask returns a stored mask for a message: a string is quoted, a value that is not a string is shown as it was kept.
+func describeAiSupplyChainMask(mask string) string {
+	if strings.HasPrefix(mask, aiSupplyChainNotAString) {
+		return mask
+	}
+	return strconv.Quote(mask)
 }
 
 func describeListId(id *int64) string {

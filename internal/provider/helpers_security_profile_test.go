@@ -75,6 +75,16 @@ const (
 	fileInspectionOnAll = `{"fileEngines":true,"tgSandbox":true,"fileTypeControlStatus":true,"fileTypeBlockedForDownload":[22,16,18],"fileTypeBlockedForUpload":[21]}`
 )
 
+// aiMask is a mask of 54 digits, with the given first digit and 53 zeros.
+func aiMask(first string) string { return first + strings.Repeat("0", 53) }
+
+// policyWithMask is the policy setting with all options off and `aiSupplyChainCategories` as the given JSON value.
+func policyWithMask(mask string) string {
+	return `{"saml":0,"intelligentProxyHttps":false,"swgDisplayBlockPage":0,"safeSearch":false,"aiSupplyChainCategories":` + mask + `}`
+}
+
+func jsonString(s string) string { return `"` + s + `"` }
+
 func TestSecurityProfileStateFromBody(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -139,6 +149,55 @@ func TestSecurityProfileStateFromBody(t *testing.T) {
 			wantState:   securityProfileState{FileEngines: true, BlockedDownload: []int64{16}},
 			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled, FileInspection: true},
 		},
+		{
+			name:        "AI Supply Chain Blocking: Copyleft License only",
+			body:        profileBody(`null`, policyWithMask(jsonString(aiMask("8"))), fileInspectionOff),
+			wantOK:      true,
+			wantState:   securityProfileState{AiSupplyChain: aiMask("8")},
+			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainCopyleftLicense: true},
+		},
+		{
+			name:        "AI Supply Chain Blocking: all three, in lower case with the bit 1 and other digits set",
+			body:        profileBody(`null`, policyWithMask(jsonString("f"+strings.Repeat("0", 52)+"a")), fileInspectionOff),
+			wantOK:      true,
+			wantState:   securityProfileState{AiSupplyChain: "f" + strings.Repeat("0", 52) + "a"},
+			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true},
+		},
+		{
+			name:        "AI Supply Chain Blocking: 0 is off",
+			body:        profileBody(`null`, policyWithMask(`"0"`), fileInspectionOff),
+			wantOK:      true,
+			wantState:   securityProfileState{AiSupplyChain: "0"},
+			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled},
+		},
+		{
+			name:        "AI Supply Chain Blocking: a policy setting without the key is not a reason to refuse the read",
+			body:        profileBody(`null`, policyOff, fileInspectionOff),
+			wantOK:      true,
+			wantState:   securityProfileState{},
+			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled},
+		},
+		{
+			name:        "AI Supply Chain Blocking: null is read like a missing key, as off",
+			body:        profileBody(`null`, policyWithMask(`null`), fileInspectionOff),
+			wantOK:      true,
+			wantState:   securityProfileState{},
+			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled},
+		},
+		{
+			name:        "AI Supply Chain Blocking: a value that cannot be read is kept and reads as off",
+			body:        profileBody(`null`, policyWithMask(`"zz"`), fileInspectionOff),
+			wantOK:      true,
+			wantState:   securityProfileState{AiSupplyChain: "zz"},
+			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled},
+		},
+		{
+			name:        "AI Supply Chain Blocking: a value that is not a string is kept in a form that cannot be read",
+			body:        profileBody(`null`, policyWithMask(`0`), fileInspectionOff),
+			wantOK:      true,
+			wantState:   securityProfileState{AiSupplyChain: "(not a string: 0)"},
+			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled},
+		},
 		{name: "no policy setting", body: `{"settingGroupBypassInspectionGroupId":null,"fileInspectionSetting":` + fileInspectionOff + `}`},
 		{name: "no file inspection setting", body: `{"settingGroupBypassInspectionGroupId":null,"policySetting":` + policyOff + `}`},
 		{name: "a policy setting without swgDisplayBlockPage", body: profileBody(`null`, `{"saml":0,"intelligentProxyHttps":false,"safeSearch":false}`, fileInspectionOff)},
@@ -163,6 +222,111 @@ func TestSecurityProfileStateFromBody(t *testing.T) {
 			}
 			if got := st.options(); !sameSettings(got, tt.wantOptions) {
 				t.Errorf("options = %+v, want %+v", got, tt.wantOptions)
+			}
+		})
+	}
+}
+
+// TestAiSupplyChainFirstDigit checks which values of `aiSupplyChainCategories` are read: the empty string (a missing key) and `0` are off, 54
+// hexadecimal digits are read by the first one, and anything else is not read, as what the API means by it is not known.
+func TestAiSupplyChainFirstDigit(t *testing.T) {
+	t.Run("off", func(t *testing.T) {
+		for _, mask := range []string{"", "0"} {
+			if got, ok := aiSupplyChainFirstDigit(mask); !ok || got != 0 {
+				t.Errorf("%q = %d, %t, want 0, true", mask, got, ok)
+			}
+		}
+	})
+
+	t.Run("every value of the first digit, in both cases", func(t *testing.T) {
+		for want, digit := range "0123456789abcdef" {
+			for _, d := range []string{string(digit), strings.ToUpper(string(digit))} {
+				if got, ok := aiSupplyChainFirstDigit(aiMask(d)); !ok || int(got) != want {
+					t.Errorf("the first digit %s = %d, %t, want %d, true", d, got, ok, want)
+				}
+			}
+		}
+	})
+
+	t.Run("the other digits are not read but have to be hexadecimal", func(t *testing.T) {
+		for _, mask := range []string{"4" + strings.Repeat("F", 53), "4" + strings.Repeat("a", 53), "4" + strings.Repeat("0", 52) + "1"} {
+			if got, ok := aiSupplyChainFirstDigit(mask); !ok || got != 4 {
+				t.Errorf("%s = %d, %t, want 4, true", mask, got, ok)
+			}
+		}
+	})
+
+	t.Run("a value that is not 0 or 54 hexadecimal digits is not read", func(t *testing.T) {
+		for name, mask := range map[string]string{
+			"00":                              "00",
+			"2":                               "2",
+			"53 digits":                       aiMask("2")[:53],
+			"55 digits":                       aiMask("2") + "0",
+			"a letter that is not hex":        "G" + strings.Repeat("0", 53),
+			"a letter that is not hex, last":  "2" + strings.Repeat("0", 52) + "g",
+			"a sign":                          "+" + strings.Repeat("0", 53),
+			"a space before":                  " " + strings.Repeat("0", 53),
+			"a new line after 0":              "0\n",
+			"0x":                              "0x" + strings.Repeat("0", 52),
+			"a unicode digit":                 "٢" + strings.Repeat("0", 53),
+			"not a string, as the read keeps": "(not a string: null)",
+		} {
+			if got, ok := aiSupplyChainFirstDigit(mask); ok {
+				t.Errorf("%s (%q) = %d, true, want not read", name, mask, got)
+			}
+		}
+		// The characters next to the ranges 0-9, A-F and a-f in the ASCII table, in every position: a check that is off by one or skips a position
+		// would accept one of them
+		for _, bad := range []byte{'/', ':', '@', 'G', '`', 'g', '_', 'x'} {
+			for pos := 0; pos < aiSupplyChainMaskLength; pos++ {
+				mask := []byte(aiMask("2"))
+				mask[pos] = bad
+				if _, ok := aiSupplyChainFirstDigit(string(mask)); ok {
+					t.Errorf("%q at the position %d is read", bad, pos)
+				}
+			}
+		}
+	})
+}
+
+// TestAiSupplyChainMaskWith checks how the mask is written: the three categories are set and everything else, the bit 1 of the first digit and the
+// other 53 digits, stays as stored. Nothing at all is `0`, which is what the Web UI stores with all three options off.
+func TestAiSupplyChainMaskWith(t *testing.T) {
+	const (
+		prohibited = aiSupplyChainProhibitedSuppliers
+		code       = aiSupplyChainCodeExecution
+		copyleft   = aiSupplyChainCopyleftLicense
+	)
+	tests := []struct {
+		name       string
+		stored     string
+		categories uint8
+		want       string
+		wantOK     bool
+	}{
+		{"off to Copyleft License", "0", copyleft, aiMask("8"), true},
+		{"a missing mask is off", "", code, aiMask("4"), true},
+		{"off to all three", "0", prohibited | code | copyleft, aiMask("E"), true},
+		{"Copyleft License to Code Execution", aiMask("8"), code, aiMask("4"), true},
+		{"Code Execution and Copyleft License to Prohibited Suppliers added", aiMask("C"), prohibited | code | copyleft, aiMask("E"), true},
+		{"all three to none is 0", aiMask("E"), 0, "0", true},
+		{"one to none is 0", aiMask("8"), 0, "0", true},
+		{"none to none is 0", "0", 0, "0", true},
+		{"the bit 1 stays when the categories change", aiMask("9"), code, aiMask("5"), true},
+		{"the bit 1 stays when the categories are all cleared, the mask is not 0", aiMask("F"), 0, aiMask("1"), true},
+		{"the other digits stay", "8" + strings.Repeat("0", 52) + "A", code | copyleft, "C" + strings.Repeat("0", 52) + "A", true},
+		{"the other digits stay when the categories are all cleared, the mask is not 0", "8" + strings.Repeat("0", 52) + "A", 0, "0" + strings.Repeat("0", 52) + "A", true},
+		{"the case of the other digits stays", "2" + strings.Repeat("0", 52) + "f", prohibited | copyleft, "A" + strings.Repeat("0", 52) + "f", true},
+		{"the first digit is written in upper case", aiMask("a"), prohibited | copyleft, aiMask("A"), true},
+		{"bits that are no category are ignored", "0", 0xFF, aiMask("E"), true},
+		{"a mask that is not read is not written", "zz", copyleft, "", false},
+		{"a mask of 53 digits is not written", aiMask("2")[:53], copyleft, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := aiSupplyChainMaskWith(tt.stored, tt.categories)
+			if ok != tt.wantOK || got != tt.want {
+				t.Errorf("aiSupplyChainMaskWith(%q, %d) = %q, %t, want %q, %t", tt.stored, tt.categories, got, ok, tt.want, tt.wantOK)
 			}
 		})
 	}
@@ -364,6 +528,89 @@ func TestPlanSecurityProfileSettingsFileInspection(t *testing.T) {
 	}
 }
 
+func TestPlanSecurityProfileSettingsAiSupplyChain(t *testing.T) {
+	disabled := securityProfileDecryptionDisabled
+	enabled := securityProfileDecryptionEnabled
+	mask := func(first string) string { return `{"aiSupplyChainCategories":"` + aiMask(first) + `"}` }
+	allManaged := securityProfileManaged{AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true}
+	tests := []struct {
+		name    string
+		cur     securityProfileState
+		want    securityProfileSettings
+		managed securityProfileManaged
+		bodies  []string
+		wantErr string
+	}{
+		{"nothing to do", securityProfileState{AiSupplyChain: aiMask("8")}, securityProfileSettings{AiSupplyChainCopyleftLicense: true}, allManaged, nil, ""},
+		{"a missing mask is off and nothing to do", securityProfileState{}, securityProfileSettings{}, allManaged, nil, ""},
+		{"Copyleft License on from 0", securityProfileState{AiSupplyChain: "0"}, securityProfileSettings{AiSupplyChainCopyleftLicense: true}, allManaged, []string{mask("8")}, ""},
+		{"all three on from a missing mask", securityProfileState{}, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true}, allManaged, []string{mask("E")}, ""},
+		{"all off is 0", securityProfileState{AiSupplyChain: aiMask("E")}, securityProfileSettings{}, allManaged, []string{`{"aiSupplyChainCategories":"0"}`}, ""},
+		{"only the managed option changes", securityProfileState{AiSupplyChain: aiMask("C")}, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true},
+			securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}, []string{mask("E")}, ""},
+		{"an option that is not managed keeps its stored bit when another is switched off", securityProfileState{AiSupplyChain: aiMask("E")}, securityProfileSettings{},
+			securityProfileManaged{AiSupplyChainCodeExecution: true}, []string{mask("A")}, ""},
+		{"a managed option as stored and the others not managed is nothing to do", securityProfileState{AiSupplyChain: aiMask("A")}, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true},
+			securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}, nil, ""},
+		{"the bit 1 and the other digits are kept", securityProfileState{AiSupplyChain: "9" + strings.Repeat("0", 52) + "1"}, securityProfileSettings{AiSupplyChainCodeExecution: true}, allManaged,
+			[]string{`{"aiSupplyChainCategories":"5` + strings.Repeat("0", 52) + `1"}`}, ""},
+		{"nothing is managed, nothing is written", securityProfileState{AiSupplyChain: aiMask("E")}, securityProfileSettings{}, securityProfileManaged{}, nil, ""},
+		{"the bit 1 of the first digit is no category: nothing to do", securityProfileState{AiSupplyChain: aiMask("9")}, securityProfileSettings{AiSupplyChainCopyleftLicense: true},
+			securityProfileManaged{AiSupplyChainCopyleftLicense: true}, nil, ""},
+		{"a first digit in lower case is no change", securityProfileState{AiSupplyChain: aiMask("e")}, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true},
+			allSecurityProfileOptions, nil, ""},
+		{"every option that is not managed keeps its own stored bit", securityProfileState{AiSupplyChain: aiMask("4")}, securityProfileSettings{AiSupplyChainCopyleftLicense: true},
+			securityProfileManaged{AiSupplyChainCopyleftLicense: true}, []string{mask("C")}, ""},
+		{"Prohibited Suppliers is kept as stored when Code Execution is switched on", securityProfileState{AiSupplyChain: aiMask("2")}, securityProfileSettings{AiSupplyChainCodeExecution: true},
+			securityProfileManaged{AiSupplyChainCodeExecution: true}, []string{mask("6")}, ""},
+		{"Copyleft License is kept as stored when Prohibited Suppliers is switched on", securityProfileState{AiSupplyChain: aiMask("8")}, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true},
+			securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}, []string{mask("A")}, ""},
+
+		// the request of its own
+		{"the mask is not merged with SafeSearch", securityProfileState{}, securityProfileSettings{Decryption: disabled, SafeSearch: true, AiSupplyChainCopyleftLicense: true},
+			securityProfileManaged{Decryption: true, SafeSearch: true, AiSupplyChainCopyleftLicense: true}, []string{`{"safeSearch":true}`, mask("8")}, ""},
+		{"the mask is not merged with a list", securityProfileState{}, securityProfileSettings{Decryption: enabled, DoNotDecryptListId: idp(701), AiSupplyChainCodeExecution: true},
+			allSecurityProfileOptions, []string{`{"settingGroupBypassInspectionGroupId":701}`, mask("4")}, ""},
+		{"the mask comes before the file inspection request", securityProfileState{}, securityProfileSettings{Decryption: disabled, FileInspection: true, AiSupplyChainCopyleftLicense: true},
+			securityProfileManaged{Decryption: true, FileInspection: true, AiSupplyChainCopyleftLicense: true}, []string{mask("8"), `{"fileEngines":true,"tgSandbox":false}`}, ""},
+		{"the mask after SSO, Decryption, SafeSearch and before the file inspection request", securityProfileState{},
+			securityProfileSettings{SingleSignOn: true, Decryption: enabled, DoNotDecryptListId: idp(701), SafeSearch: true, FileInspection: true, AiSupplyChainProhibitedSuppliers: true}, allSecurityProfileOptions,
+			[]string{`{"saml":1,"settingGroupBypassInspectionGroupId":701}`, `{"safeSearch":true}`, mask("2"), `{"fileEngines":true,"tgSandbox":false}`}, ""},
+
+		// a mask that cannot be read
+		{"a mask that cannot be read is not changed", securityProfileState{AiSupplyChain: "zz"}, securityProfileSettings{AiSupplyChainCopyleftLicense: true}, allManaged, nil, `the API stores "zz" for the AI Supply Chain Blocking, which is not ` + "`0`" + ` or 54 hexadecimal digits`},
+		{"a value that is not a string is shown as it is, not in quotes", securityProfileState{AiSupplyChain: aiSupplyChainNotAString + "true)"}, securityProfileSettings{AiSupplyChainCopyleftLicense: true}, allManaged, nil, "the API stores (not a string: true) for the AI Supply Chain Blocking"},
+		{"a mask that cannot be read reads as off: everything off is nothing to do and no error", securityProfileState{AiSupplyChain: aiMask("8")[:53]}, securityProfileSettings{}, allManaged, nil, ""},
+		{"a mask that cannot be read is no obstacle to another change", securityProfileState{AiSupplyChain: "zz"}, securityProfileSettings{SafeSearch: true}, allSecurityProfileOptions, []string{`{"safeSearch":true}`}, ""},
+		{"a mask that cannot be read is no error if no option is managed", securityProfileState{AiSupplyChain: "zz"}, securityProfileSettings{SafeSearch: true},
+			securityProfileManaged{SafeSearch: true}, []string{`{"safeSearch":true}`}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			steps, err := planSecurityProfileSettings(tt.cur, tt.want, tt.managed)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("error = %v, want one with %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			var bodies []string
+			for _, s := range steps {
+				bodies = append(bodies, s.Body)
+				if s.ExpectRejected {
+					t.Errorf("step %s is marked ExpectRejected", s.Body)
+				}
+			}
+			if !reflect.DeepEqual(bodies, tt.bodies) {
+				t.Errorf("bodies = %v, want %v", bodies, tt.bodies)
+			}
+		})
+	}
+}
+
 func TestPlanSecurityProfileSettingsRefusesWhatTheWebUiLocks(t *testing.T) {
 	_, err := planSecurityProfileSettings(securityProfileState{}, securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionDisabled}, allSecurityProfileOptions)
 	if err == nil || !strings.Contains(err.Error(), "Decryption must be enabled for SSO enforcement") {
@@ -476,6 +723,11 @@ func TestSecurityProfileStateMismatches(t *testing.T) {
 		{"other file types", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: []int64{16}}, securityProfileState{FileTypeControl: true, BlockedDownload: []int64{17}}, 1},
 		{"File Type Blocking is off in the API", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: []int64{16}}, securityProfileState{BlockedDownload: []int64{16}}, 1},
 		{"a Decryption that the API did not switch off is one difference, the list is only compared with Enable Decryption", securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileState{Https: true, List: idp(701)}, 1},
+		{"AI Supply Chain Blocking as wanted", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true}, securityProfileState{AiSupplyChain: aiMask("C")}, 0},
+		{"AI Supply Chain Blocking is ignored by the API, as on int", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainProhibitedSuppliers: true}, securityProfileState{AiSupplyChain: "0"}, 1},
+		{"AI Supply Chain Blocking: every option differs", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true}, securityProfileState{}, 3},
+		{"AI Supply Chain Blocking: the API has more", securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileState{AiSupplyChain: aiMask("8")}, 1},
+		{"AI Supply Chain Blocking: a mask that cannot be read is one difference, not one for every option", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainCopyleftLicense: true, AiSupplyChainCodeExecution: true}, securityProfileState{AiSupplyChain: "zz"}, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -501,6 +753,8 @@ func TestSecurityProfileStateMismatchesUnmanaged(t *testing.T) {
 		{"the list with the stored Enable Decryption differs", securityProfileSettings{DoNotDecryptListId: idp(702)}, securityProfileManaged{List: true}, 1},
 		{"the list with the stored Enable Decryption as wanted", securityProfileSettings{DoNotDecryptListId: idp(701)}, securityProfileManaged{List: true}, 0},
 		{"the file types are managed and differ", securityProfileSettings{BlockedFileTypeIds: []int64{17}}, securityProfileManaged{BlockedFileTypeIds: true}, 1},
+		{"an AI Supply Chain Blocking option that is managed and differs", securityProfileSettings{AiSupplyChainCodeExecution: true}, securityProfileManaged{AiSupplyChainCodeExecution: true}, 1},
+		{"an AI Supply Chain Blocking option that is not managed is not compared", securityProfileSettings{AiSupplyChainCodeExecution: true}, securityProfileManaged{AiSupplyChainCopyleftLicense: true}, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -508,6 +762,132 @@ func TestSecurityProfileStateMismatchesUnmanaged(t *testing.T) {
 				t.Errorf("%d differences %v, want %d", len(got), got, tt.n)
 			}
 		})
+	}
+}
+
+// TestSecurityProfileStateMismatchesUnreadableMask checks that a mask that cannot be read reads as all three options off: it is a difference only if a
+// managed AI Supply Chain Blocking option is wanted on, and then it is one text with the value of the API.
+func TestSecurityProfileStateMismatchesUnreadableMask(t *testing.T) {
+	got := securityProfileState{AiSupplyChain: "zz"}
+	if m := securityProfileStateMismatches(securityProfileSettings{AiSupplyChainCopyleftLicense: true}, got, securityProfileManaged{SafeSearch: true}); len(m) != 0 {
+		t.Errorf("no AI Supply Chain Blocking option is managed: %v, want no difference", m)
+	}
+	for _, managed := range []securityProfileManaged{{AiSupplyChainProhibitedSuppliers: true}, {AiSupplyChainCodeExecution: true}, {AiSupplyChainCopyleftLicense: true}} {
+		if m := securityProfileStateMismatches(securityProfileSettings{}, got, managed); len(m) != 0 {
+			t.Errorf("%+v wanted off: %v, want no difference, the mask reads as off", managed, m)
+		}
+		on := securityProfileSettings{AiSupplyChainProhibitedSuppliers: managed.AiSupplyChainProhibitedSuppliers, AiSupplyChainCodeExecution: managed.AiSupplyChainCodeExecution, AiSupplyChainCopyleftLicense: managed.AiSupplyChainCopyleftLicense}
+		if m := securityProfileStateMismatches(on, got, managed); len(m) != 1 || !strings.Contains(m[0], `"zz"`) {
+			t.Errorf("%+v wanted on: %v, want one difference with the value of the API", managed, m)
+		}
+		// an option that is wanted on but not managed does not count
+		if m := securityProfileStateMismatches(on, got, securityProfileManaged{SafeSearch: true}); len(m) != 0 {
+			t.Errorf("%+v wanted on but not managed: %v, want no difference", managed, m)
+		}
+	}
+}
+
+// TestPlanSecurityProfileSettingsUnreadableMaskEachOption checks that a mask that cannot be read is refused, whichever single option is managed and
+// wanted on: the planner would write a mask over it, and its other digits would be lost.
+func TestPlanSecurityProfileSettingsUnreadableMaskEachOption(t *testing.T) {
+	for name, tt := range map[string]struct {
+		managed securityProfileManaged
+		want    securityProfileSettings
+	}{
+		"Prohibited Suppliers": {securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true}},
+		"Code Execution":       {securityProfileManaged{AiSupplyChainCodeExecution: true}, securityProfileSettings{AiSupplyChainCodeExecution: true}},
+		"Copyleft License":     {securityProfileManaged{AiSupplyChainCopyleftLicense: true}, securityProfileSettings{AiSupplyChainCopyleftLicense: true}},
+	} {
+		steps, err := planSecurityProfileSettings(securityProfileState{AiSupplyChain: "zz"}, tt.want, tt.managed)
+		if err == nil || !strings.Contains(err.Error(), `"zz"`) || len(steps) != 0 {
+			t.Errorf("%s only: steps %v, error %v, want no steps and an error with \"zz\"", name, steps, err)
+			continue
+		}
+		// the message names the three attributes that cannot be changed
+		for _, attr := range []string{"ai_supply_chain_prohibited_suppliers", "ai_supply_chain_code_execution", "ai_supply_chain_copyleft_license"} {
+			if !strings.Contains(err.Error(), attr) {
+				t.Errorf("%s only: the error %q does not name %s", name, err, attr)
+			}
+		}
+		// wanted off, the same mask is nothing to do
+		if steps, err := planSecurityProfileSettings(securityProfileState{AiSupplyChain: "zz"}, securityProfileSettings{}, tt.managed); err != nil || len(steps) != 0 {
+			t.Errorf("%s only, wanted off: steps %v, error %v, want nothing", name, steps, err)
+		}
+	}
+}
+
+// TestPlanSecurityProfileSettingsMaskIsARequestOfItsOwn checks that the mask is not merged into the earlier request of any kind, only the combinations
+// of keys that were proven on the API are sent together.
+func TestPlanSecurityProfileSettingsMaskIsARequestOfItsOwn(t *testing.T) {
+	mask := `{"aiSupplyChainCategories":"8` + strings.Repeat("0", 53) + `"}`
+	tests := []struct {
+		name    string
+		cur     securityProfileState
+		want    securityProfileSettings
+		managed securityProfileManaged
+		bodies  []string
+	}{
+		{"SSO on, Decryption not managed", securityProfileState{Https: true}, securityProfileSettings{SingleSignOn: true, AiSupplyChainCopyleftLicense: true},
+			securityProfileManaged{SingleSignOn: true, AiSupplyChainCopyleftLicense: true}, []string{`{"saml":1}`, mask}},
+		{"SSO off", securityProfileState{Saml: true, Https: true}, securityProfileSettings{AiSupplyChainCopyleftLicense: true},
+			securityProfileManaged{SingleSignOn: true, AiSupplyChainCopyleftLicense: true}, []string{`{"saml":0}`, mask}},
+		{"End-User Notification Only", securityProfileState{}, securityProfileSettings{Decryption: securityProfileDecryptionEndUserNotificationOnly, AiSupplyChainCopyleftLicense: true},
+			securityProfileManaged{Decryption: true, AiSupplyChainCopyleftLicense: true}, []string{`{"swgDisplayBlockPage":1}`, mask}},
+		{"Disable Decryption from Enable Decryption, two requests", securityProfileState{Https: true}, securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainCopyleftLicense: true},
+			securityProfileManaged{Decryption: true, AiSupplyChainCopyleftLicense: true}, []string{`{"swgDisplayBlockPage":1}`, `{"swgDisplayBlockPage":0}`, mask}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			steps, err := planSecurityProfileSettings(tt.cur, tt.want, tt.managed)
+			var bodies []string
+			for _, s := range steps {
+				bodies = append(bodies, s.Body)
+			}
+			if err != nil || !reflect.DeepEqual(bodies, tt.bodies) {
+				t.Errorf("bodies %v, error %v, want %v", bodies, err, tt.bodies)
+			}
+		})
+	}
+}
+
+// TestSecurityProfileStateKeepsMaskVerbatim checks that the stored mask is kept exactly as the API has it, so that what is not read is not made
+// readable: the case of the digits, padding and the text of a number stay.
+func TestSecurityProfileStateKeepsMaskVerbatim(t *testing.T) {
+	upper := "E" + strings.Repeat("0", 52) + "F"
+	for name, tt := range map[string]struct{ json, want string }{
+		"upper case digits":               {jsonString(upper), upper},
+		"a trailing space is not read":    {jsonString(aiMask("8") + " "), aiMask("8") + " "},
+		"a number is kept as it was sent": {"1.0", aiSupplyChainNotAString + "1.0)"},
+	} {
+		st, ok := securityProfileStateFromBody(gjson.Parse(profileBody(`null`, policyWithMask(tt.json), fileInspectionOff)))
+		if !ok || st.AiSupplyChain != tt.want {
+			t.Errorf("%s: state %q, %t, want %q", name, st.AiSupplyChain, ok, tt.want)
+		}
+	}
+	if _, ok := aiSupplyChainFirstDigit(aiMask("8") + " "); ok {
+		t.Errorf("a mask with a trailing space is read")
+	}
+}
+
+// TestSecurityProfileStateMismatchesOneOptionManaged checks the text of a difference: it is named after the option that is managed, with the wanted
+// value first.
+func TestSecurityProfileStateMismatchesOneOptionManaged(t *testing.T) {
+	tests := []struct {
+		name    string
+		managed securityProfileManaged
+		want    securityProfileSettings
+		got     string
+		msg     string
+	}{
+		{"Prohibited Suppliers wanted on", securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true}, "0", "ai_supply_chain_prohibited_suppliers is true, the API has false"},
+		{"Code Execution wanted off", securityProfileManaged{AiSupplyChainCodeExecution: true}, securityProfileSettings{}, aiMask("4"), "ai_supply_chain_code_execution is false, the API has true"},
+		{"Copyleft License wanted on", securityProfileManaged{AiSupplyChainCopyleftLicense: true}, securityProfileSettings{AiSupplyChainCopyleftLicense: true}, "0", "ai_supply_chain_copyleft_license is true, the API has false"},
+	}
+	for _, tt := range tests {
+		got := securityProfileStateMismatches(tt.want, securityProfileState{AiSupplyChain: tt.got}, tt.managed)
+		if !reflect.DeepEqual(got, []string{tt.msg}) {
+			t.Errorf("%s: %q, want [%q]", tt.name, got, tt.msg)
+		}
 	}
 }
 
@@ -546,6 +926,9 @@ func TestSameSettings(t *testing.T) {
 		{"SafeSearch", same(func(c *securityProfileSettings) { c.SafeSearch = false })},
 		{"File Inspection", same(func(c *securityProfileSettings) { c.FileInspection = false })},
 		{"Malware Analytics", same(func(c *securityProfileSettings) { c.MalwareAnalytics = false })},
+		{"Prohibited Suppliers", same(func(c *securityProfileSettings) { c.AiSupplyChainProhibitedSuppliers = true })},
+		{"Code Execution", same(func(c *securityProfileSettings) { c.AiSupplyChainCodeExecution = true })},
+		{"Copyleft License", same(func(c *securityProfileSettings) { c.AiSupplyChainCopyleftLicense = true })},
 		{"other file types", same(func(c *securityProfileSettings) { c.BlockedFileTypeIds = []int64{16, 22} })},
 		{"fewer file types", same(func(c *securityProfileSettings) { c.BlockedFileTypeIds = []int64{16} })},
 		{"no file types", same(func(c *securityProfileSettings) { c.BlockedFileTypeIds = nil })},
@@ -581,5 +964,60 @@ func TestSecurityProfileStepCarriesListId(t *testing.T) {
 				t.Errorf("carriesListId() of %s = %t, want %t", tt.body, got, tt.want)
 			}
 		})
+	}
+}
+
+// TestSecurityProfileManagedFill checks that an option that is not managed takes its own stored value, one option at a time: a mix-up between two
+// options of the same kind would not show if the stored values were all the same.
+func TestSecurityProfileManagedFill(t *testing.T) {
+	options := []struct {
+		name   string
+		stored securityProfileSettings
+		get    func(securityProfileSettings) bool
+		mgd    securityProfileManaged
+	}{
+		{"Single Sign-On", securityProfileSettings{SingleSignOn: true}, func(s securityProfileSettings) bool { return s.SingleSignOn }, securityProfileManaged{SingleSignOn: true}},
+		{"SafeSearch", securityProfileSettings{SafeSearch: true}, func(s securityProfileSettings) bool { return s.SafeSearch }, securityProfileManaged{SafeSearch: true}},
+		{"File Inspection", securityProfileSettings{FileInspection: true}, func(s securityProfileSettings) bool { return s.FileInspection }, securityProfileManaged{FileInspection: true}},
+		{"Malware Analytics", securityProfileSettings{MalwareAnalytics: true}, func(s securityProfileSettings) bool { return s.MalwareAnalytics }, securityProfileManaged{MalwareAnalytics: true}},
+		{"Prohibited Suppliers", securityProfileSettings{AiSupplyChainProhibitedSuppliers: true}, func(s securityProfileSettings) bool { return s.AiSupplyChainProhibitedSuppliers }, securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}},
+		{"Code Execution", securityProfileSettings{AiSupplyChainCodeExecution: true}, func(s securityProfileSettings) bool { return s.AiSupplyChainCodeExecution }, securityProfileManaged{AiSupplyChainCodeExecution: true}},
+		{"Copyleft License", securityProfileSettings{AiSupplyChainCopyleftLicense: true}, func(s securityProfileSettings) bool { return s.AiSupplyChainCopyleftLicense }, securityProfileManaged{AiSupplyChainCopyleftLicense: true}},
+	}
+	for _, o := range options {
+		t.Run(o.name, func(t *testing.T) {
+			// stored on and wanted off: it is managed, so the wanted value wins, and not managed, so the stored value does
+			if got := o.mgd.fill(securityProfileSettings{}, o.stored); o.get(got) {
+				t.Errorf("a managed option takes the stored value: %+v", got)
+			}
+			if got := (securityProfileManaged{}).fill(securityProfileSettings{}, o.stored); !o.get(got) {
+				t.Errorf("an option that is not managed does not take its stored value: %+v", got)
+			}
+			// the other options are not touched by it: with only this one stored, only this one is on, and with another one managed it stays so
+			for _, other := range options {
+				if other.name == o.name {
+					continue
+				}
+				got := other.mgd.fill(securityProfileSettings{}, o.stored)
+				if !o.get(got) || other.get(got) {
+					t.Errorf("%s managed, %s stored: %+v", other.name, o.name, got)
+				}
+			}
+		})
+	}
+}
+
+func TestDescribeAiSupplyChainMask(t *testing.T) {
+	for mask, want := range map[string]string{
+		"zz":                            `"zz"`,
+		"":                              `""`,
+		aiSupplyChainNotAString + "0)":  "(not a string: 0)",
+		aiSupplyChainNotAString + "[])": "(not a string: [])",
+		"a\"b\n":                        `"a\"b\n"`,
+		"(zz":                           `"(zz"`,
+	} {
+		if got := describeAiSupplyChainMask(mask); got != want {
+			t.Errorf("describeAiSupplyChainMask(%q) = %s, want %s", mask, got, want)
+		}
 	}
 }

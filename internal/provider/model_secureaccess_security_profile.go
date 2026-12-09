@@ -32,19 +32,22 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type SecurityProfile struct {
-	Id                   types.String `tfsdk:"id"`
-	Name                 types.String `tfsdk:"name"`
-	Type                 types.String `tfsdk:"type"`
-	ThreatCategoryId     types.Int64  `tfsdk:"threat_category_id"`
-	NotificationPageId   types.Int64  `tfsdk:"notification_page_id"`
-	SingleSignOn         types.Bool   `tfsdk:"single_sign_on"`
-	Decryption           types.String `tfsdk:"decryption"`
-	DoNotDecryptListId   types.Int64  `tfsdk:"do_not_decrypt_list_id"`
-	SafeSearch           types.Bool   `tfsdk:"safe_search"`
-	FileInspection       types.Bool   `tfsdk:"file_inspection"`
-	MalwareAnalytics     types.Bool   `tfsdk:"malware_analytics"`
-	BlockedFileTypeIds   types.Set    `tfsdk:"blocked_file_type_ids"`
-	AiSemanticInspection types.Bool   `tfsdk:"ai_semantic_inspection"`
+	Id                               types.String `tfsdk:"id"`
+	Name                             types.String `tfsdk:"name"`
+	Type                             types.String `tfsdk:"type"`
+	ThreatCategoryId                 types.Int64  `tfsdk:"threat_category_id"`
+	NotificationPageId               types.Int64  `tfsdk:"notification_page_id"`
+	SingleSignOn                     types.Bool   `tfsdk:"single_sign_on"`
+	Decryption                       types.String `tfsdk:"decryption"`
+	DoNotDecryptListId               types.Int64  `tfsdk:"do_not_decrypt_list_id"`
+	SafeSearch                       types.Bool   `tfsdk:"safe_search"`
+	FileInspection                   types.Bool   `tfsdk:"file_inspection"`
+	MalwareAnalytics                 types.Bool   `tfsdk:"malware_analytics"`
+	BlockedFileTypeIds               types.Set    `tfsdk:"blocked_file_type_ids"`
+	AiSupplyChainProhibitedSuppliers types.Bool   `tfsdk:"ai_supply_chain_prohibited_suppliers"`
+	AiSupplyChainCodeExecution       types.Bool   `tfsdk:"ai_supply_chain_code_execution"`
+	AiSupplyChainCopyleftLicense     types.Bool   `tfsdk:"ai_supply_chain_copyleft_license"`
+	AiSemanticInspection             types.Bool   `tfsdk:"ai_semantic_inspection"`
 }
 
 // End of section. //template:end types
@@ -180,7 +183,7 @@ func (data SecurityProfile) adjustBody(ctx context.Context, req string) string {
 	return req
 }
 
-// adjustRead reads Single Sign-On, Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics and File Type Blocking from the GET of the profile with `optionalFields`, see
+// adjustRead reads Single Sign-On, Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics, File Type Blocking and AI Supply Chain Blocking from the GET of the profile with `optionalFields`, see
 // securityProfileStateFromBody(). They are not flat fields of the profile and Decryption is the Web UI rule getDecryptionMode() applied to
 // three of them, so the generated reads do not apply. A full read (`prior` is nil, the import) reads every option. A partial read reads the
 // options that the state manages, so a change that was made outside of Terraform is a difference in the plan, and an option that is not set stays
@@ -204,7 +207,8 @@ func (data *SecurityProfile) adjustRead(ctx context.Context, res gjson.Result, p
 // ok is false if one of them is unknown (the plan of a value that is only known after another resource was applied).
 func (data SecurityProfile) settings() (s securityProfileSettings, m securityProfileManaged, ok bool) {
 	if data.SingleSignOn.IsUnknown() || data.Decryption.IsUnknown() || data.DoNotDecryptListId.IsUnknown() || data.SafeSearch.IsUnknown() ||
-		data.FileInspection.IsUnknown() || data.MalwareAnalytics.IsUnknown() || data.BlockedFileTypeIds.IsUnknown() {
+		data.FileInspection.IsUnknown() || data.MalwareAnalytics.IsUnknown() || data.BlockedFileTypeIds.IsUnknown() ||
+		data.AiSupplyChainProhibitedSuppliers.IsUnknown() || data.AiSupplyChainCodeExecution.IsUnknown() || data.AiSupplyChainCopyleftLicense.IsUnknown() {
 		return securityProfileSettings{}, securityProfileManaged{}, false
 	}
 	m = securityProfileManaged{
@@ -214,6 +218,10 @@ func (data SecurityProfile) settings() (s securityProfileSettings, m securityPro
 		FileInspection:     !data.FileInspection.IsNull(),
 		MalwareAnalytics:   !data.MalwareAnalytics.IsNull(),
 		BlockedFileTypeIds: !data.BlockedFileTypeIds.IsNull(),
+
+		AiSupplyChainProhibitedSuppliers: !data.AiSupplyChainProhibitedSuppliers.IsNull(),
+		AiSupplyChainCodeExecution:       !data.AiSupplyChainCodeExecution.IsNull(),
+		AiSupplyChainCopyleftLicense:     !data.AiSupplyChainCopyleftLicense.IsNull(),
 	}
 	// The list is managed if it is set, and with Enable Decryption, where no list is the list None
 	m.List = !data.DoNotDecryptListId.IsNull() || (m.Decryption && data.Decryption.ValueString() == securityProfileDecryptionEnabled)
@@ -223,6 +231,10 @@ func (data SecurityProfile) settings() (s securityProfileSettings, m securityPro
 		SafeSearch:       data.SafeSearch.ValueBool(),
 		FileInspection:   data.FileInspection.ValueBool(),
 		MalwareAnalytics: data.MalwareAnalytics.ValueBool(),
+
+		AiSupplyChainProhibitedSuppliers: data.AiSupplyChainProhibitedSuppliers.ValueBool(),
+		AiSupplyChainCodeExecution:       data.AiSupplyChainCodeExecution.ValueBool(),
+		AiSupplyChainCopyleftLicense:     data.AiSupplyChainCopyleftLicense.ValueBool(),
 	}
 	if !data.DoNotDecryptListId.IsNull() {
 		id := data.DoNotDecryptListId.ValueInt64()
@@ -243,7 +255,8 @@ func (data SecurityProfile) settings() (s securityProfileSettings, m securityPro
 func (data SecurityProfile) sameOptions(other SecurityProfile) bool {
 	return data.SingleSignOn.Equal(other.SingleSignOn) && data.Decryption.Equal(other.Decryption) && data.DoNotDecryptListId.Equal(other.DoNotDecryptListId) &&
 		data.SafeSearch.Equal(other.SafeSearch) && data.FileInspection.Equal(other.FileInspection) && data.MalwareAnalytics.Equal(other.MalwareAnalytics) &&
-		data.BlockedFileTypeIds.Equal(other.BlockedFileTypeIds)
+		data.BlockedFileTypeIds.Equal(other.BlockedFileTypeIds) && data.AiSupplyChainProhibitedSuppliers.Equal(other.AiSupplyChainProhibitedSuppliers) &&
+		data.AiSupplyChainCodeExecution.Equal(other.AiSupplyChainCodeExecution) && data.AiSupplyChainCopyleftLicense.Equal(other.AiSupplyChainCopyleftLicense)
 }
 
 // settingsToValidate returns the options of a configuration for ValidateConfig. A value that is not known yet, and an option that is not set,
@@ -286,6 +299,9 @@ func (data *SecurityProfile) setSettings(s securityProfileSettings) {
 	data.SafeSearch = types.BoolValue(s.SafeSearch)
 	data.FileInspection = types.BoolValue(s.FileInspection)
 	data.MalwareAnalytics = types.BoolValue(s.MalwareAnalytics)
+	data.AiSupplyChainProhibitedSuppliers = types.BoolValue(s.AiSupplyChainProhibitedSuppliers)
+	data.AiSupplyChainCodeExecution = types.BoolValue(s.AiSupplyChainCodeExecution)
+	data.AiSupplyChainCopyleftLicense = types.BoolValue(s.AiSupplyChainCopyleftLicense)
 	switch {
 	case len(s.BlockedFileTypeIds) > 0:
 		elements := make([]attr.Value, 0, len(s.BlockedFileTypeIds))
@@ -325,6 +341,15 @@ func (data *SecurityProfile) setManagedSettings(s securityProfileSettings) {
 	}
 	if !data.MalwareAnalytics.IsNull() {
 		data.MalwareAnalytics = types.BoolValue(s.MalwareAnalytics)
+	}
+	if !data.AiSupplyChainProhibitedSuppliers.IsNull() {
+		data.AiSupplyChainProhibitedSuppliers = types.BoolValue(s.AiSupplyChainProhibitedSuppliers)
+	}
+	if !data.AiSupplyChainCodeExecution.IsNull() {
+		data.AiSupplyChainCodeExecution = types.BoolValue(s.AiSupplyChainCodeExecution)
+	}
+	if !data.AiSupplyChainCopyleftLicense.IsNull() {
+		data.AiSupplyChainCopyleftLicense = types.BoolValue(s.AiSupplyChainCopyleftLicense)
 	}
 	if !data.BlockedFileTypeIds.IsNull() {
 		switch {
