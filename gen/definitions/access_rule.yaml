@@ -89,7 +89,7 @@ attributes:
       Priority of the Access Rule.
       This value is respected on creation, but not tracked afterwards.
       All rules with lower priorities must be created before this Access Rule.
-    example: 2
+    example: 1
     write_only: true
   - model_name: ruleIsEnabled
     tf_name: enabled

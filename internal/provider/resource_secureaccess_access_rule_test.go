@@ -107,7 +107,7 @@ func testAccSecureAccessAccessRuleConfig_all() string {
 	config += `	name = "my_access_rule"` + "\n"
 	config += `	description = "Allows access to internal network"` + "\n"
 	config += `	action = "allow"` + "\n"
-	config += `	priority = 2` + "\n"
+	config += `	priority = 1` + "\n"
 	config += `	enabled = true` + "\n"
 	config += `	source_network_object_ids = [secureaccess_network_object.test.id]` + "\n"
 	config += `	source_private_literals = ["192.168.0.1"]` + "\n"
