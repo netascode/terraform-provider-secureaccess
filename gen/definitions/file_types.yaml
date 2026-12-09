@@ -1,0 +1,44 @@
+# Manual data source
+# Read() - reads the hardcoded File Types, warns about names in `items` not found, as fromBody() drops them silently
+# This data source returns hardcoded values
+# Manual model
+# fileTypesStatic - hardcoded id/name/group of the File Types: 112 File Types in 9 File Type Groups (ids 16 to 127), taken from the file type catalog of the Web UI
+# fileTypesStaticBody() - returns fileTypesStatic as a JSON list of the File Types with the name of their File Type Group
+# APIBEHAVIOUR: these are the ids of the Web UI File Type Blocking of a Security Profile, they are not the ids of `secureaccess_dlp_file_types` (zip is 36 here)
+---
+name: File Types
+rest_endpoint: NOT_AVAILABLE
+doc_category: Secure
+no_resource: true
+no_import: true
+no_id: true
+is_bulk: true
+ds_description: >-
+  This resource reads File Types, the file types of the Web UI File Type Blocking of a Security Profile.\n
+  The File Types are hardcoded in the provider.
+  Their IDs are not the IDs of the `secureaccess_dlp_file_types` data source.\n
+  If `items` is empty, all File Types are returned, otherwise only the listed ones.\n
+attributes:
+  - tf_name: items
+    type: Map
+    description: >-
+      Map of File Types. The key of the map is the name of the individual File Type, which is its file extension.
+    map_key_example: avi
+    map_key_model_name: name
+    attributes:
+      - model_name: id
+        type: Int64
+        resource_id: true
+        description: ID of the File Type, as the Web UI File Type Blocking of a Security Profile uses it.
+        exclude_example: true
+        exclude_test: true
+      - model_name: groupId
+        tf_name: group_id
+        type: Int64
+        description: ID of the File Type Group the File Type belongs to.
+        computed: true
+      - model_name: groupName
+        tf_name: group
+        type: String
+        description: Name of the File Type Group the File Type belongs to, for example `Executables`.
+        computed: true
