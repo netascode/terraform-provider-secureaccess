@@ -16,6 +16,7 @@ attributes:
     data_source_query: true
   - model_name: description
     type: String
+    string_patterns: ['^[a-zA-Z0-9 .,_:/-]+$']
     description: Description of the Service Object Group.
     example: This is my service object group.
   - model_name: groups
