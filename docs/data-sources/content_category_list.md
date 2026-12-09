@@ -3,12 +3,12 @@
 page_title: "secureaccess_content_category_list Data Source - terraform-provider-secureaccess"
 subcategory: "Resources"
 description: |-
-  This data source reads the Content Category List.
+  This data source reads a Content Category List, found by its id, by its name, as the default one with is_default or as the default one of the secure web gateway with is_swg_default.
 ---
 
 # secureaccess_content_category_list (Data Source)
 
-This data source reads the Content Category List.
+This data source reads a Content Category List, found by its `id`, by its `name`, as the default one with `is_default` or as the default one of the secure web gateway with `is_swg_default`.
 
 ## Example Usage
 
@@ -24,9 +24,10 @@ data "secureaccess_content_category_list" "example" {
 ### Optional
 
 - `id` (String) Id of the object
+- `is_default` (Boolean) Specifies whether the Content Category List is the default one. Set it to `true` to find the default Content Category List, `false` is not supported.
+- `is_swg_default` (Boolean) Specifies whether the Content Category List is the default one for the secure web gateway (SWG). Set it to `true` to find the default Content Category List of the secure web gateway, `false` is not supported.
 - `name` (String) Name of the Content Category List.
 
 ### Read-Only
 
-- `is_default` (Boolean) Specifies whether the Content Category List is the default one.
 - `type` (String) Type of the Content Category List.
