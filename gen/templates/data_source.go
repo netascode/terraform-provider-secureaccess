@@ -26,6 +26,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/boolvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
@@ -139,6 +140,12 @@ func (d *{{camelCase .Name}}DataSource) Schema(ctx context.Context, req datasour
 					stringvalidator.OneOf({{range .EnumValues}}"{{.}}", {{end}}),
 				},
 				{{- end}}
+				{{- end}}
+				{{- if and .DataSourceQuery (eq .Type "Bool")}}
+				// A flag finds the one object that has it set, `false` would match all the others
+				Validators: []validator.Bool{
+					boolvalidator.Equals(true),
+				},
 				{{- end}}
 				{{- if isNestedListMapSet .}}
 				{{- $parentNestedMap := isNestedMap .}}
@@ -256,6 +263,34 @@ func (d *{{camelCase .Name}}DataSource) Read(ctx context.Context, req datasource
 
 	// Object found by a query attribute, it is not retrieved again by ID
 	var res secureaccess.Res
+	{{- if .NoGetById}}
+	if !config.Id.IsNull() {
+		// The API has no route to get one object, it is found in the list by its ID
+		// Client handles pagination and returns all items merged into a single list
+		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
+			return
+		}
+		if !items.IsArray() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", items.Type))
+			return
+		}
+		items.ForEach(func(k, v gjson.Result) bool {
+			if v.Get("{{$.ResourceIdModelName}}").String() == config.Id.ValueString() {
+				res.Result = v
+				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with id in the list", config.Id.ValueString()))
+				return false
+			}
+			return true
+		})
+
+		if !res.Exists() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with id: %v", config.Id.ValueString()))
+			return
+		}
+	}
+	{{- end}}
 	{{- range $index, $dataSourceAttribute := $dataSourceAttributes }}
 	if config.Id.IsNull() && !config.{{toGoName $dataSourceAttribute.TfName}}.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
@@ -268,22 +303,42 @@ func (d *{{camelCase .Name}}DataSource) Read(ctx context.Context, req datasource
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", items.Type))
 			return
 		}
+		{{- if eq $dataSourceAttribute.Type "Bool"}}
+		// A flag has to identify exactly one object, a second match is an error
+		matches := 0
+		{{- end}}
 		items.ForEach(func(k, v gjson.Result) bool {
 			if config.{{toGoName $dataSourceAttribute.TfName}}.
 				{{- if eq $dataSourceAttribute.Type "Int64" -}}ValueInt64()
+				{{- else if eq $dataSourceAttribute.Type "Bool" -}}ValueBool()
 				{{- else -}}ValueString(){{- end -}} == v.Get("{{range $dataSourceAttribute.DataPath}}{{.}}.{{end}}{{$dataSourceAttribute.ModelName}}").
 				{{- if eq $dataSourceAttribute.Type "Int64" -}}Int()
+				{{- else if eq $dataSourceAttribute.Type "Bool" -}}Bool()
 				{{- else -}}String(){{- end -}} {
+				{{- if eq $dataSourceAttribute.Type "Bool"}}
+				matches++
+				if matches > 1 {
+					return false
+				}
+				{{- end}}
 				config.Id = types.StringValue(v.Get("{{$.ResourceIdModelName}}").String())
 				res.Result = v
-				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with {{$dataSourceAttribute.TfName}} '%v', id: %v", config.Id.ValueString(), config.{{toGoName $dataSourceAttribute.TfName}}.{{if eq $dataSourceAttribute.Type "Int64"}}ValueInt64(){{else}}ValueString(){{end}}, config.Id.ValueString()))
+				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with {{$dataSourceAttribute.TfName}} '%v', id: %v", config.Id.ValueString(), config.{{toGoName $dataSourceAttribute.TfName}}.{{if eq $dataSourceAttribute.Type "Int64"}}ValueInt64(){{else if eq $dataSourceAttribute.Type "Bool"}}ValueBool(){{else}}ValueString(){{end}}, config.Id.ValueString()))
+				{{- if ne $dataSourceAttribute.Type "Bool"}}
 				return false
+				{{- end}}
 			}
 			return true
 		})
+		{{- if eq $dataSourceAttribute.Type "Bool"}}
+		if matches > 1 {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find a single object with {{$dataSourceAttribute.TfName}}: %v, more than one object matches", config.{{toGoName $dataSourceAttribute.TfName}}.ValueBool()))
+			return
+		}
+		{{- end}}
 
 		if config.Id.IsNull() {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with {{$dataSourceAttribute.TfName}}: %v", config.{{toGoName $dataSourceAttribute.TfName}}.{{if eq $dataSourceAttribute.Type "Int64"}}ValueInt64(){{else}}ValueString(){{end}}))
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with {{$dataSourceAttribute.TfName}}: %v", config.{{toGoName $dataSourceAttribute.TfName}}.{{if eq $dataSourceAttribute.Type "Int64"}}ValueInt64(){{else if eq $dataSourceAttribute.Type "Bool"}}ValueBool(){{else}}ValueString(){{end}}))
 			return
 		}
 	}

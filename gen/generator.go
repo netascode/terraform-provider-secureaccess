@@ -121,6 +121,7 @@ type YamlConfig struct {
 	AdjustRead          bool                  `yaml:"adjust_read"`
 	DeprecationMessage  string                `yaml:"deprecation_message"`
 	NoId                bool                  `yaml:"no_id"`
+	NoGetById           bool                  `yaml:"no_get_by_id"`
 	DelayOnCreate       int                   `yaml:"delay_on_create"`
 	DelayOnDelete       int                   `yaml:"delay_on_delete"`
 	ResourceIdModelName string                `yaml:"resource_id_model_name"`
@@ -664,6 +665,14 @@ func (attr *YamlConfigAttribute) init(parentGoTypeName string) error {
 		return fmt.Errorf("%q: `case_insensitive: true` can only be used with `type: String`", attr.TfName)
 	}
 
+	if attr.DataSourceQuery && attr.Type != "String" && attr.Type != "Int64" && attr.Type != "Bool" {
+		return fmt.Errorf("%q: `data_source_query: true` is only supported for the types String, Int64 and Bool, got %q", attr.TfName, attr.Type)
+	}
+
+	if attr.DataSourceQuery && len(attr.EnumValues) > 0 && attr.Type != "String" {
+		return fmt.Errorf("%q: `enum_values` cannot be combined with `data_source_query: true` for the type %q, only String is supported", attr.TfName, attr.Type)
+	}
+
 	if attr.ComputedRefreshValue && !attr.Computed {
 		return fmt.Errorf("%q: `computed_refresh_value: true` can only be used with `computed: true`", attr.TfName)
 	}
@@ -833,6 +842,20 @@ func validateBulk(config YamlConfig) error {
 	return nil
 }
 
+// validateNoGetById checks that a `no_get_by_id` definition only uses features supported by the data source template
+func validateNoGetById(config YamlConfig) error {
+	if !config.NoResource {
+		return fmt.Errorf("`no_get_by_id: true` is only supported for data sources, set `no_resource: true`")
+	}
+	if config.NoId || config.SettingsList || config.IsBulk || config.NoDataSource {
+		return fmt.Errorf("`no_get_by_id: true` cannot be combined with `no_id`, `settings_list`, `is_bulk` or `no_data_source`")
+	}
+	if !HasDataSourceQuery(config.Attributes) {
+		return fmt.Errorf("`no_get_by_id: true` requires at least one `data_source_query` attribute, the object is found in the list by its `id` like it is found by a query attribute")
+	}
+	return nil
+}
+
 func NewYamlConfig(bytes []byte) (YamlConfig, error) {
 	var config YamlConfig
 	var hasPutCreateDataQuery bool = false
@@ -866,6 +889,11 @@ func NewYamlConfig(bytes []byte) (YamlConfig, error) {
 	}
 	if config.IsBulk {
 		if err := validateBulk(config); err != nil {
+			return YamlConfig{}, err
+		}
+	}
+	if config.NoGetById {
+		if err := validateNoGetById(config); err != nil {
 			return YamlConfig{}, err
 		}
 	}
