@@ -32,6 +32,7 @@ import (
 type ThreatCategory struct {
 	Id                         types.String `tfsdk:"id"`
 	Name                       types.String `tfsdk:"name"`
+	IsSwgDefault               types.Bool   `tfsdk:"is_swg_default"`
 	Malware                    types.Bool   `tfsdk:"malware"`
 	CommandAndControlCallbacks types.Bool   `tfsdk:"command_and_control_callbacks"`
 	PhishingAttacks            types.Bool   `tfsdk:"phishing_attacks"`
@@ -63,6 +64,11 @@ func (data *ThreatCategory) fromBody(ctx context.Context, res gjson.Result) {
 		data.Name = types.StringValue(value.String())
 	} else {
 		data.Name = types.StringNull()
+	}
+	if value := res.Get("isSwgDefault"); value.Exists() {
+		data.IsSwgDefault = types.BoolValue(value.Bool())
+	} else {
+		data.IsSwgDefault = types.BoolNull()
 	}
 	if value := res.Get("malwareProtection"); value.Exists() {
 		data.Malware = types.BoolValue(value.Bool())

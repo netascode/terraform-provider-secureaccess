@@ -1,11 +1,13 @@
-# Data source only: a Threat Category is found by its `id` or by its `name`
+# Data source only: a Threat Category is found by its `id`, by its `name` or as the default one of the secure web gateway (`is_swg_default = true`, an error if no or more than one category has the flag)
 # Manual model
 # -> adjustRead() - reads the five options that the API does not return as fields from `categoryBits`: Potentially Harmful Domains, Newly Seen Domains,
 #                   Dynamic DNS, DNS Tunneling VPN and Cryptomining (the `model_name` of these attributes is made up, they are `tf_only`)
 # APIBEHAVIOUR: the route is case sensitive, `/policies/v2/threatCategories` answers 200 and the lowercase spelling answers 404
-# APIBEHAVIOUR: the list ignores `page` and `limit`, GET by id also returns `categories` (a lookup by `name` uses the list item, which has no `categories`)
+# APIBEHAVIOUR: the list ignores `page` and `limit`, GET by id also returns `categories` (a lookup by `name` or by `is_swg_default` uses the list item, which has no `categories`)
 # APIBEHAVIOUR: `categoryBits` is a hexadecimal string, bit N is `1 << N` of the whole number, the bit numbers are the ones of the Web UI and every other bit is ignored
-# Only the name and the options of the Web UI are exposed. Not exposed: `bundleTypeId`, `isDefault`, `isSwgDefault`, `superMalware`, `superBotnet` (the Web UI sets both from the options Malware and Command and Control Callbacks),
+# APIBEHAVIOUR: the list carries two default flags, `isDefault` (the category of the bundle 1, "Default Settings") and `isSwgDefault` (the category of the bundle 2, "Default Web Settings", the secure web gateway, which an Internet Security Profile uses).
+#               `isSwgDefault` is `null` on the other categories, the generated fromBody() reads a JSON null as `false`. Only `isSwgDefault` is exposed, `isDefault` is left out until a use for the category of the bundle 1 is known (a Private Access Security Profile, `bundleTypeId` 5, was seen with the category of the bundle 2 as well)
+# Only the name, the default flag of the secure web gateway and the options of the Web UI are exposed. Not exposed: `bundleTypeId`, `isDefault`, `superMalware`, `superBotnet` (the Web UI sets both from the options Malware and Command and Control Callbacks),
 #              `suspiciousResponseFiltering`, `ampScan`, `fileInspection`, `ipFiltering`, `malwareUrlProxy`, `urlProxyHttps`, `categories`, `categoryBits`, `organizationId`, `createdAt`, `modifiedAt` and `markedForDeletion`
 ---
 name: Threat Category
@@ -14,13 +16,18 @@ doc_category: Secure
 no_resource: true
 no_import: true
 adjust_read: true
-ds_description: This data source reads a Threat Category, found by its `id` or by its `name`.
+ds_description: This data source reads a Threat Category, found by its `id`, by its `name` or as the default one of the secure web gateway with `is_swg_default`.
 attributes:
   - model_name: name
     type: String
     description: Name of the Threat Category.
     data_source_query: true
     example: My Threat Category
+  - model_name: isSwgDefault
+    type: Bool
+    description: Specifies whether the Threat Category is the default one for the secure web gateway (SWG). Set it to `true` to find the default Threat Category of the secure web gateway, `false` is not supported.
+    data_source_query: true
+    example: true
   - model_name: malwareProtection
     tf_name: malware
     type: Bool

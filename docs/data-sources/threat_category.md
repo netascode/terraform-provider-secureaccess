@@ -3,12 +3,12 @@
 page_title: "secureaccess_threat_category Data Source - terraform-provider-secureaccess"
 subcategory: "Secure"
 description: |-
-  This data source reads a Threat Category, found by its id or by its name.
+  This data source reads a Threat Category, found by its id, by its name or as the default one of the secure web gateway with is_swg_default.
 ---
 
 # secureaccess_threat_category (Data Source)
 
-This data source reads a Threat Category, found by its `id` or by its `name`.
+This data source reads a Threat Category, found by its `id`, by its `name` or as the default one of the secure web gateway with `is_swg_default`.
 
 ## Example Usage
 
@@ -24,6 +24,7 @@ data "secureaccess_threat_category" "example" {
 ### Optional
 
 - `id` (String) Id of the object
+- `is_swg_default` (Boolean) Specifies whether the Threat Category is the default one for the secure web gateway (SWG). Set it to `true` to find the default Threat Category of the secure web gateway, `false` is not supported.
 - `name` (String) Name of the Threat Category.
 
 ### Read-Only

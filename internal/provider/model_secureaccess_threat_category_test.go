@@ -347,7 +347,7 @@ func TestThreatCategorySchema(t *testing.T) {
 	for name, a := range resp.Schema.Attributes {
 		names = append(names, name)
 		switch name {
-		case "id", "name":
+		case "id", "name", "is_swg_default":
 			if !a.IsOptional() || !a.IsComputed() || a.IsRequired() {
 				t.Errorf("%s is a query attribute and must be optional and computed, required=%t optional=%t computed=%t", name, a.IsRequired(), a.IsOptional(), a.IsComputed())
 			}
@@ -358,7 +358,7 @@ func TestThreatCategorySchema(t *testing.T) {
 		}
 	}
 	sort.Strings(names)
-	want := "command_and_control_callbacks,cryptomining,dns_tunneling_vpn,dynamic_dns,id,malware,name,newly_seen_domains,phishing_attacks,potentially_harmful_domains"
+	want := "command_and_control_callbacks,cryptomining,dns_tunneling_vpn,dynamic_dns,id,is_swg_default,malware,name,newly_seen_domains,phishing_attacks,potentially_harmful_domains"
 	if got := strings.Join(names, ","); got != want {
 		t.Errorf("attributes = %s\nwant       %s", got, want)
 	}
