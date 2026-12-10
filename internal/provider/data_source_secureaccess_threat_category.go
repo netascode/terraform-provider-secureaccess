@@ -159,7 +159,7 @@ func (d *ThreatCategoryDataSource) Read(ctx context.Context, req datasource.Read
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return
@@ -185,7 +185,7 @@ func (d *ThreatCategoryDataSource) Read(ctx context.Context, req datasource.Read
 	}
 	if config.Id.IsNull() && !config.IsSwgDefault.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

@@ -31,7 +31,7 @@ import (
 
 func TestAccSecureAccessAccessRule(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "name", "my_internal_network"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "name", "my_access_rule"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "description", "Allows access to internal network"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "action", "allow"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_rule.test", "enabled", "true"))
@@ -90,7 +90,7 @@ resource "secureaccess_service_object" test {
 
 func testAccSecureAccessAccessRuleConfig_minimum() string {
 	config := `resource "secureaccess_access_rule" "test" {` + "\n"
-	config += `	name = "my_internal_network"` + "\n"
+	config += `	name = "my_access_rule"` + "\n"
 	config += `	action = "allow"` + "\n"
 	config += `	log_level = "LOG_ALL"` + "\n"
 	config += `	traffic_type = "PRIVATE_NETWORK"` + "\n"
@@ -104,7 +104,7 @@ func testAccSecureAccessAccessRuleConfig_minimum() string {
 
 func testAccSecureAccessAccessRuleConfig_all() string {
 	config := `resource "secureaccess_access_rule" "test" {` + "\n"
-	config += `	name = "my_internal_network"` + "\n"
+	config += `	name = "my_access_rule"` + "\n"
 	config += `	description = "Allows access to internal network"` + "\n"
 	config += `	action = "allow"` + "\n"
 	config += `	priority = 1` + "\n"

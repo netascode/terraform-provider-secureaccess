@@ -44,6 +44,10 @@ func TestAccDataSourceSecureAccessPrivateResource(t *testing.T) {
 				Config: testAccDataSourceSecureAccessPrivateResourceConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
+			{
+				Config: testAccNamedDataSourceSecureAccessPrivateResourceConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
 		},
 	})
 }
@@ -75,6 +79,31 @@ func testAccDataSourceSecureAccessPrivateResourceConfig() string {
 	config += `
 		data "secureaccess_private_resource" "test" {
 			id = secureaccess_private_resource.test.id
+		}
+	`
+	return config
+}
+
+func testAccNamedDataSourceSecureAccessPrivateResourceConfig() string {
+	config := `resource "secureaccess_private_resource" "test" {` + "\n"
+	config += `	name = "my private resource"` + "\n"
+	config += `	description = "This is my private resource"` + "\n"
+	config += `	endpoint_connection_methods = [{` + "\n"
+	config += `		type = "client"` + "\n"
+	config += `		client_reachable_addresses = ["192.168.1.0/24"]` + "\n"
+	config += `	}]` + "\n"
+	config += `	addresses = [{` + "\n"
+	config += `		addresses = ["192.168.1.0/24"]` + "\n"
+	config += `		protocols_and_ports = [{` + "\n"
+	config += `			protocol = "HTTP/HTTPS"` + "\n"
+	config += `			ports = "443"` + "\n"
+	config += `		}]` + "\n"
+	config += `	}]` + "\n"
+	config += `}` + "\n"
+
+	config += `
+		data "secureaccess_private_resource" "test" {
+			name = secureaccess_private_resource.test.name
 		}
 	`
 	return config

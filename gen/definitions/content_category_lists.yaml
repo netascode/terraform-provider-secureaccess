@@ -1,6 +1,8 @@
 ---
 name: Content Category Lists
 rest_endpoint: /policies/v2/categorySettings
+paginator:
+  type: OffsetLimitListPagination
 doc_category: Resources
 no_resource: true
 no_import: true

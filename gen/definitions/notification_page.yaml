@@ -1,14 +1,8 @@
-# Data source only, fully generated: a Notification Page is found by its `id`, by its `name` or as the default one (`is_default = true`, an error if no or more than one page is the default)
-# APIBEHAVIOUR: the list ignores `page` (page 2 with a limit of one returned the only item again) and accepts `limit=1000&offset=0` (observed with one item on the int environment)
-# The list is read with a single request, the pinned go-secureaccess client registers `ListNoPagination` for `/policies/v2/landerSettings` (no `limit` and `offset` are sent)
-# APIBEHAVIOUR: GET by id returns the same fields as a list item plus `brandingImageUrl`, which is not exposed, so a lookup by `id` and by `name` fills the same attributes
-# APIBEHAVIOUR: `isSwgDefault` was `null` on the int environment, the generated fromBody() reads a JSON null as `false`. It is not a lookup, the only Notification Page that was seen (int and prod) has `isDefault` set and `isSwgDefault` null
-# Not exposed: the message, URL, e-mail and branding image id fields (`applicationWarnMessage`, `aupBlockMessage`, `aupBlockUrl`, `aupWarnMessage`, `brandingImageId`, `contactFormEmail`, `dlpBlockMessage`, `dlpBlockUrl`,
-#              `domainlistBlockMessage`, `domainlistBlockUrl`, `domainlistWarnMessage`, `fileTypeBlockMessage`, `fileTypeBlockUrl`, `phishBlockMessage`, `phishBlockUrl`, `securityBlockMessage`, `securityBlockUrl`),
-#              they were all `null` on the only Lander Setting in the list response of the int environment, so their types are not verified (a String attribute would read a JSON null as an empty string). Also not exposed: `brandingImageUrl`, `organizationId`, `createdAt`, `modifiedAt` and `markedForDeletion`
 ---
 name: Notification Page
 rest_endpoint: /policies/v2/landerSettings
+paginator:
+  type: ListNoPagination
 doc_category: Secure
 no_resource: true
 no_import: true
@@ -18,7 +12,7 @@ attributes:
     type: String
     description: Name of the Notification Page.
     data_source_query: true
-    example: My Notification Page
+    example: Default Settings
   - model_name: isDefault
     type: Bool
     description: Specifies whether the Notification Page is the default one. Set it to `true` to find the default Notification Page, `false` is not supported.

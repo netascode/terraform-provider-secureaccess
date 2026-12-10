@@ -1,9 +1,10 @@
-# Manual data source
-# APIBEHAVIOUR: no pagination, the response is a single JSON object, `regions` is a list in it and `bgp` is an object next to it
 # Not exposed: `bgp` (`asNumber`, `peerIPs` and `peerRange`) and `datacenters` of a region, a Network Tunnel Group needs only the `region` of a region
 ---
 name: Regions
 rest_endpoint: /deployments/v2/regions
+paginator:
+  type: KeyedNoPagination
+  items_path: regions
 doc_category: Connect
 no_resource: true
 no_import: true

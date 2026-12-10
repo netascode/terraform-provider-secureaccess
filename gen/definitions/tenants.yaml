@@ -2,6 +2,8 @@
 ---
 name: Tenants
 rest_endpoint: /admin/v2/tenants/lists?optionalFields=[\"organizationName\"]
+paginator:
+  type: ListNoPagination
 doc_category: Multi-Tenant
 no_resource: true
 no_import: true

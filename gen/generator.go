@@ -95,38 +95,49 @@ var templates = []t{
 }
 
 type YamlConfig struct {
-	Name                string                `yaml:"name"`
-	NoDataSource        bool                  `yaml:"no_data_source"`
-	NoResource          bool                  `yaml:"no_resource"`
-	NoImport            bool                  `yaml:"no_import"`
-	TfName              string                `yaml:"tf_name"`
-	RestEndpoint        string                `yaml:"rest_endpoint"`
-	PutCreate           bool                  `yaml:"put_create"`
-	PutDelete           bool                  `yaml:"put_delete"`
-	NoUpdate            bool                  `yaml:"no_update"`
-	PatchUpdateMerge    bool                  `yaml:"patch_update_merge"`
-	PatchUpdateJson     bool                  `yaml:"patch_update_json"`
-	NoDelete            bool                  `yaml:"no_delete"`
-	DsDescription       string                `yaml:"ds_description"`
-	ResDescription      string                `yaml:"res_description"`
-	DocCategory         string                `yaml:"doc_category"`
-	ExcludeTest         bool                  `yaml:"exclude_test"`
-	SkipTest            bool                  `yaml:"skip_test"`
-	SkipMinimumTest     bool                  `yaml:"skip_minimum_test"`
-	Attributes          []YamlConfigAttribute `yaml:"attributes"`
-	TestTags            []string              `yaml:"test_tags"`
-	TestPrerequisites   string                `yaml:"test_prerequisites"`
-	ImportNameQuery     bool                  `yaml:"import_name_query"`
-	AdjustBody          bool                  `yaml:"adjust_body"`
-	AdjustRead          bool                  `yaml:"adjust_read"`
-	DeprecationMessage  string                `yaml:"deprecation_message"`
-	NoId                bool                  `yaml:"no_id"`
-	NoGetById           bool                  `yaml:"no_get_by_id"`
-	DelayOnCreate       int                   `yaml:"delay_on_create"`
-	DelayOnDelete       int                   `yaml:"delay_on_delete"`
-	ResourceIdModelName string                `yaml:"resource_id_model_name"`
-	SettingsList        bool                  `yaml:"settings_list"`
-	IsBulk              bool                  `yaml:"is_bulk"`
+	Name                    string                `yaml:"name"`
+	NoDataSource            bool                  `yaml:"no_data_source"`
+	NoResource              bool                  `yaml:"no_resource"`
+	NoImport                bool                  `yaml:"no_import"`
+	TfName                  string                `yaml:"tf_name"`
+	RestEndpoint            string                `yaml:"rest_endpoint"`
+	PutCreate               bool                  `yaml:"put_create"`
+	PutDelete               bool                  `yaml:"put_delete"`
+	NoUpdate                bool                  `yaml:"no_update"`
+	PatchUpdateMerge        bool                  `yaml:"patch_update_merge"`
+	PatchUpdateJson         bool                  `yaml:"patch_update_json"`
+	NoDelete                bool                  `yaml:"no_delete"`
+	DsDescription           string                `yaml:"ds_description"`
+	ResDescription          string                `yaml:"res_description"`
+	DocCategory             string                `yaml:"doc_category"`
+	ExcludeTest             bool                  `yaml:"exclude_test"`
+	SkipTest                bool                  `yaml:"skip_test"`
+	SkipMinimumTest         bool                  `yaml:"skip_minimum_test"`
+	Attributes              []YamlConfigAttribute `yaml:"attributes"`
+	TestTags                []string              `yaml:"test_tags"`
+	TestPrerequisites       string                `yaml:"test_prerequisites"`
+	ImportNameQuery         bool                  `yaml:"import_name_query"`
+	AdjustBody              bool                  `yaml:"adjust_body"`
+	AdjustRead              bool                  `yaml:"adjust_read"`
+	DeprecationMessage      string                `yaml:"deprecation_message"`
+	NoId                    bool                  `yaml:"no_id"`
+	NoGetById               bool                  `yaml:"no_get_by_id"`
+	DelayOnCreate           int                   `yaml:"delay_on_create"`
+	DelayOnDelete           int                   `yaml:"delay_on_delete"`
+	ResourceIdModelName     string                `yaml:"resource_id_model_name"`
+	SettingsList            bool                  `yaml:"settings_list"`
+	IsBulk                  bool                  `yaml:"is_bulk"`
+	Paginator               *YamlConfigPaginator  `yaml:"paginator"`
+	DataSourceQueryReadById bool                  `yaml:"data_source_query_read_by_id"`
+}
+
+// YamlConfigPaginator selects the go-secureaccess Paginator reading all objects
+// from `rest_endpoint`.
+type YamlConfigPaginator struct {
+	Type      string `yaml:"type"`
+	ItemsPath string `yaml:"items_path"`
+	TotalPath string `yaml:"total_path"`
+	Limit     int64  `yaml:"limit"`
 }
 
 type YamlConfigAttribute struct {
@@ -850,6 +861,9 @@ func validateNoGetById(config YamlConfig) error {
 	if config.NoId || config.SettingsList || config.IsBulk || config.NoDataSource {
 		return fmt.Errorf("`no_get_by_id: true` cannot be combined with `no_id`, `settings_list`, `is_bulk` or `no_data_source`")
 	}
+	if config.DataSourceQueryReadById {
+		return fmt.Errorf("`no_get_by_id: true` cannot be combined with `data_source_query_read_by_id`, the API has no route to read the object by its ID")
+	}
 	if !HasDataSourceQuery(config.Attributes) {
 		return fmt.Errorf("`no_get_by_id: true` requires at least one `data_source_query` attribute, the object is found in the list by its `id` like it is found by a query attribute")
 	}
@@ -1039,9 +1053,7 @@ func main() {
 				configs[i].NoResource && t.path == "./gen/templates/resource.go" ||
 				configs[i].SkipTest && t.path == "./gen/templates/resource_test.go" ||
 				configs[i].NoResource && t.path == "./gen/templates/resource_test.go" ||
-				configs[i].NoResource && t.path == "./gen/templates/resource.tf" ||
-				// Data source test cannot be generated if there is no corresponding resource, except for bulk data sources
-				configs[i].NoResource && !configs[i].IsBulk && t.path == "./gen/templates/data_source_test.go" {
+				configs[i].NoResource && t.path == "./gen/templates/resource.tf" {
 				continue
 			}
 			renderTemplate(t.path, t.prefix+SnakeCase(configs[i].Name)+t.suffix, configs[i])
