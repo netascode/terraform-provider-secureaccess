@@ -83,10 +83,6 @@ func (d *NotificationPageDataSource) Schema(ctx context.Context, req datasource.
 					boolvalidator.Equals(true),
 				},
 			},
-			"is_swg_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Notification Page is the default one for the secure web gateway (SWG).").String,
-				Computed:            true,
-			},
 			"contact_form": schema.BoolAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the contact form is enabled.").String,
 				Computed:            true,

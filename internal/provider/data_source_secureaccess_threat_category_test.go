@@ -34,7 +34,7 @@ func TestAccDataSourceSecureAccessThreatCategory(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_threat_category.test", "id"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_threat_category.test", "name", "Default Web Settings"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_threat_category.test", "is_swg_default", "true"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_threat_category.test", "is_default", "true"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_threat_category.test", "malware"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_threat_category.test", "command_and_control_callbacks"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_threat_category.test", "phishing_attacks"))
@@ -47,7 +47,7 @@ func TestAccDataSourceSecureAccessThreatCategory(t *testing.T) {
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 			{
-				Config: testAccNamedByIsSwgDefaultDataSourceSecureAccessThreatCategoryConfig(),
+				Config: testAccNamedByIsDefaultDataSourceSecureAccessThreatCategoryConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -70,10 +70,10 @@ func testAccNamedDataSourceSecureAccessThreatCategoryConfig() string {
 	return config
 }
 
-func testAccNamedByIsSwgDefaultDataSourceSecureAccessThreatCategoryConfig() string {
+func testAccNamedByIsDefaultDataSourceSecureAccessThreatCategoryConfig() string {
 	config := `
 		data "secureaccess_threat_category" "test" {
-			is_swg_default = true
+			is_default = true
 		}
 	`
 	return config

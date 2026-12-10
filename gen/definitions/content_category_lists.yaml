@@ -1,3 +1,5 @@
+# `is_default` is the API flag `isSwgDefault` (`tf_name`), like in the Content Category List data source: the default of an Internet Security Profile ("Default Web Settings").
+# `isDefault` (the list of the bundle 1, "Default Settings") is not exposed, that list reads `is_default = false`
 ---
 name: Content Category Lists
 rest_endpoint: /policies/v2/categorySettings
@@ -28,7 +30,8 @@ attributes:
         type: String
         description: Type of the Content Category List.
         example: mixed
-      - model_name: isDefault
+      - model_name: isSwgDefault
+        tf_name: is_default
         type: Bool
         description: Specifies whether the Content Category List is the default one.
-        example: false
+        example: true

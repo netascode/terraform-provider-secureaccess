@@ -61,7 +61,7 @@ func (d *ThreatCategoryDataSource) Metadata(_ context.Context, req datasource.Me
 func (d *ThreatCategoryDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Threat Category, found by its `id`, by its `name` or as the default one of the secure web gateway with `is_swg_default`.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Threat Category, found by its `id`, by its `name` or as the default one with `is_default`.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -74,8 +74,8 @@ func (d *ThreatCategoryDataSource) Schema(ctx context.Context, req datasource.Sc
 				Optional:            true,
 				Computed:            true,
 			},
-			"is_swg_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Threat Category is the default one for the secure web gateway (SWG). Set it to `true` to find the default Threat Category of the secure web gateway, `false` is not supported.").String,
+			"is_default": schema.BoolAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Threat Category is the default one. Set it to `true` to find the default Threat Category, `false` is not supported.").String,
 				Optional:            true,
 				Computed:            true,
 				// A flag finds the one object that has it set, `false` would match all the others
@@ -123,7 +123,7 @@ func (d *ThreatCategoryDataSource) ConfigValidators(ctx context.Context) []datas
 		datasourcevalidator.ExactlyOneOf(
 			path.MatchRoot("id"),
 			path.MatchRoot("name"),
-			path.MatchRoot("is_swg_default"),
+			path.MatchRoot("is_default"),
 		),
 	}
 }
@@ -183,7 +183,7 @@ func (d *ThreatCategoryDataSource) Read(ctx context.Context, req datasource.Read
 			return
 		}
 	}
-	if config.Id.IsNull() && !config.IsSwgDefault.IsNull() {
+	if config.Id.IsNull() && !config.IsDefault.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
 		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
@@ -197,24 +197,24 @@ func (d *ThreatCategoryDataSource) Read(ctx context.Context, req datasource.Read
 		// A flag has to identify exactly one object, a second match is an error
 		matches := 0
 		items.ForEach(func(k, v gjson.Result) bool {
-			if config.IsSwgDefault.ValueBool() == v.Get("isSwgDefault").Bool() {
+			if config.IsDefault.ValueBool() == v.Get("isSwgDefault").Bool() {
 				matches++
 				if matches > 1 {
 					return false
 				}
 				config.Id = types.StringValue(v.Get("id").String())
 				res.Result = v
-				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with is_swg_default '%v', id: %v", config.Id.ValueString(), config.IsSwgDefault.ValueBool(), config.Id.ValueString()))
+				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with is_default '%v', id: %v", config.Id.ValueString(), config.IsDefault.ValueBool(), config.Id.ValueString()))
 			}
 			return true
 		})
 		if matches > 1 {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find a single object with is_swg_default: %v, more than one object matches", config.IsSwgDefault.ValueBool()))
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find a single object with is_default: %v, more than one object matches", config.IsDefault.ValueBool()))
 			return
 		}
 
 		if config.Id.IsNull() {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with is_swg_default: %v", config.IsSwgDefault.ValueBool()))
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with is_default: %v", config.IsDefault.ValueBool()))
 			return
 		}
 	}

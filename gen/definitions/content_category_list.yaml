@@ -1,7 +1,7 @@
-# Data source only, fully generated: a Content Category List is found by its `id`, by its `name` or as the default one (`is_default = true` or `is_swg_default = true`, an error if no or more than one list has the flag)
 # The API has no route to get one list, so the lookup by `id` uses the item of the list (`no_get_by_id`), like the lookups by `name` and by flag
-# APIBEHAVIOUR: the list carries two default flags, `isDefault` (the list of the bundle 1, "Default Settings") and `isSwgDefault` (the list of the bundle 2, "Default Web Settings", the secure web gateway). `isSwgDefault` is `null` on the other lists, the generated fromBody() reads a JSON null as `false`
-# The list is read with the default paginator of the client (offset/limit 1000), a response shorter than a page ends it, so a lookup by `id` sees every list
+# APIBEHAVIOUR: the list carries two default flags, `isDefault` (the list of the bundle 1, "Default Settings") and `isSwgDefault` (the list of the bundle 2, "Default Web Settings", which an Internet Security Profile uses). `isSwgDefault` is `null` on the other lists, the generated fromBody() reads a JSON null as `false`
+# The only use case of a user is to find the default list, so there is one attribute `is_default` and it is the API flag `isSwgDefault` (`tf_name`), the default of an Internet Security Profile
+# `isDefault` (bundle 1) is not exposed, the list of the bundle 1 reads `is_default = false`, find it by `name`
 # APIBEHAVIOUR: the system-provided list 9, which the Web UI sends for a Security Profile, is not in the list response
 ---
 name: Content Category List
@@ -12,7 +12,7 @@ doc_category: Resources
 no_resource: true
 no_import: true
 no_get_by_id: true
-ds_description: This data source reads a Content Category List, found by its `id`, by its `name`, as the default one with `is_default` or as the default one of the secure web gateway with `is_swg_default`.
+ds_description: This data source reads a Content Category List, found by its `id`, by its `name` or as the default one with `is_default`.
 attributes:
   - model_name: name
     type: String
@@ -23,13 +23,9 @@ attributes:
     type: String
     description: Type of the Content Category List.
     example: mixed
-  - model_name: isDefault
+  - model_name: isSwgDefault
+    tf_name: is_default
     type: Bool
     description: Specifies whether the Content Category List is the default one. Set it to `true` to find the default Content Category List, `false` is not supported.
-    data_source_query: true
-    example: true
-  - model_name: isSwgDefault
-    type: Bool
-    description: Specifies whether the Content Category List is the default one for the secure web gateway (SWG). Set it to `true` to find the default Content Category List of the secure web gateway, `false` is not supported.
     data_source_query: true
     example: true

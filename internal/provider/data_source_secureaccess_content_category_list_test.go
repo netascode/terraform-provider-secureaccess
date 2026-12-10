@@ -36,7 +36,6 @@ func TestAccDataSourceSecureAccessContentCategoryList(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_content_category_list.test", "name", "Default Web Settings"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_content_category_list.test", "type"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_content_category_list.test", "is_default", "true"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_content_category_list.test", "is_swg_default", "true"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -47,10 +46,6 @@ func TestAccDataSourceSecureAccessContentCategoryList(t *testing.T) {
 			},
 			{
 				Config: testAccNamedByIsDefaultDataSourceSecureAccessContentCategoryListConfig(),
-				Check:  resource.ComposeTestCheckFunc(checks...),
-			},
-			{
-				Config: testAccNamedByIsSwgDefaultDataSourceSecureAccessContentCategoryListConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -77,15 +72,6 @@ func testAccNamedByIsDefaultDataSourceSecureAccessContentCategoryListConfig() st
 	config := `
 		data "secureaccess_content_category_list" "test" {
 			is_default = true
-		}
-	`
-	return config
-}
-
-func testAccNamedByIsSwgDefaultDataSourceSecureAccessContentCategoryListConfig() string {
-	config := `
-		data "secureaccess_content_category_list" "test" {
-			is_swg_default = true
 		}
 	`
 	return config

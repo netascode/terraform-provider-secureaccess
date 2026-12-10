@@ -18,10 +18,6 @@ attributes:
     description: Specifies whether the Notification Page is the default one. Set it to `true` to find the default Notification Page, `false` is not supported.
     data_source_query: true
     example: true
-  - model_name: isSwgDefault
-    type: Bool
-    description: Specifies whether the Notification Page is the default one for the secure web gateway (SWG).
-    example: false
   - model_name: contactForm
     type: Bool
     description: Specifies whether the contact form is enabled.

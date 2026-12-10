@@ -30,5 +30,4 @@ data "secureaccess_notification_page" "example" {
 ### Read-Only
 
 - `contact_form` (Boolean) Specifies whether the contact form is enabled.
-- `is_swg_default` (Boolean) Specifies whether the Notification Page is the default one for the secure web gateway (SWG).
 - `show_diagnostic_info` (Boolean) Specifies whether diagnostic information is shown.
