@@ -3,12 +3,12 @@
 page_title: "secureaccess_threat_category Data Source - terraform-provider-secureaccess"
 subcategory: "Secure"
 description: |-
-  This data source reads a Threat Category, found by its id, by its name or as the default one with is_default.
+  This data source reads a Threat Category, found by its id or by its name.
 ---
 
 # secureaccess_threat_category (Data Source)
 
-This data source reads a Threat Category, found by its `id`, by its `name` or as the default one with `is_default`.
+This data source reads a Threat Category, found by its `id` or by its `name`.
 
 ## Example Usage
 
@@ -24,8 +24,7 @@ data "secureaccess_threat_category" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `is_default` (Boolean) Specifies whether the Threat Category is the default one. Set it to `true` to find the default Threat Category, `false` is not supported.
-- `name` (String) Name of the Threat Category.
+- `name` (String) Name of the Threat Category. The ones that come with the system are named `Default Settings` and `Default Web Settings`.
 
 ### Read-Only
 

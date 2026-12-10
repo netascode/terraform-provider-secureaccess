@@ -72,7 +72,7 @@ func (data *ContentCategoryList) fromBody(ctx context.Context, res gjson.Result)
 	} else {
 		data.Type = types.StringNull()
 	}
-	if value := res.Get("isSwgDefault"); value.Exists() {
+	if value := res.Get("isDefault"); value.Exists() {
 		data.IsDefault = types.BoolValue(value.Bool())
 	} else {
 		data.IsDefault = types.BoolNull()

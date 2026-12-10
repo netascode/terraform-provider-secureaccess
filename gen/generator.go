@@ -676,14 +676,6 @@ func (attr *YamlConfigAttribute) init(parentGoTypeName string) error {
 		return fmt.Errorf("%q: `case_insensitive: true` can only be used with `type: String`", attr.TfName)
 	}
 
-	if attr.DataSourceQuery && attr.Type != "String" && attr.Type != "Int64" && attr.Type != "Bool" {
-		return fmt.Errorf("%q: `data_source_query: true` is only supported for the types String, Int64 and Bool, got %q", attr.TfName, attr.Type)
-	}
-
-	if attr.DataSourceQuery && len(attr.EnumValues) > 0 && attr.Type != "String" {
-		return fmt.Errorf("%q: `enum_values` cannot be combined with `data_source_query: true` for the type %q, only String is supported", attr.TfName, attr.Type)
-	}
-
 	if attr.ComputedRefreshValue && !attr.Computed {
 		return fmt.Errorf("%q: `computed_refresh_value: true` can only be used with `computed: true`", attr.TfName)
 	}

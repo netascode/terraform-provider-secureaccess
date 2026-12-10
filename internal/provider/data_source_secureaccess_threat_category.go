@@ -23,12 +23,10 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/boolvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
@@ -61,7 +59,7 @@ func (d *ThreatCategoryDataSource) Metadata(_ context.Context, req datasource.Me
 func (d *ThreatCategoryDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Threat Category, found by its `id`, by its `name` or as the default one with `is_default`.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Threat Category, found by its `id` or by its `name`.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -70,18 +68,9 @@ func (d *ThreatCategoryDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Threat Category.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Threat Category. The ones that come with the system are named `Default Settings` and `Default Web Settings`.").String,
 				Optional:            true,
 				Computed:            true,
-			},
-			"is_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Threat Category is the default one. Set it to `true` to find the default Threat Category, `false` is not supported.").String,
-				Optional:            true,
-				Computed:            true,
-				// A flag finds the one object that has it set, `false` would match all the others
-				Validators: []validator.Bool{
-					boolvalidator.Equals(true),
-				},
 			},
 			"malware": schema.BoolAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Malware is enabled (Web UI Threat Categories, Malware).").String,
@@ -123,7 +112,6 @@ func (d *ThreatCategoryDataSource) ConfigValidators(ctx context.Context) []datas
 		datasourcevalidator.ExactlyOneOf(
 			path.MatchRoot("id"),
 			path.MatchRoot("name"),
-			path.MatchRoot("is_default"),
 		),
 	}
 }
@@ -180,41 +168,6 @@ func (d *ThreatCategoryDataSource) Read(ctx context.Context, req datasource.Read
 
 		if config.Id.IsNull() {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with name: %v", config.Name.ValueString()))
-			return
-		}
-	}
-	if config.Id.IsNull() && !config.IsDefault.IsNull() {
-		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
-			return
-		}
-		if !items.IsArray() {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", items.Type))
-			return
-		}
-		// A flag has to identify exactly one object, a second match is an error
-		matches := 0
-		items.ForEach(func(k, v gjson.Result) bool {
-			if config.IsDefault.ValueBool() == v.Get("isSwgDefault").Bool() {
-				matches++
-				if matches > 1 {
-					return false
-				}
-				config.Id = types.StringValue(v.Get("id").String())
-				res.Result = v
-				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with is_default '%v', id: %v", config.Id.ValueString(), config.IsDefault.ValueBool(), config.Id.ValueString()))
-			}
-			return true
-		})
-		if matches > 1 {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find a single object with is_default: %v, more than one object matches", config.IsDefault.ValueBool()))
-			return
-		}
-
-		if config.Id.IsNull() {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with is_default: %v", config.IsDefault.ValueBool()))
 			return
 		}
 	}

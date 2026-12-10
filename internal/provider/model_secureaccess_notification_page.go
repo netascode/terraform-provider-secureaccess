@@ -34,6 +34,7 @@ type NotificationPage struct {
 	Id                 types.String `tfsdk:"id"`
 	Name               types.String `tfsdk:"name"`
 	IsDefault          types.Bool   `tfsdk:"is_default"`
+	IsSwgDefault       types.Bool   `tfsdk:"is_swg_default"`
 	ContactForm        types.Bool   `tfsdk:"contact_form"`
 	ShowDiagnosticInfo types.Bool   `tfsdk:"show_diagnostic_info"`
 }
@@ -72,6 +73,11 @@ func (data *NotificationPage) fromBody(ctx context.Context, res gjson.Result) {
 		data.IsDefault = types.BoolValue(value.Bool())
 	} else {
 		data.IsDefault = types.BoolNull()
+	}
+	if value := res.Get("isSwgDefault"); value.Exists() {
+		data.IsSwgDefault = types.BoolValue(value.Bool())
+	} else {
+		data.IsSwgDefault = types.BoolNull()
 	}
 	if value := res.Get("contactForm"); value.Exists() {
 		data.ContactForm = types.BoolValue(value.Bool())
