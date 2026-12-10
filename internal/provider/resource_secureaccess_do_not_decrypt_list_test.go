@@ -295,7 +295,7 @@ func removeDestinationsOutsideTerraform(t *testing.T, listName string, destinati
 			t.Fatal(err)
 		}
 		ctx := context.Background()
-		lists, err := client.GetAll(ctx, "/policies/v2/doNotDecryptLists")
+		lists, err := client.GetAllWithPaginator(ctx, DoNotDecryptList{}.getPath(), DoNotDecryptList{}.getPaginator())
 		if err != nil {
 			t.Fatal(err)
 		}

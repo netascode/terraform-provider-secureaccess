@@ -73,6 +73,14 @@ func (data DoNotDecryptList) getPath() string {
 	return "/policies/v2/doNotDecryptLists"
 }
 
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorDoNotDecryptList = secureaccess.NewOffsetLimitListPagination()
+
+func (data DoNotDecryptList) getPaginator() secureaccess.Paginator {
+	return paginatorDoNotDecryptList
+}
+
 // End of section. //template:end getPath
 
 // Section below is generated&owned by "gen/generator.go". //template:begin toBody

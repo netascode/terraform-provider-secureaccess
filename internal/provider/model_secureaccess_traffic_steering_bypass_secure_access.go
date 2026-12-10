@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -31,9 +32,9 @@ import (
 
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
-type InternalDomain struct {
+type TrafficSteeringBypassSecureAccess struct {
 	Id                          types.String `tfsdk:"id"`
-	Domain                      types.String `tfsdk:"domain"`
+	Destination                 types.String `tfsdk:"destination"`
 	Description                 types.String `tfsdk:"description"`
 	IncludeAllMobileDevices     types.Bool   `tfsdk:"include_all_mobile_devices"`
 	IncludeAllVirtualAppliances types.Bool   `tfsdk:"include_all_virtual_appliances"`
@@ -44,21 +45,29 @@ type InternalDomain struct {
 
 // Section below is generated&owned by "gen/generator.go". //template:begin getPath
 
-func (data InternalDomain) getPath() string {
+func (data TrafficSteeringBypassSecureAccess) getPath() string {
 	return "/deployments/v2/internaldomains"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorTrafficSteeringBypassSecureAccess = secureaccess.NewPageLimitListPagination()
+
+func (data TrafficSteeringBypassSecureAccess) getPaginator() secureaccess.Paginator {
+	return paginatorTrafficSteeringBypassSecureAccess
 }
 
 // End of section. //template:end getPath
 
 // Section below is generated&owned by "gen/generator.go". //template:begin toBody
 
-func (data InternalDomain) toBody(ctx context.Context, state InternalDomain) string {
+func (data TrafficSteeringBypassSecureAccess) toBody(ctx context.Context, state TrafficSteeringBypassSecureAccess) string {
 	body := ""
 	if data.Id.ValueString() != "" {
 		body, _ = sjson.Set(body, "id", data.Id.ValueString())
 	}
-	if !data.Domain.IsNull() {
-		body, _ = sjson.Set(body, "domain", data.Domain.ValueString())
+	if !data.Destination.IsNull() {
+		body, _ = sjson.Set(body, "domain", data.Destination.ValueString())
 	}
 	if !data.Description.IsNull() {
 		body, _ = sjson.Set(body, "description", data.Description.ValueString())
@@ -79,13 +88,17 @@ func (data InternalDomain) toBody(ctx context.Context, state InternalDomain) str
 
 // End of section. //template:end toBody
 
+// Section below is generated&owned by "gen/generator.go". //template:begin toBodyPatchMerge
+
+// End of section. //template:end toBodyPatchMerge
+
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBody
 
-func (data *InternalDomain) fromBody(ctx context.Context, res gjson.Result) {
+func (data *TrafficSteeringBypassSecureAccess) fromBody(ctx context.Context, res gjson.Result) {
 	if value := res.Get("domain"); value.Exists() {
-		data.Domain = types.StringValue(value.String())
+		data.Destination = types.StringValue(value.String())
 	} else {
-		data.Domain = types.StringNull()
+		data.Destination = types.StringNull()
 	}
 	if value := res.Get("description"); value.Exists() {
 		data.Description = types.StringValue(value.String())
@@ -117,11 +130,11 @@ func (data *InternalDomain) fromBody(ctx context.Context, res gjson.Result) {
 // uncouple the provider from the exact values that the backend API might summon to replace nulls. (Such behavior might
 // easily change across versions of the backend API.) For List/Set/Map attributes, the func only updates the
 // "managed" elements, instead of all elements.
-func (data *InternalDomain) fromBodyPartial(ctx context.Context, res gjson.Result) {
-	if value := res.Get("domain"); value.Exists() && !data.Domain.IsNull() {
-		data.Domain = types.StringValue(value.String())
+func (data *TrafficSteeringBypassSecureAccess) fromBodyPartial(ctx context.Context, res gjson.Result) {
+	if value := res.Get("domain"); value.Exists() && !data.Destination.IsNull() {
+		data.Destination = types.StringValue(value.String())
 	} else {
-		data.Domain = types.StringNull()
+		data.Destination = types.StringNull()
 	}
 	if value := res.Get("description"); value.Exists() && !data.Description.IsNull() {
 		data.Description = types.StringValue(value.String())
@@ -151,7 +164,7 @@ func (data *InternalDomain) fromBodyPartial(ctx context.Context, res gjson.Resul
 
 // fromBodyUnknowns updates the Unknown Computed tfstate values from a JSON.
 // Known values are not changed (usual for Computed attributes with UseStateForUnknown or with Default).
-func (data *InternalDomain) fromBodyUnknowns(ctx context.Context, res gjson.Result) {
+func (data *TrafficSteeringBypassSecureAccess) fromBodyUnknowns(ctx context.Context, res gjson.Result) {
 }
 
 // End of section. //template:end fromBodyUnknowns
@@ -160,7 +173,11 @@ func (data *InternalDomain) fromBodyUnknowns(ctx context.Context, res gjson.Resu
 
 // End of section. //template:end toBodyPutDelete
 
-func (data InternalDomain) adjustBody(ctx context.Context, req string) string {
+func (data TrafficSteeringBypassSecureAccess) adjustBody(ctx context.Context, req string) string {
 	req, _ = sjson.Delete(req, "id")
 	return req
 }
+
+// Section below is generated&owned by "gen/generator.go". //template:begin adjustRead
+
+// End of section. //template:end adjustRead

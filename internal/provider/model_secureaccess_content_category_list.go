@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -42,6 +43,14 @@ type ContentCategoryList struct {
 
 func (data ContentCategoryList) getPath() string {
 	return "/policies/v2/categorySettings"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorContentCategoryList = secureaccess.NewOffsetLimitListPagination()
+
+func (data ContentCategoryList) getPaginator() secureaccess.Paginator {
+	return paginatorContentCategoryList
 }
 
 // End of section. //template:end getPath

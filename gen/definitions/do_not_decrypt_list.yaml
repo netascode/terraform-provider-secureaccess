@@ -32,6 +32,8 @@
 ---
 name: Do Not Decrypt List
 rest_endpoint: /policies/v2/doNotDecryptLists
+paginator:
+  type: OffsetLimitListPagination
 doc_category: Resources
 adjust_body: true
 ds_description: >-

@@ -28,18 +28,18 @@ import (
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSource
 
-func TestAccDataSourceSecureAccessInternalDomain(t *testing.T) {
+// The data source has no corresponding resource, the example of each query attribute identifies an object that exists on every tenant.
+// Only the query attributes are known, the other attributes are only checked to be set, as their values depend on the tenant.
+func TestAccDataSourceSecureAccessDLPBuiltinDataIdentifier(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_internal_domain.test", "domain", "mydomain.local"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_internal_domain.test", "description", "My Internal Domain"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_internal_domain.test", "include_all_mobile_devices", "false"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_internal_domain.test", "include_all_virtual_appliances", "false"))
+	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_dlp_builtin_data_identifier.test", "id"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_dlp_builtin_data_identifier.test", "name", "Aggressive Behavior"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccDataSourceSecureAccessInternalDomainPrerequisitesConfig + testAccDataSourceSecureAccessInternalDomainConfig(),
+				Config: testAccNamedDataSourceSecureAccessDLPBuiltinDataIdentifierConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -49,29 +49,14 @@ func TestAccDataSourceSecureAccessInternalDomain(t *testing.T) {
 // End of section. //template:end testAccDataSource
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
-
-const testAccDataSourceSecureAccessInternalDomainPrerequisitesConfig = `
-resource "secureaccess_site" "test" {
-  name = "my_internal_domain"
-}
-`
-
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig
 
-func testAccDataSourceSecureAccessInternalDomainConfig() string {
-	config := `resource "secureaccess_internal_domain" "test" {` + "\n"
-	config += `	domain = "mydomain.local"` + "\n"
-	config += `	description = "My Internal Domain"` + "\n"
-	config += `	include_all_mobile_devices = false` + "\n"
-	config += `	include_all_virtual_appliances = false` + "\n"
-	config += `	site_ids = [secureaccess_site.test.id]` + "\n"
-	config += `}` + "\n"
-
-	config += `
-		data "secureaccess_internal_domain" "test" {
-			id = secureaccess_internal_domain.test.id
+func testAccNamedDataSourceSecureAccessDLPBuiltinDataIdentifierConfig() string {
+	config := `
+		data "secureaccess_dlp_builtin_data_identifier" "test" {
+			name = "Aggressive Behavior"
 		}
 	`
 	return config

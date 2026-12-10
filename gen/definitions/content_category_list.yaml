@@ -1,6 +1,8 @@
 ---
 name: Content Category List
 rest_endpoint: /policies/v2/categorySettings
+paginator:
+  type: OffsetLimitListPagination
 doc_category: Resources
 no_resource: true
 no_import: true
@@ -9,7 +11,7 @@ attributes:
     type: String
     description: Name of the Content Category List.
     data_source_query: true
-    example: My Content Category List
+    example: Default Web Settings
   - model_name: type
     type: String
     description: Type of the Content Category List.

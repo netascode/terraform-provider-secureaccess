@@ -1,9 +1,10 @@
 # Manual resource
-# APIBEHAVIOUR: pages/limit pagination
 # APIBEHAVIOUR: siteID is used in API to manage the object, while originID is used when referenced by other resources
 ---
 name: Site
 rest_endpoint: /deployments/v2/sites
+paginator:
+  type: PageLimitListPagination
 doc_category: Deployments
 skip_minimum_test: true
 resource_id_model_name: siteId

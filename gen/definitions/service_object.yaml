@@ -1,6 +1,10 @@
 ---
 name: Service Object
 rest_endpoint: /policies/v2/objects/serviceObjects
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: results
+  total_path: count
 doc_category: Resources
 delay_on_delete: 4
 attributes:

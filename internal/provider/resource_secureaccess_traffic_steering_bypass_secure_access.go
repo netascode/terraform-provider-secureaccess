@@ -42,26 +42,26 @@ import (
 
 // Ensure provider defined types fully satisfy framework interfaces
 var (
-	_ resource.Resource                = &InternalDomainResource{}
-	_ resource.ResourceWithImportState = &InternalDomainResource{}
+	_ resource.Resource                = &TrafficSteeringBypassSecureAccessResource{}
+	_ resource.ResourceWithImportState = &TrafficSteeringBypassSecureAccessResource{}
 )
 
-func NewInternalDomainResource() resource.Resource {
-	return &InternalDomainResource{}
+func NewTrafficSteeringBypassSecureAccessResource() resource.Resource {
+	return &TrafficSteeringBypassSecureAccessResource{}
 }
 
-type InternalDomainResource struct {
+type TrafficSteeringBypassSecureAccessResource struct {
 	client *secureaccess.Client
 }
 
-func (r *InternalDomainResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_internal_domain"
+func (r *TrafficSteeringBypassSecureAccessResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_traffic_steering_bypass_secure_access"
 }
 
-func (r *InternalDomainResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+func (r *TrafficSteeringBypassSecureAccessResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internal Domain.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages a Traffic Steering Bypass Secure Access.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -71,8 +71,8 @@ func (r *InternalDomainResource) Schema(ctx context.Context, req resource.Schema
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"domain": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Domain name.").String,
+			"destination": schema.StringAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Destination name.").String,
 				Required:            true,
 			},
 			"description": schema.StringAttribute{
@@ -88,7 +88,7 @@ func (r *InternalDomainResource) Schema(ctx context.Context, req resource.Schema
 				Optional:            true,
 			},
 			"site_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Sites associated with the Internal Domain.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the associated Sites.").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
@@ -96,7 +96,7 @@ func (r *InternalDomainResource) Schema(ctx context.Context, req resource.Schema
 	}
 }
 
-func (r *InternalDomainResource) Configure(_ context.Context, req resource.ConfigureRequest, _ *resource.ConfigureResponse) {
+func (r *TrafficSteeringBypassSecureAccessResource) Configure(_ context.Context, req resource.ConfigureRequest, _ *resource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -108,8 +108,8 @@ func (r *InternalDomainResource) Configure(_ context.Context, req resource.Confi
 
 // Section below is generated&owned by "gen/generator.go". //template:begin create
 
-func (r *InternalDomainResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var plan InternalDomain
+func (r *TrafficSteeringBypassSecureAccessResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan TrafficSteeringBypassSecureAccess
 
 	// Read plan
 	diags := req.Plan.Get(ctx, &plan)
@@ -123,7 +123,7 @@ func (r *InternalDomainResource) Create(ctx context.Context, req resource.Create
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Create", plan.Id.ValueString()))
 
 	// Create object
-	body := plan.toBody(ctx, InternalDomain{})
+	body := plan.toBody(ctx, TrafficSteeringBypassSecureAccess{})
 	body = plan.adjustBody(ctx, body)
 	res, err := r.client.Post(ctx, plan.getPath(), body, reqMods...)
 	if err != nil {
@@ -145,8 +145,8 @@ func (r *InternalDomainResource) Create(ctx context.Context, req resource.Create
 
 // Section below is generated&owned by "gen/generator.go". //template:begin read
 
-func (r *InternalDomainResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var state InternalDomain
+func (r *TrafficSteeringBypassSecureAccessResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state TrafficSteeringBypassSecureAccess
 
 	// Read state
 	diags := req.State.Get(ctx, &state)
@@ -193,8 +193,8 @@ func (r *InternalDomainResource) Read(ctx context.Context, req resource.ReadRequ
 
 // Section below is generated&owned by "gen/generator.go". //template:begin update
 
-func (r *InternalDomainResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan, state InternalDomain
+func (r *TrafficSteeringBypassSecureAccessResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan, state TrafficSteeringBypassSecureAccess
 
 	// Read plan
 	diags := req.Plan.Get(ctx, &plan)
@@ -231,8 +231,8 @@ func (r *InternalDomainResource) Update(ctx context.Context, req resource.Update
 
 // Section below is generated&owned by "gen/generator.go". //template:begin delete
 
-func (r *InternalDomainResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state InternalDomain
+func (r *TrafficSteeringBypassSecureAccessResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state TrafficSteeringBypassSecureAccess
 
 	// Read state
 	diags := req.State.Get(ctx, &state)
@@ -258,7 +258,7 @@ func (r *InternalDomainResource) Delete(ctx context.Context, req resource.Delete
 // End of section. //template:end delete
 
 // Section below is generated&owned by "gen/generator.go". //template:begin import
-func (r *InternalDomainResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *TrafficSteeringBypassSecureAccessResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Parse import ID
 	var inputPattern = regexp.MustCompile(`^(?P<id>[^\s,]+?)$`)
 	match := inputPattern.FindStringSubmatch(req.ID)

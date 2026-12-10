@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -44,6 +45,14 @@ type NotificationPage struct {
 
 func (data NotificationPage) getPath() string {
 	return "/policies/v2/landerSettings"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorNotificationPage = secureaccess.NewListNoPagination()
+
+func (data NotificationPage) getPaginator() secureaccess.Paginator {
+	return paginatorNotificationPage
 }
 
 // End of section. //template:end getPath
