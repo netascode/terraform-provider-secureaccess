@@ -47,6 +47,10 @@ const (
 	securityProfileDecryptionDisabled                = "disabled"                   // Disable Decryption
 )
 
+// securityProfileSystemContentCategoryList is the `aupSettingGroupId` that the Web UI sends for a new Security Profile, the system-provided
+// Content Category List. No list of the Secure Access API returns it (GET `/policies/v2/categorySettings/9` answers 404), but a POST accepts it.
+const securityProfileSystemContentCategoryList = 9
+
 // securityProfileTypeOf returns the `type` of a Security Profile for the bundle type of the API: 2 is `internet`. 5 is a Private Access
 // profile, which this resource does not manage yet, and any other bundle type is `unknown`. The type is read from the API, so a profile of
 // another type shows as a difference (a replacement) in the plan.

@@ -99,6 +99,10 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				MarkdownDescription: helpers.NewAttributeDescription("ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.").String,
 				Required:            true,
 			},
+			"content_category_list_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Content Category List of the Security Profile. Can be looked up with the `secureaccess_content_category_list` data source. If it is not set, a new Security Profile gets the system-provided Content Category List and an existing one keeps its list.").String,
+				Optional:            true,
+			},
 			"notification_page_id": schema.Int64Attribute{
 				MarkdownDescription: helpers.NewAttributeDescription("ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.").String,
 				Required:            true,

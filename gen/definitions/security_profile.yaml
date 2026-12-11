@@ -2,7 +2,7 @@
 # -> ValidateConfig() - the Web UI locks: Single Sign-On (SSO) needs Enable Decryption, the Do Not Decrypt list only exists under Enable Decryption and Malware Analytics needs File Inspection. Also: list and file type ids above 0
 # -> Create(), Read(), Update() - POST, then PUTs for the options that the POST rejects (planSecurityProfileSettings() plans them from a GET of what the API stores), Read is a GET with `optionalFields`, the profile is read back after a write
 # Manual model
-# -> adjustBody() - removes `id` and, in an Update, the attributes with a fixed `value` from the body (the generated toBody() writes them into every body)
+# -> adjustBody() - removes `id` and, in an Update, the attributes with a fixed `value` from the body (the generated toBody() writes them into every body). In a Create it adds `aupSettingGroupId` 9 if `content_category_list_id` is not set
 # -> adjustRead() - reads the `tf_only` options from the embedded `policySetting` and `fileInspectionSetting` and from `settingGroupBypassInspectionGroupId`, see securityProfileStateFromBody() in helpers_security_profile.go. `decryption` is made up, the three AI Supply Chain Blocking options are the bits of one `aiSupplyChainCategories`
 #                   Reads `type` from `bundleTypeId`, see securityProfileTypeOf() in helpers_security_profile.go. `type` is made up too
 # An option that is not set is not managed (securityProfileManaged): it is null in the state, nothing is written for it and the value that the API stores stays. A full read (import) reads every option, a partial read the ones that are set
@@ -12,8 +12,9 @@
 # APIBEHAVIOUR: PUT is a partial update (`{}` is accepted). An unknown id of the Threat Category or of the Notification Page is rejected (POST 400 `Bundle error`, PUT 403)
 # APIBEHAVIOUR: `priority` is a position in one ordered list of all Security Profiles: POST inserts at the lower of the requested position and the number of profiles minus one, PUT moves the profile, DELETE closes the gap.
 #               The Web UI has no priority and creates a profile with priority 0 (the top, every other profile moves down), so it is a fixed value, sent on create only
-# APIBEHAVIOUR: the Web UI sends the system-provided `aupSettingGroupId` 9 and `landerSettingGroupId` 4 ("System-provided"). The lists of the data sources `secureaccess_content_category_list`
-#               and `secureaccess_notification_page` do not return them (GET `/policies/v2/landerSettings/4` answers 404)
+# APIBEHAVIOUR: the Web UI sends the system-provided `aupSettingGroupId` 9 and `landerSettingGroupId` 4 ("System-provided"), a POST with both creates the profile on the integration environment and on production.
+#               The lists of the data sources `secureaccess_content_category_list` and `secureaccess_notification_page` do not return them (they have `Default Settings` and `Default Web Settings`, and the page `Default Settings`),
+#               GET `/policies/v2/landerSettings/4` and GET `/policies/v2/categorySettings/9` answer 404. A Create without `content_category_list_id` sends 9 like the Web UI, an Update never sends it unless it is set and changed
 # APIBEHAVIOUR: renaming a profile leaves its policy setting behind after DELETE and the API cannot remove it (DELETE `/policies/v2/policysettings/{id}` answers 404), so a change of `name` replaces the profile.
 #               An empty name and a name of 300 characters are rejected (400). A POST with the name of an existing profile is rejected too (400 "Duplicate Entry. Setting with this same name already exists."), although existing profiles can share a name.
 #               `restrictionSettingId` is optional (the vendor guide: the default Tenant Control is used), the Web UI has no Tenant Control on a Security Profile
@@ -39,7 +40,7 @@
 #               A new profile has `0` (seen on int). A policy setting without the key or with `null` was not seen, it is read as `0`
 #               The resource sends the whole string in a request of its own, with the bit 1 of the first digit and the other digits as the API stores them (they are no option of the Web UI), and `0` if nothing is left. A string that is not `0` or 54 hexadecimal digits was not seen, it is read as all three options off and is not changed (an error if a change is wanted)
 # No data source: existing Security Profiles can share a name, so a lookup by name is ambiguous
-# Not exposed: `priority` (fixed value 0), `aupSettingGroupId` (fixed value 9),`restrictionSettingId`, `isDefault`, `isSwgDefault`, `isFwaasDefault`, `policySettingGroupId`,
+# Not exposed: `priority` (fixed value 0), `restrictionSettingId`, `isDefault`, `isSwgDefault`, `isFwaasDefault`, `policySettingGroupId`,
 #              `fileInspectionSettingGroupId`, `applicationAupSettingGroupId`, `fileTypeControlStatus` (part of `blocked_file_type_ids`), `fileTypeBlockedForUpload`,
 #              `intelligentProxy`, `intelligentProxyHttps`, `swgDisplayBlockPage` (part of `decryption`), `upIntelligentProxy`, `upIntelligentProxyHttps`, `ipFiltering`, `httpHeaderConstraints`, `httpHeaderContentLength`,
 #              `cdrDownload`, `exceptiondomainlistId`, `decryptExceptionCategories`, `reporting`, `disableLogging`, `disableReporting`, `whitelistOnly`, `trafficDirection`, `fileHashObjectId`, `restriction`, `organizationId`,
@@ -65,9 +66,6 @@ attributes:
   - model_name: priority
     type: Int64
     value: 0
-  - model_name: aupSettingGroupId
-    type: Int64
-    value: 9
   # Parameters
   - model_name: name
     type: String
@@ -98,6 +96,15 @@ attributes:
     description: ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.
     example: 123456
     test_value: data.secureaccess_threat_category.test.id
+  - model_name: aupSettingGroupId
+    tf_name: content_category_list_id
+    type: Int64
+    write_changes_only: true
+    description: >-
+      ID of the Content Category List of the Security Profile. Can be looked up with the `secureaccess_content_category_list` data source.
+      If it is not set, a new Security Profile gets the system-provided Content Category List and an existing one keeps its list.
+    example: 234567
+    test_value: data.secureaccess_content_category_list.test.id
   - model_name: landerSettingGroupId
     tf_name: notification_page_id
     type: Int64
@@ -203,6 +210,10 @@ attributes:
 
 test_prerequisites: |-
   data "secureaccess_threat_category" "test" {
+    name = "Default Web Settings"
+  }
+
+  data "secureaccess_content_category_list" "test" {
     name = "Default Web Settings"
   }
 

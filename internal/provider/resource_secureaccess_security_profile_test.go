@@ -66,6 +66,10 @@ data "secureaccess_threat_category" "test" {
   name = "Default Web Settings"
 }
 
+data "secureaccess_content_category_list" "test" {
+  name = "Default Web Settings"
+}
+
 data "secureaccess_notification_page" "test" {
   name = "Default Settings"
 }
@@ -94,6 +98,7 @@ func testAccSecureAccessSecurityProfileConfig_all() string {
 	config += `	name = "my_security_profile"` + "\n"
 	config += `	type = "internet"` + "\n"
 	config += `	threat_category_id = data.secureaccess_threat_category.test.id` + "\n"
+	config += `	content_category_list_id = data.secureaccess_content_category_list.test.id` + "\n"
 	config += `	notification_page_id = data.secureaccess_notification_page.test.id` + "\n"
 	config += `	single_sign_on = false` + "\n"
 	config += `	decryption = "end_user_notification_only"` + "\n"
@@ -123,6 +128,9 @@ type testAccSecureAccessSecurityProfileOptions struct {
 	fileTypeCount    string // number of IDs in fileTypes
 	list             string // expression of the Do Not Decrypt list, empty for none and "-" to leave it out
 	listId           string // value of the expression, to check
+
+	// Content Category List: "default" sets the one of the data source, an empty field leaves it out of the configuration (it is not managed and not in the state)
+	contentCategory string
 
 	// AI Supply Chain Blocking: "true" or "false", an empty field leaves the option out of the configuration (it is not managed and not in the state)
 	aiProhibitedSuppliers string
@@ -171,6 +179,9 @@ func (o testAccSecureAccessSecurityProfileOptions) config(prerequisites string) 
 	if o.list != "" && o.list != "-" {
 		config += `  do_not_decrypt_list_id = ` + o.list + "\n"
 	}
+	if o.contentCategory == "default" {
+		config += `  content_category_list_id = data.secureaccess_content_category_list.test.id` + "\n"
+	}
 	for _, ai := range []struct{ name, value string }{
 		{"ai_supply_chain_prohibited_suppliers", o.aiProhibitedSuppliers},
 		{"ai_supply_chain_code_execution", o.aiCodeExecution},
@@ -215,6 +226,11 @@ func (o testAccSecureAccessSecurityProfileOptions) checks(extra ...resource.Test
 	} else {
 		checks = append(checks, resource.TestCheckResourceAttr(name, "do_not_decrypt_list_id", o.listId))
 	}
+	if o.contentCategory == "default" {
+		checks = append(checks, resource.TestCheckResourceAttrPair(name, "content_category_list_id", "data.secureaccess_content_category_list.test", "id"))
+	} else {
+		checks = append(checks, resource.TestCheckNoResourceAttr(name, "content_category_list_id"))
+	}
 	return resource.ComposeTestCheckFunc(append(checks, extra...)...)
 }
 
@@ -254,6 +270,10 @@ func TestAccSecureAccessSecurityProfile_Sequential(t *testing.T) {
 			// step 11: only SafeSearch is set, the other options are left out and are not managed: they are not in the state, nothing is written for them
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "true", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
 			// step 12: no option is set, SafeSearch is not managed any more and keeps its value in the API
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "-", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
+			// step 13: the Content Category List is set to the one of the data source: a PUT changes it from the system-provided one that the Create sent
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "-", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-", contentCategory: "default"}),
+			// step 14: the Content Category List is not set any more: it is not managed, nothing is written and it is not in the state
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "-", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
 		},
 	})

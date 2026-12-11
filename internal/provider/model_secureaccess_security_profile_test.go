@@ -27,11 +27,13 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-// TestSecurityProfileAdjustBody checks the one thing that adjustBody decides: a Create (no ID yet) keeps the body, as the POST needs
-// the fixed values, and an Update removes `id` and the fixed values `bundleTypeId`, `priority` and `aupSettingGroupId` but keeps
+// TestSecurityProfileAdjustBody checks the two things that adjustBody decides. A Create (no ID yet) keeps the body, as the POST needs the fixed
+// values, and adds the system-provided Content Category List `aupSettingGroupId` 9 if the body has none. An Update removes `id` and the fixed
+// values `bundleTypeId` and `priority`, keeps `aupSettingGroupId` if there is one (it is only there if `content_category_list_id` changed) and keeps
 // everything else. The bodies are literals, the ids are made up.
 func TestSecurityProfileAdjustBody(t *testing.T) {
-	const create = `{"bundleTypeId":2,"priority":0,"aupSettingGroupId":9,"name":"my_security_profile","securitySettingGroupId":11,"landerSettingGroupId":33}`
+	const create = `{"bundleTypeId":2,"priority":0,"name":"my_security_profile","securitySettingGroupId":11,"landerSettingGroupId":33}`
+	const createWithList = `{"bundleTypeId":2,"priority":0,"aupSettingGroupId":500,"name":"my_security_profile","securitySettingGroupId":11,"landerSettingGroupId":33}`
 
 	tests := []struct {
 		name string
@@ -39,12 +41,14 @@ func TestSecurityProfileAdjustBody(t *testing.T) {
 		body string
 		want string
 	}{
-		{"update removes id and the fixed values", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"aupSettingGroupId":9,"landerSettingGroupId":44}`, `{"landerSettingGroupId":44}`},
-		{"update keeps the attributes that changed", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"aupSettingGroupId":9,"securitySettingGroupId":12,"landerSettingGroupId":44}`, `{"securitySettingGroupId":12,"landerSettingGroupId":44}`},
-		{"update with nothing else is an empty body", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"aupSettingGroupId":9}`, `{}`},
-		{"create with an unknown ID keeps the body", types.StringUnknown(), create, create},
-		{"create with a null ID keeps the body", types.StringNull(), create, create},
-		{"create with an empty ID keeps the body", types.StringValue(""), create, create},
+		{"update removes id and the fixed values", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"landerSettingGroupId":44}`, `{"landerSettingGroupId":44}`},
+		{"update keeps the attributes that changed", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"securitySettingGroupId":12,"landerSettingGroupId":44}`, `{"securitySettingGroupId":12,"landerSettingGroupId":44}`},
+		{"update keeps the Content Category List that changed", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"aupSettingGroupId":500}`, `{"aupSettingGroupId":500}`},
+		{"update with nothing else is an empty body", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0}`, `{}`},
+		{"create without a Content Category List adds the system-provided one", types.StringUnknown(), create, create[:len(create)-1] + `,"aupSettingGroupId":9}`},
+		{"create with a null ID adds it too", types.StringNull(), create, create[:len(create)-1] + `,"aupSettingGroupId":9}`},
+		{"create with an empty ID adds it too", types.StringValue(""), create, create[:len(create)-1] + `,"aupSettingGroupId":9}`},
+		{"create keeps the Content Category List that is set", types.StringUnknown(), createWithList, createWithList},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

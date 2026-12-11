@@ -16,17 +16,18 @@ This resource manages an Internet Security Profile.
 
 ```terraform
 resource "secureaccess_security_profile" "example" {
-  name                   = "my_security_profile"
-  type                   = "internet"
-  threat_category_id     = 123456
-  notification_page_id   = 345678
-  single_sign_on         = true
-  decryption             = "enabled"
-  do_not_decrypt_list_id = 567890
-  safe_search            = true
-  file_inspection        = true
-  malware_analytics      = true
-  blocked_file_type_ids  = [16]
+  name                     = "my_security_profile"
+  type                     = "internet"
+  threat_category_id       = 123456
+  content_category_list_id = 234567
+  notification_page_id     = 345678
+  single_sign_on           = true
+  decryption               = "enabled"
+  do_not_decrypt_list_id   = 567890
+  safe_search              = true
+  file_inspection          = true
+  malware_analytics        = true
+  blocked_file_type_ids    = [16]
 }
 ```
 
@@ -47,6 +48,7 @@ resource "secureaccess_security_profile" "example" {
 - `ai_supply_chain_copyleft_license` (Boolean) Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License). If the API accepts the value but does not store it, the provider reports an error.
 - `ai_supply_chain_prohibited_suppliers` (Boolean) Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers). If the API accepts the value but does not store it, the provider reports an error.
 - `blocked_file_type_ids` (Set of Number) IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).
+- `content_category_list_id` (Number) ID of the Content Category List of the Security Profile. Can be looked up with the `secureaccess_content_category_list` data source. If it is not set, a new Security Profile gets the system-provided Content Category List and an existing one keeps its list.
 - `decryption` (String) Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.
   - Choices: `enabled`, `end_user_notification_only`, `disabled`
 - `do_not_decrypt_list_id` (Number) ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None.

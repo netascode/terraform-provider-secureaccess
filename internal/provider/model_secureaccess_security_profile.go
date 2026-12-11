@@ -36,6 +36,7 @@ type SecurityProfile struct {
 	Name                             types.String `tfsdk:"name"`
 	Type                             types.String `tfsdk:"type"`
 	ThreatCategoryId                 types.Int64  `tfsdk:"threat_category_id"`
+	ContentCategoryListId            types.Int64  `tfsdk:"content_category_list_id"`
 	NotificationPageId               types.Int64  `tfsdk:"notification_page_id"`
 	SingleSignOn                     types.Bool   `tfsdk:"single_sign_on"`
 	Decryption                       types.String `tfsdk:"decryption"`
@@ -69,12 +70,14 @@ func (data SecurityProfile) toBody(ctx context.Context, state SecurityProfile) s
 	}
 	body, _ = sjson.Set(body, "bundleTypeId", 2)
 	body, _ = sjson.Set(body, "priority", 0)
-	body, _ = sjson.Set(body, "aupSettingGroupId", 9)
 	if !data.Name.IsNull() && data.Name != state.Name {
 		body, _ = sjson.Set(body, "name", data.Name.ValueString())
 	}
 	if !data.ThreatCategoryId.IsNull() && data.ThreatCategoryId != state.ThreatCategoryId {
 		body, _ = sjson.Set(body, "securitySettingGroupId", data.ThreatCategoryId.ValueInt64())
+	}
+	if !data.ContentCategoryListId.IsNull() && data.ContentCategoryListId != state.ContentCategoryListId {
+		body, _ = sjson.Set(body, "aupSettingGroupId", data.ContentCategoryListId.ValueInt64())
 	}
 	if !data.NotificationPageId.IsNull() && data.NotificationPageId != state.NotificationPageId {
 		body, _ = sjson.Set(body, "landerSettingGroupId", data.NotificationPageId.ValueInt64())
@@ -100,6 +103,11 @@ func (data *SecurityProfile) fromBody(ctx context.Context, res gjson.Result) {
 		data.ThreatCategoryId = types.Int64Value(value.Int())
 	} else {
 		data.ThreatCategoryId = types.Int64Null()
+	}
+	if value := res.Get("aupSettingGroupId"); value.Exists() {
+		data.ContentCategoryListId = types.Int64Value(value.Int())
+	} else {
+		data.ContentCategoryListId = types.Int64Null()
 	}
 	if value := res.Get("landerSettingGroupId"); value.Exists() {
 		data.NotificationPageId = types.Int64Value(value.Int())
@@ -133,6 +141,11 @@ func (data *SecurityProfile) fromBodyPartial(ctx context.Context, res gjson.Resu
 		data.ThreatCategoryId = types.Int64Value(value.Int())
 	} else {
 		data.ThreatCategoryId = types.Int64Null()
+	}
+	if value := res.Get("aupSettingGroupId"); value.Exists() && !data.ContentCategoryListId.IsNull() {
+		data.ContentCategoryListId = types.Int64Value(value.Int())
+	} else {
+		data.ContentCategoryListId = types.Int64Null()
 	}
 	if value := res.Get("landerSettingGroupId"); value.Exists() && !data.NotificationPageId.IsNull() {
 		data.NotificationPageId = types.Int64Value(value.Int())
@@ -169,15 +182,18 @@ func (data *SecurityProfile) fromBodyUnknowns(ctx context.Context, res gjson.Res
 
 // End of section. //template:end toBodyPutDelete
 
-// adjustBody removes `id` and, in an Update, the fixed values `bundleTypeId`, `priority` and `aupSettingGroupId` from the body.
-// toBody() writes them into every body, and the ID is only known once the Security Profile exists, so an empty ID is a Create
-// (POST, which needs the fixed values). An Update must not move the profile (`priority`) or replace the Content Category List
-// of an imported profile (`aupSettingGroupId`).
+// adjustBody removes `id` and, in an Update, the fixed values `bundleTypeId` and `priority` from the body. toBody() writes them into every body,
+// and the ID is only known once the Security Profile exists, so an empty ID is a Create (POST, which needs the fixed values). An Update must not
+// move the profile (`priority`). The POST needs a Content Category List: a Create without `content_category_list_id` sends the system-provided
+// one, like the Web UI. An Update only has `aupSettingGroupId` if `content_category_list_id` is set and changed, otherwise the list stays.
 func (data SecurityProfile) adjustBody(ctx context.Context, req string) string {
 	if data.Id.ValueString() == "" {
+		if !gjson.Get(req, "aupSettingGroupId").Exists() {
+			req, _ = sjson.Set(req, "aupSettingGroupId", securityProfileSystemContentCategoryList)
+		}
 		return req
 	}
-	for _, key := range []string{"id", "bundleTypeId", "priority", "aupSettingGroupId"} {
+	for _, key := range []string{"id", "bundleTypeId", "priority"} {
 		req, _ = sjson.Delete(req, key)
 	}
 	return req
