@@ -555,6 +555,22 @@ func validateAccessRuleConditions(ctx context.Context, config tfsdk.Config, diag
 		}
 	}
 
+	// A ZTNA enrolled device source is enforced by the ZTNA engine only, which
+	// cannot target network objects, service objects, security group tags or
+	// literals: plan allows them, apply fails with a generic 400.
+	if accessRuleConfigured(configured[accessRuleSource], "source_zta_enrolled_device_types") {
+		allowed := map[string]bool{
+			"destination_private_resource_ids":       true,
+			"destination_private_resource_group_ids": true,
+			"destination_private_resource_types":     true,
+		}
+		for _, c := range configured[accessRuleDestination] {
+			if !allowed[c.tfName] {
+				diags.AddAttributeError(path.Root(c.tfName), "Invalid Attribute Combination", fmt.Sprintf("%s is not supported with source_zta_enrolled_device_types; a ZTNA client device rule can only target private resources, private resource groups or private resource types.", c.tfName))
+			}
+		}
+	}
+
 	// Destination geolocations
 	if accessRuleConfigured(configured[accessRuleDestination], "destination_geolocations") {
 		if actionKnown && action != "block" {
