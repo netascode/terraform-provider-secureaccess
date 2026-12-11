@@ -1,0 +1,141 @@
+# Names of the attributes (the sketch of the review): the `comment` of a destination is `description`, `decryptExceptionCategories` is `content_categories` and its `categoryId` is `id`. The API names are the `model_name`s.
+# Manual resource: Create(), Read(), Update(), ModifyPlan() and ValidateConfig() are hand-written, the schema, toBody(), fromBody() and fromBodyPartial() are generated
+# Data source: Read() is hand-written, a list is found by `id` or by `name`, the object is taken from the list response, the schema and fromBody() are generated
+# -> adjustBody(): `destinations` is required on create, also if there are none. The content categories are written as a list of ids (`decryptExceptionCategories`), while the generated body has objects
+# -> Create(): at most 500 destinations are accepted on create, the rest is added with updates
+# -> Read(): the destinations are read from the destination list `exceptiondomainlistId` with destinationListReadDestinations() and put into the body as `destinations` before fromBody() and fromBodyPartial(), like the destination list does, the same in the data source.
+#    A `comment` that is null or empty is dropped from them first: the configuration cannot hold an empty comment and the generated fromBody() would read a null as an empty string (how the API returns a missing comment is not known)
+# -> Create(), Update(): at the end the object and the destination list are read again, to fill the `id` of every destination (the PUT and POST answers have no destinations)
+# -> Update(): PUT takes `add*`/`remove*` lists instead of full lists, Update() builds them from state vs. plan (applications and categories can only be added, CIDR blocks cannot be removed, see below)
+# -> ModifyPlan(): warns about a plan that removes applications, categories or CIDR blocks, Update() refuses it, the API cannot do it
+# -> ValidateConfig(): a destination that is listed more than once is rejected, a set cannot express that (the same destination with two comments)
+# `string_patterns` of `destination` reject empty values, whitespace, uppercase letters, URLs, a trailing dot and malformed IPv4 addresses or CIDR blocks
+# APIBEHAVIOUR: GET does not return the destinations (only `totalDomains` and `totalIps`), they are read from the destination list `exceptiondomainlistId`
+# APIBEHAVIOUR: GET does not return the applications (only `totalApplications`), they are `write_only` and tracked in the Terraform state
+# APIBEHAVIOUR: GET returns `decryptExceptionCategories` as a list of `{categoryId, name}` (also in the list response, which the data source uses; observed on the int environment), while create takes a list of ids and update takes `addDecryptExceptionCategories`
+#               with ids: `id` (the `categoryId` of the API) is configured, `name` is computed, adjustBody() turns the objects into the list of ids
+# APIBEHAVIOUR: response JSON is not wrapped, list endpoint returns a bare array
+# APIBEHAVIOUR: the ids of the content categories are the `categoryId` of GET /policies/v2/categories (72 is "Academic Fraud", 415 is "Adult"). The content_categories data source reads /reports/v2/categories, whose `id` is another one (47 is
+#               "Academic Fraud" there, and 47 is "Software/Technology" for a list): its `legacyid` is the one used here (checked for all 179 categories, 175 have the same label), but the data source does not return it, so it cannot supply test values
+# APIBEHAVIOUR: adding a destination that exists updates its comment, adding it without a comment keeps the old comment
+# APIBEHAVIOUR: PUT `removeDestinations` removes domain names and most IP addresses (together in one request, with or without the comment of the destination), but never a CIDR block: it answers 400 "destination '...' not found" for
+#               every one (observed for /16, /24 and /25 blocks, a /32 block is stored as the plain address). It answers "not found" for a few IP addresses as well although the list holds them (observed for 10.10.10.10, 8.8.4.4, 10.20.30.42,
+#               10.60.0.42 and 10.60.1.42, every time, 18 others were removed; a `type`, an empty comment, a plain string or the `id` instead of the value change nothing). Update() then fails with the answer of the API and says that the list has to be replaced
+# APIBEHAVIOUR: the destination list behind the object (`exceptiondomainlistId`) cannot be used to remove them: DELETE on it answers 400 "Update linked lists through HTTPS Bypass or Do Not Decrypt." (it worked on 2026-11-09 and answered 400 on 2026-11-30)
+# APIBEHAVIOUR: DELETE of a list that holds CIDR blocks or IP addresses that cannot be removed works (204, then 404, observed 2026-11-30), so replacing the list is a way out
+# APIBEHAVIOUR: removing a destination that does not exist is an error, Update() checks the destination list and leaves such destinations out (a destination that is in the list is not left out, the error is returned)
+# APIBEHAVIOUR: domain names are stored in lowercase, URLs are rejected, a failed PUT does not change anything
+# APIBEHAVIOUR: applications and categories can be added, but not removed, and neither can CIDR blocks (see above): PUT rejects `removeApplications` and `removeDecryptExceptionCategories` with 400 "is not an allowed field",
+#               also together with other changes, PATCH is not routed, and the application list behind the object (`exceptionapplicationlistId`) cannot be read through /policies/v2/applicationLists.
+#               The API documentation lists the remove fields. Observed on the int environment, assumed for production.
+# -> ModifyPlan() warns about a plan that removes them (also when the comment of a CIDR block is removed, which removes and adds it again), Update() refuses it with an error before it sends anything, the way out is `terraform apply -replace`
+---
+name: Do Not Decrypt List
+rest_endpoint: /policies/v2/doNotDecryptLists
+paginator:
+  type: OffsetLimitListPagination
+doc_category: Resources
+adjust_body: true
+ds_description: >-
+  This data source reads a Do Not Decrypt List, found by its `id` or by its `name`.
+  The Secure Access API does not return the applications of a list, therefore they are always empty.
+res_description: >-
+  This resource manages a Do Not Decrypt List. The destinations are read from the destination list behind it. Only the destinations
+  and the content categories of the configuration are managed: one that is removed outside of Terraform is detected, one that is added
+  outside of it is not. The Secure Access API does not return the applications of a list, therefore changes made to them outside of
+  Terraform are not detected and they are not populated by `terraform import`. `terraform import` reads all content categories of
+  the list, so the configuration of an imported list has to contain all of them, as they cannot be removed.
+  Applications and content categories can be added to an existing list, but not removed: the API does not allow it, and it cannot remove
+  CIDR blocks from a list either (nor the description of one, which is removed and added again). A configuration that removes them is rejected on apply, replace the list instead
+  (`terraform apply -replace=<resource address>`), which creates a new list with a new id. The API also fails to remove some IP addresses
+  (it answers that the destination is not found, although the list holds it), the apply then fails and the list has to be replaced as well.
+attributes:
+  - model_name: name
+    type: String
+    mandatory: true
+    description: Name of the Do Not Decrypt List.
+    example: my_do_not_decrypt_list
+    data_source_query: true
+    string_max_length: 1024
+  - model_name: destinations
+    type: Set
+    description: Destinations that are excluded from decryption, domain names (in lowercase), IPv4 addresses or CIDR blocks. URLs are not supported. Large lists are split into multiple requests automatically.
+    attributes:
+      - model_name: id
+        type: Int64
+        description: Unique identifier for the destination.
+        computed: true
+        computed_refresh_value: true
+        exclude_example: true
+        exclude_test: true
+      - model_name: destination
+        type: String
+        description: The destination value, a domain name in lowercase, an IPv4 address or an IPv4 CIDR block. URLs, whitespace and a trailing dot are not allowed.
+        example: example.com
+        id: true
+        mandatory: true
+        string_patterns:
+          - '^[^\s\v\p{Z}\x{85}]+$'
+          - '^\P{Lu}+$'
+          - '^[^/]+$|^[0-9.]+/[0-9]{1,2}$'
+          - '[^.]$'
+          - '[^0-9./]|^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:/(?:3[0-2]|[12]?[0-9]))?$'
+      - model_name: comment
+        tf_name: description
+        type: String
+        description: Description of the destination. The API calls it a comment.
+        example: This is a description of the destination.
+        string_min_length: 1
+        string_max_length: 255
+  - model_name: applications
+    type: Set
+    write_only: true
+    ds_description: Always empty, the Secure Access API does not return the applications of a list.
+    element_type: Int64
+    description: IDs of the applications that are excluded from decryption. They can be added to an existing list, but not removed.
+    example: 101
+    exclude_test: true
+  - model_name: decryptExceptionCategories
+    tf_name: content_categories
+    type: Set
+    description: Content categories that are excluded from decryption. They can be added to an existing list, but not removed.
+    ds_description: Content categories that are excluded from decryption.
+    attributes:
+      - model_name: categoryId
+        tf_name: id
+        type: Int64
+        description: ID of the content category, the `categoryId` of the policies API. It is not the id that the `secureaccess_content_categories` data source returns for the same category, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.
+        example: 72
+        id: true
+        mandatory: true
+      - model_name: name
+        type: String
+        description: Name of the content category.
+        computed: true
+        computed_refresh_value: true
+        exclude_example: true
+        exclude_test: true
+  # RO
+  - model_name: isDefault
+    type: Bool
+    description: Specifies whether this is the default Do Not Decrypt List.
+    computed: true
+    exclude_test: true
+  - model_name: totalDomains
+    type: Int64
+    description: Number of domains in the Do Not Decrypt List.
+    computed: true
+    computed_refresh_value: true
+    exclude_test: true
+  - model_name: totalIps
+    type: Int64
+    description: Number of IP addresses in the Do Not Decrypt List.
+    computed: true
+    computed_refresh_value: true
+    exclude_test: true
+  - model_name: totalApplications
+    type: Int64
+    description: Number of applications in the Do Not Decrypt List.
+    computed: true
+    computed_refresh_value: true
+    exclude_test: true
