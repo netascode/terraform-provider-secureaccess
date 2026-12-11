@@ -568,6 +568,19 @@ func validateAccessRuleConditions(ctx context.Context, config tfsdk.Config, diag
 		}
 	}
 
+	// `warn` only enforces on category- and application-based destinations: the
+	// API schema keeps DESTINATION_LIST, network objects, service objects and
+	// inline literals for allow, block and isolate, and answers a warn rule that
+	// names one of them with a generic 400 at apply time (netascode/…#43).
+	if trafficTypeKnown && actionKnown && trafficType == accessRulePublicInternet && action == "warn" {
+		for _, c := range configured[accessRuleDestination] {
+			if c.group != groupCategory && c.group != groupApplication {
+				diags.AddAttributeError(path.Root(c.tfName), "Invalid Attribute Combination",
+					fmt.Sprintf("%s is not supported with action \"warn\": warn only enforces on content categories, applications and their lists.", c.tfName))
+			}
+		}
+	}
+
 	if trafficTypeKnown && actionKnown && trafficType == accessRulePrivateNetwork && (action == "warn" || action == "isolate") {
 		diags.AddAttributeError(path.Root("action"), "Invalid Attribute Combination", fmt.Sprintf("action %q is only supported with traffic_type %q.", action, accessRulePublicInternet))
 	}
