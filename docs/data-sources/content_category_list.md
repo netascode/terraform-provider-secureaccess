@@ -24,9 +24,8 @@ data "secureaccess_content_category_list" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `name` (String) Name of the Content Category List. The ones that come with the system are named `Default Settings` and `Default Web Settings`.
+- `name` (String) Name of the Content Category List. The one that comes with the system is named `Default Web Settings`.
 
 ### Read-Only
 
-- `is_default` (Boolean) Specifies whether the Content Category List is the default one.
 - `type` (String) Type of the Content Category List.

@@ -12,14 +12,10 @@ ds_description: This data source reads a Content Category List, found by its `id
 attributes:
   - model_name: name
     type: String
-    description: Name of the Content Category List. The ones that come with the system are named `Default Settings` and `Default Web Settings`.
+    description: Name of the Content Category List. The one that comes with the system is named `Default Web Settings`.
     data_source_query: true
     example: Default Web Settings
   - model_name: type
     type: String
     description: Type of the Content Category List.
     example: mixed
-  - model_name: isDefault
-    type: Bool
-    description: Specifies whether the Content Category List is the default one.
-    example: false

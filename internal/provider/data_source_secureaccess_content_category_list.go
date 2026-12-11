@@ -68,16 +68,12 @@ func (d *ContentCategoryListDataSource) Schema(ctx context.Context, req datasour
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Content Category List. The ones that come with the system are named `Default Settings` and `Default Web Settings`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Content Category List. The one that comes with the system is named `Default Web Settings`.").String,
 				Optional:            true,
 				Computed:            true,
 			},
 			"type": schema.StringAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Type of the Content Category List.").String,
-				Computed:            true,
-			},
-			"is_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Content Category List is the default one.").String,
 				Computed:            true,
 			},
 		},
