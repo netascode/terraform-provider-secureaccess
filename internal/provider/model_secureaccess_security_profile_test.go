@@ -43,6 +43,7 @@ func TestSecurityProfileAdjustBody(t *testing.T) {
 	}{
 		{"update removes id and the fixed values", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"landerSettingGroupId":44}`, `{"landerSettingGroupId":44}`},
 		{"update keeps the attributes that changed", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"securitySettingGroupId":12,"landerSettingGroupId":44}`, `{"securitySettingGroupId":12,"landerSettingGroupId":44}`},
+		{"update keeps a name that changed", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"name":"my_security_profile_renamed"}`, `{"name":"my_security_profile_renamed"}`},
 		{"update keeps the Content Category List that changed", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0,"aupSettingGroupId":500}`, `{"aupSettingGroupId":500}`},
 		{"update with nothing else is an empty body", types.StringValue("77"), `{"id":"77","bundleTypeId":2,"priority":0}`, `{}`},
 		{"create without a Content Category List adds the system-provided one", types.StringUnknown(), create, create[:len(create)-1] + `,"aupSettingGroupId":9}`},

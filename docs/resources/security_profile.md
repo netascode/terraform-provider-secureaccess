@@ -36,7 +36,7 @@ resource "secureaccess_security_profile" "example" {
 
 ### Required
 
-- `name` (String) Name of the Security Profile (Web UI Profile name). A change of the name replaces the Security Profile.
+- `name` (String) Name of the Security Profile (Web UI Profile name).
 - `notification_page_id` (Number) ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.
 - `threat_category_id` (Number) ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.
 - `type` (String) Type of the Security Profile. A Security Profile of the type `internet` is an Internet Security Profile. A change of the type replaces the Security Profile.

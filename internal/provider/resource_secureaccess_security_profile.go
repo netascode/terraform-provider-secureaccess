@@ -76,13 +76,10 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Security Profile (Web UI Profile name). A change of the name replaces the Security Profile.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Security Profile (Web UI Profile name).").String,
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.RegexMatches(regexp.MustCompile(`^.+$`), ""),
-				},
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"type": schema.StringAttribute{
