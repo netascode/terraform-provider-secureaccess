@@ -73,15 +73,15 @@ func (d *DLPCustomDataIdentifierDataSource) Schema(ctx context.Context, req data
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Description of the DLP Custom Identifier.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Description of the DLP Custom Data Identifier.").String,
 				Computed:            true,
 			},
 			"unique_threshold": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether to count only unique matches.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether only unique matches are counted.").String,
 				Computed:            true,
 			},
 			"threshold_ranges": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Threshold ranges for the custom data identifier.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Threshold ranges for the DLP Custom Data Identifier.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -94,19 +94,19 @@ func (d *DLPCustomDataIdentifierDataSource) Schema(ctx context.Context, req data
 							Computed:            true,
 						},
 						"severity": schema.StringAttribute{
-							MarkdownDescription: "Severity level of the threshold range. One of [\"very-low\", \"low\", \"medium\", \"high\", \"critical\"] or any custom value.'",
+							MarkdownDescription: "Severity level of the threshold range. One of [\"very-low\", \"low\", \"medium\", \"high\", \"critical\"] or any custom value.",
 							Computed:            true,
 						},
 					},
 				},
 			},
 			"terms": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Terms for the custom data identifier. `terms` and/or `patterns` must be provided.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Terms for the DLP Custom Data Identifier. `terms` and/or `patterns` must be provided.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"patterns": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The set of regex patterns for the custom data identifier. Each pattern must be at least three characters long and cannot start with ^ or end with $.  `terms` and/or `patterns` must be provided.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Regex patterns for the DLP Custom Data Identifier. Each pattern must be at least three characters long and cannot start with ^ or end with $. `terms` and/or `patterns` must be provided.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -158,7 +158,7 @@ func (d *DLPCustomDataIdentifierDataSource) Read(ctx context.Context, req dataso
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

@@ -2,11 +2,14 @@
 ---
 name: Tenants
 rest_endpoint: /admin/v2/tenants/lists?optionalFields=[\"organizationName\"]
+paginator:
+  type: ListNoPagination
 doc_category: Multi-Tenant
 no_resource: true
 no_import: true
 no_id: true
 is_bulk: true
+skip_test: true
 ds_description: >-
   This data source reads Tenants (organizations) managed by the Cisco Secure Access organization.\n
   If `items` is empty, all Tenants are returned, otherwise only the listed ones.\n
@@ -22,6 +25,6 @@ attributes:
         tf_name: id
         type: Int64
         resource_id: true
-        description: Organization Id of the Tenant.
+        description: Organization ID of the Tenant.
         exclude_example: true
         exclude_test: true

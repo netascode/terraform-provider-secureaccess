@@ -1,6 +1,8 @@
 ---
 name: DLP AI Guardrails Data Identifiers
 rest_endpoint: /policies/v2/dlp/aiGuardrails/dataIdentifiers
+paginator:
+  type: ListNoPagination
 doc_category: Secure
 no_resource: true
 no_import: true
@@ -19,6 +21,6 @@ attributes:
       - model_name: id
         type: String
         resource_id: true
-        description: Id of the DLP AI Guardrails Data Identifier.
+        description: ID of the DLP AI Guardrails Data Identifier.
         exclude_example: true
         exclude_test: true

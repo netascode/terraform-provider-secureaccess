@@ -66,7 +66,7 @@ func (d *TenantsDataSource) Schema(ctx context.Context, req datasource.SchemaReq
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Organization Id of the Tenant.",
+							MarkdownDescription: "Organization ID of the Tenant.",
 							Computed:            true,
 						},
 					},
@@ -105,7 +105,7 @@ func (d *TenantsDataSource) Read(ctx context.Context, req datasource.ReadRequest
 
 	urlPath := config.getPath()
 	// Client handles pagination and returns all items merged into a single list
-	res, err := d.client.GetAll(ctx, urlPath, reqMods...)
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return

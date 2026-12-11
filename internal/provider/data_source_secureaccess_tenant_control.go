@@ -73,11 +73,11 @@ func (d *TenantControlDataSource) Schema(ctx context.Context, req datasource.Sch
 				Computed:            true,
 			},
 			"is_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether this is the default Tenant Control.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Tenant Control is the default one.").String,
 				Computed:            true,
 			},
 			"is_legacy": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether this is a legacy Tenant Control.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Tenant Control is a legacy one.").String,
 				Computed:            true,
 			},
 		},
@@ -123,7 +123,7 @@ func (d *TenantControlDataSource) Read(ctx context.Context, req datasource.ReadR
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

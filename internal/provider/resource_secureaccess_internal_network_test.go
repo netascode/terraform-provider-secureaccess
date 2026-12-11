@@ -92,7 +92,7 @@ resource "secureaccess_network_tunnel_group" "test" {
   tunnel_id_format_email = "my_prefix"
   preshared_key = "t3stingTunn3lNow"
   routing_type = "static"
-  routing_network_cidrs = ["192.168.10.0/24"]
+  static_network_cidrs = ["192.168.10.0/24"]
 }
 `
 

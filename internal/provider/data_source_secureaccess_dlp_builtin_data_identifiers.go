@@ -66,7 +66,7 @@ func (d *DLPBuiltinDataIdentifiersDataSource) Schema(ctx context.Context, req da
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							MarkdownDescription: "Id of the DLP Builtin Data Identifier.",
+							MarkdownDescription: "ID of the DLP Builtin Data Identifier.",
 							Computed:            true,
 						},
 					},
@@ -105,7 +105,7 @@ func (d *DLPBuiltinDataIdentifiersDataSource) Read(ctx context.Context, req data
 
 	urlPath := config.getPath()
 	// Client handles pagination and returns all items merged into a single list
-	res, err := d.client.GetAll(ctx, urlPath, reqMods...)
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return

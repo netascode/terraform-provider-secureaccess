@@ -24,6 +24,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -77,28 +78,28 @@ func (r *SiteResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				Required:            true,
 			},
 			"internal_network_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of internal networks that are associated with the Site.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of internal networks that are associated with the Site.").String,
 				Computed:            true,
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"origin_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The origin ID of the Site.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Origin ID of the Site.").String,
 				Computed:            true,
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"virtual_appliances_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of virtual appliances that are associated with the Site.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of virtual appliances that are associated with the Site.").String,
 				Computed:            true,
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The type of the Site.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of the Site.").String,
 				Computed:            true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
@@ -151,6 +152,8 @@ func (r *SiteResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 	plan.Id = types.StringValue(res.Get("siteId").String())
 	plan.fromBodyUnknowns(ctx, res.Result)
+
+	time.Sleep(4 * time.Second)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Create finished successfully", plan.Id.ValueString()))
 

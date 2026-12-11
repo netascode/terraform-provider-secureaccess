@@ -1,13 +1,25 @@
 # Manual resource
 # -> multiple functions
+# Manual data source
+# Read() - lookup by `name` through getPaginator(), followed by a read by ID, as the list items do not include the destinations
+#        - Destination List read by ID, with `data` unwrapped from the response
+#        - destinations read from `/destinationlists/{id}/destinations` by destinationListReadDestinations() and added as `destinations`,
+#          as they are not part of the Destination List response
+# Manual model
+# paginatorDestinationListDestinations - PageLimitKeyedPagination with items in `data` and total in `meta.total`,
+#                                        reading all destinations, as the sub-endpoint has no generated getPaginator()
 # APIBEHAVIOUR: response JSON embeded into additional key ("data")
 # APIBEHAVIOUR: destinations need to be managed separately
 ---
 name: Destination List
 rest_endpoint: /policies/v2/destinationlists
+paginator:
+  type: PageLimitKeyedPagination
+  items_path: data
+  total_path: meta.total
 doc_category: Resources
 attributes:
-  # API fixed values
+  # API fixed values, all required by API
   - model_name: access
     type: String
     value: none
@@ -23,20 +35,21 @@ attributes:
     description: Name of the Destination List.
     example: my_destination_list
     mandatory: true
+    data_source_query: true
   - model_name: destinations
     type: Set
-    description: List of destinations in the Destination List
+    description: List of destinations in the Destination List.
     attributes:
       - model_name: id
         type: Int64
-        description: Unique identifier for the destination.
+        description: ID of the destination.
         computed: true
         computed_refresh_value: true
         exclude_example: true
         exclude_test: true
       - model_name: destination
         type: String
-        description: The destination value (domain name, URL, or IPv4 address).
+        description: Destination value (domain name, URL, or IPv4 address).
         example: example.com
         string_max_length: 253
         id: true

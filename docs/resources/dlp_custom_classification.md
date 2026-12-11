@@ -54,7 +54,7 @@ resource "secureaccess_dlp_custom_classification" "example" {
 
 Required:
 
-- `id` (String) Identifier of the data identifier.
+- `id` (String) ID of the data identifier.
 
 
 <a id="nestedatt--excluded_data_identifiers"></a>
@@ -62,7 +62,7 @@ Required:
 
 Required:
 
-- `id` (String) Identifier of the data identifier.
+- `id` (String) ID of the data identifier.
 
 ## Import
 

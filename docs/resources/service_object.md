@@ -16,7 +16,7 @@ This resource manages a Service Object.
 resource "secureaccess_service_object" "example" {
   name        = "my_service_object"
   description = "This is my service object."
-  protocol    = "tcp"
+  protocol    = "TCP"
   ports       = ["8080"]
 }
 ```
@@ -27,13 +27,13 @@ resource "secureaccess_service_object" "example" {
 ### Required
 
 - `name` (String) Name of the Service Object.
-- `ports` (List of String) List of ports or port ranges of the Service Object.
 - `protocol` (String) Protocol of the Service Object.
-  - Choices: `tcp`, `udp`, `icmp`, `any`
+  - Choices: `TCP`, `UDP`, `ICMP`, `ANY`
 
 ### Optional
 
 - `description` (String) Description of the Service Object.
+- `ports` (Set of String) Ports or port ranges of the Service Object. Required when `protocol` is TCP, UDP or ANY.
 
 ### Read-Only
 

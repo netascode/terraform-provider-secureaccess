@@ -66,11 +66,11 @@ func (d *ContentCategoriesDataSource) Schema(ctx context.Context, req datasource
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "Id of the Content Category.",
+							MarkdownDescription: "ID of the Content Category.",
 							Computed:            true,
 						},
 						"deprecated": schema.BoolAttribute{
-							MarkdownDescription: "Indicates if the Content Category is deprecated.",
+							MarkdownDescription: "Specifies whether the Content Category is deprecated.",
 							Computed:            true,
 						},
 						"type": schema.StringAttribute{
@@ -113,7 +113,7 @@ func (d *ContentCategoriesDataSource) Read(ctx context.Context, req datasource.R
 
 	urlPath := config.getPath()
 	// Client handles pagination and returns all items merged into a single list
-	res, err := d.client.GetAll(ctx, urlPath, reqMods...)
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return

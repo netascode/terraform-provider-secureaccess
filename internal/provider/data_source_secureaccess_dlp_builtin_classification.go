@@ -68,7 +68,7 @@ func (d *DLPBuiltinClassificationDataSource) Schema(ctx context.Context, req dat
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the DLP Builtin Data Classification.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the DLP Builtin Classification.").String,
 				Optional:            true,
 				Computed:            true,
 			},
@@ -115,7 +115,7 @@ func (d *DLPBuiltinClassificationDataSource) Read(ctx context.Context, req datas
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

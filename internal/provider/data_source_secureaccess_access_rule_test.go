@@ -30,13 +30,14 @@ import (
 
 func TestAccDataSourceSecureAccessAccessRule(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "name", "my_internal_network"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "name", "my_access_rule"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "description", "Allows access to internal network"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "action", "allow"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "enabled", "true"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "log_level", "LOG_ALL"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "traffic_type", "PRIVATE_NETWORK"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "ips_profile_id", "524837"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "zta_user_reauthentication", "true"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_rule.test", "zta_user_reauthentication_interval", "485"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -62,7 +63,7 @@ resource "secureaccess_network_object" test {
 
 resource "secureaccess_service_object" test {
   name     = "my_access_rule_service_object"
-  protocol = "tcp"
+  protocol = "TCP"
   ports    = ["8080"]
 }
 `
@@ -73,7 +74,7 @@ resource "secureaccess_service_object" test {
 
 func testAccDataSourceSecureAccessAccessRuleConfig() string {
 	config := `resource "secureaccess_access_rule" "test" {` + "\n"
-	config += `	name = "my_internal_network"` + "\n"
+	config += `	name = "my_access_rule"` + "\n"
 	config += `	description = "Allows access to internal network"` + "\n"
 	config += `	action = "allow"` + "\n"
 	config += `	priority = 1` + "\n"
@@ -87,7 +88,8 @@ func testAccDataSourceSecureAccessAccessRuleConfig() string {
 	config += `	destination_operator_network_service = "AND"` + "\n"
 	config += `	log_level = "LOG_ALL"` + "\n"
 	config += `	traffic_type = "PRIVATE_NETWORK"` + "\n"
-	config += `	ips_profile_id = 524837` + "\n"
+	config += `	zta_user_reauthentication = true` + "\n"
+	config += `	zta_user_reauthentication_interval = 485` + "\n"
 	config += `}` + "\n"
 
 	config += `

@@ -5,12 +5,27 @@ name: Tests
 # Optionally, you can turn it on using a schedule for regular testing.
 on:
   workflow_dispatch:
+    inputs:
+      full_test:
+        description: "Run full test suite"
+        required: false
+        type: boolean
+        default: true
+      terraform_version:
+        description: "Terraform version to test with (e.g. 1.10.*, 1.14.*)"
+        required: false
+        type: string
   pull_request:
     paths-ignore:
       - "README.md"
   push:
+    branches:
+      - main
     paths-ignore:
       - "README.md"
+
+concurrency:
+  group: DEV-org
 
 # Testing only needs permissions to read the repository contents.
 permissions:
@@ -35,24 +50,47 @@ jobs:
       - run: pip install yamale
       - run: yamale -s gen/schema/schema.yaml gen/definitions/
       - run: go mod download
+      - run: go mod tidy
+      - run: git diff --exit-code -- go.mod go.sum
       - run: go generate
       - run: git diff --exit-code
       - run: go build -v .
+      - run: go vet ./...
+
+  detect-changes:
+    name: Detect Test Targets
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run_tests: ${{ steps.detect.outputs.run_tests }}
+      run_all: ${{ steps.detect.outputs.run_all }}
+      test_pattern: ${{ steps.detect.outputs.test_pattern }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Detect affected tests
+        id: detect
+        env:
+          FULL_TEST: ${{ inputs.full_test }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: bash .github/scripts/detect-test-targets.sh
 
   # Run acceptance tests in a matrix with Terraform CLI versions
   test:
     name: Terraform Provider Acceptance Tests
-    needs: [build] # [consecutiveness, build]
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.run_tests == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 210
     strategy:
       fail-fast: true
       max-parallel: 1
       matrix:
-        # list whatever Terraform versions here you would like to support
         terraform:
-          - "1.0.*"
-          - "1.5.*"
+          - ${{ inputs.terraform_version || '1.16.*' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -64,4 +102,18 @@ jobs:
           terraform_version: ${{ matrix.terraform }}
           terraform_wrapper: false
       - run: go mod download
-
+      - name: Run acceptance tests
+        env:
+          TF_ACC: "1"
+          SECUREACCESS_API_KEY: ${{ secrets.SECUREACCESS_API_KEY }}
+          SECUREACCESS_API_KEY_SECRET: ${{ secrets.SECUREACCESS_API_KEY_SECRET }}
+        run: |
+          if [[ "${{ needs.detect-changes.outputs.run_all }}" == "true" ]]; then
+            echo "Running all tests..."
+            go test -v -cover -timeout 190m ./internal/provider/
+          else
+            echo "Running selective tests..."
+            echo "Pattern: ${{ needs.detect-changes.outputs.test_pattern }}"
+            go test -v -cover -timeout 190m -run '${{ needs.detect-changes.outputs.test_pattern }}' ./internal/provider/
+          fi
+        timeout-minutes: 200

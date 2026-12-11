@@ -73,15 +73,15 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Description of the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Description of the DLP Real Time Rule.").String,
 				Computed:            true,
 			},
 			"severity": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Severity of the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Severity of the DLP Real Time Rule.").String,
 				Computed:            true,
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Whether the rule is enabled.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the DLP Real Time Rule is enabled.").String,
 				Computed:            true,
 			},
 			"data_classification_scannable_contexts": schema.SetAttribute{
@@ -106,7 +106,7 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				},
 			},
 			"file_labels": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that this rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that the DLP Real Time Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -195,7 +195,7 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				},
 			},
 			"unclassified_files_scan": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Scan and log files with no labels. Applicable only when `file_labels` is unset.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.").String,
 				Computed:            true,
 			},
 			"identities_included": schema.SetNestedAttribute{
@@ -235,12 +235,12 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"destination_list_included_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Destination list IDs included for scanning.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Destination Lists included for scanning.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"destination_list_excluded_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Destination list IDs excluded from scanning.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Destination Lists excluded from scanning.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -351,15 +351,15 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				},
 			},
 			"action": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Action associated with the rule.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Action of the DLP Real Time Rule.").String,
 				Computed:            true,
 			},
 			"override_block": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Allow override with business justification. Requires `notification_popup` to be set to `true`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the user can override the block with a business justification. Requires `notification_popup` to be set to `true`.").String,
 				Computed:            true,
 			},
 			"notification_popup": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends endpoint notifications to the user's machine.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether endpoint notifications are sent to the user's machine.").String,
 				Computed:            true,
 			},
 			"notification_template_id": schema.StringAttribute{
@@ -367,11 +367,11 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"email_notify_actor": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the actor.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the actor.").String,
 				Computed:            true,
 			},
 			"email_notify_actors_manager": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to the actors' manager.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the actor's manager.").String,
 				Computed:            true,
 			},
 			"email_notify_custom_recipients": schema.SetAttribute{
@@ -380,7 +380,7 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"email_notification_template_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("UUID of the notification template.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the email notification template.").String,
 				Computed:            true,
 			},
 		},
@@ -405,6 +405,8 @@ func (d *DLPRealTimeRuleDataSource) Configure(_ context.Context, req datasource.
 
 // End of section. //template:end model
 
+// Section below is generated&owned by "gen/generator.go". //template:begin read
+
 func (d *DLPRealTimeRuleDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config DLPRealTimeRule
 
@@ -420,11 +422,11 @@ func (d *DLPRealTimeRuleDataSource) Read(ctx context.Context, req datasource.Rea
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", config.Id.String()))
 
-	// Object found by a query attribute, it is not retrieved again by ID
+	// Object found by a query attribute is retrieved again by ID, as the list does not include all attributes
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return
@@ -464,3 +466,5 @@ func (d *DLPRealTimeRuleDataSource) Read(ctx context.Context, req datasource.Rea
 	diags = resp.State.Set(ctx, &config)
 	resp.Diagnostics.Append(diags...)
 }
+
+// End of section. //template:end read

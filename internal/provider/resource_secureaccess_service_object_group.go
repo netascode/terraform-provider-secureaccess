@@ -121,13 +121,13 @@ func (r *ServiceObjectGroupResource) Schema(ctx context.Context, req resource.Sc
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"protocol": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Protocol of the Service Object.").AddStringEnumDescription("tcp", "udp", "icmp", "any").String,
+							MarkdownDescription: helpers.NewAttributeDescription("Protocol of the Service Object.").AddStringEnumDescription("TCP", "UDP", "ICMP", "ANY").String,
 							Required:            true,
 							Validators: []validator.String{
-								stringvalidator.OneOf("tcp", "udp", "icmp", "any"),
+								stringvalidator.OneOf("TCP", "UDP", "ICMP", "ANY"),
 							},
 						},
-						"ports": schema.ListAttribute{
+						"ports": schema.SetAttribute{
 							MarkdownDescription: helpers.NewAttributeDescription("List of ports or port ranges of the Service Object.").String,
 							ElementType:         types.StringType,
 							Optional:            true,

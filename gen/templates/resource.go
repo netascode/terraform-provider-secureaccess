@@ -625,6 +625,11 @@ func (r *{{camelCase .Name}}Resource) Create(ctx context.Context, req resource.C
 	{{- end}}
 	plan.fromBodyUnknowns(ctx, res.Result)
 
+	{{- if .DelayOnCreate}}
+
+	time.Sleep({{.DelayOnCreate}} * time.Second)
+	{{- end}}
+
 	{{- if hasResourceId .Attributes}}
 	res, err = r.client.Get(ctx, plan.getPath() + "/" + url.QueryEscape(plan.Id.ValueString()), reqMods...)
 	if err != nil {

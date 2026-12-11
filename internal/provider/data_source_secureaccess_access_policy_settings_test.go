@@ -30,13 +30,12 @@ import (
 
 func TestAccDataSourceSecureAccessAccessPolicySettings(t *testing.T) {
 	var checks []resource.TestCheckFunc
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "zero_trust_access_authentication", "true"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "zero_trust_access_authentication_timeout", "485"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "zta_user_reauthentication", "true"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "zta_user_reauthentication_interval", "485"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "editing_session_duration", "55"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "editing_session_extension", "6"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "microsoft_365_compatibility", "true"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "decryption_global", "true"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "decryption_disable_for_sources.0", "10.10.0.0/24"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "log_decrypted_internet_destinations", "true"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "log_decrypted_private_resources", "true"))
 	resource.Test(t, resource.TestCase{
@@ -60,8 +59,8 @@ func TestAccDataSourceSecureAccessAccessPolicySettings(t *testing.T) {
 
 func testAccDataSourceSecureAccessAccessPolicySettingsConfig() string {
 	config := `resource "secureaccess_access_policy_settings" "test" {` + "\n"
-	config += `	zero_trust_access_authentication = true` + "\n"
-	config += `	zero_trust_access_authentication_timeout = 485` + "\n"
+	config += `	zta_user_reauthentication = true` + "\n"
+	config += `	zta_user_reauthentication_interval = 485` + "\n"
 	config += `	editing_session_duration = 55` + "\n"
 	config += `	editing_session_extension = 6` + "\n"
 	config += `	microsoft_365_compatibility = true` + "\n"

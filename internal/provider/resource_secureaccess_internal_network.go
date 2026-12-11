@@ -90,15 +90,15 @@ func (r *InternalNetworkResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"network_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Network ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Network associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.").String,
 				Optional:            true,
 			},
 			"site_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Site ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Site associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.").String,
 				Optional:            true,
 			},
 			"network_tunnel_group_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Network Tunnel Group ID associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `tunnel_id` must be specified.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Network Tunnel Group associated with the Internal Network. Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.").String,
 				Optional:            true,
 			},
 		},

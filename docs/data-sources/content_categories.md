@@ -35,6 +35,6 @@ data "secureaccess_content_categories" "example" {
 
 Read-Only:
 
-- `deprecated` (Boolean) Indicates if the Content Category is deprecated.
-- `id` (Number) Id of the Content Category.
+- `deprecated` (Boolean) Specifies whether the Content Category is deprecated.
+- `id` (Number) ID of the Content Category.
 - `type` (String) Type of the Content Category.

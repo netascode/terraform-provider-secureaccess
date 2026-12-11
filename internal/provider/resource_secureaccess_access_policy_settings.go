@@ -69,12 +69,12 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"zero_trust_access_authentication": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Enable ZTA authentication timeout.").String,
+			"zta_user_reauthentication": schema.BoolAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether ZTA users reauthenticate at regular intervals.").String,
 				Optional:            true,
 			},
-			"zero_trust_access_authentication_timeout": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Set the ZTA authentication timeout in minutes.").AddIntegerRangeDescription(1, 43200).String,
+			"zta_user_reauthentication_interval": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Frequency in minutes with which ZTA users verify their identity.").AddIntegerRangeDescription(1, 43200).String,
 				Optional:            true,
 				Validators: []validator.Int64{
 					int64validator.Between(1, 43200),
@@ -88,35 +88,47 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 				},
 			},
 			"editing_session_extension": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Allow admins to extend their editing session once it's close to expiring. (minutes per extension)").AddIntegerRangeDescription(0, 15).String,
+				MarkdownDescription: helpers.NewAttributeDescription("Allow admins to extend their editing session once it's close to expiring (minutes per extension).").AddIntegerRangeDescription(0, 15).String,
 				Optional:            true,
 				Validators: []validator.Int64{
 					int64validator.Between(0, 15),
 				},
 			},
-			"global_ips_profile_id": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Set the IPS posture profile ID.").String,
+			"ips_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default IPS profile.").String,
+				Optional:            true,
+			},
+			"internet_security_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Security Profile for internet access.").String,
+				Optional:            true,
+			},
+			"private_security_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Security Profile for private access.").String,
+				Optional:            true,
+			},
+			"tenant_control_profile_id": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Tenant Control profile.").String,
 				Optional:            true,
 			},
 			"microsoft_365_compatibility": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Enable or disable Microsoft 365 compatibility.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Microsoft 365 compatibility is enabled.").String,
 				Optional:            true,
 			},
 			"decryption_global": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Enable or disable global IPS.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether global decryption is enabled.").String,
 				Optional:            true,
 			},
-			"decryption_disable_for_sources": schema.ListAttribute{
+			"decryption_disable_for_sources": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("List of sources for which decryption is disabled. Accepted formats include IP addresses and CIDR blocks.").String,
 				ElementType:         types.StringType,
 				Optional:            true,
 			},
 			"log_decrypted_internet_destinations": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Log decrypted traffic to internet destinations.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether decrypted traffic to internet destinations is logged.").String,
 				Optional:            true,
 			},
 			"log_decrypted_private_resources": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Log decrypted traffic to private resources.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether decrypted traffic to private resources is logged.").String,
 				Optional:            true,
 			},
 		},

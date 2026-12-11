@@ -73,7 +73,7 @@ func (d *ResourceConnectorGroupDataSource) Schema(ctx context.Context, req datas
 				Computed:            true,
 			},
 			"region": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The region where to deploy Resource Connector Group on Cisco Secure Access.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Region where the Resource Connector Group is deployed in Cisco Secure Access.").String,
 				Computed:            true,
 			},
 			"environment": schema.StringAttribute{
@@ -90,47 +90,47 @@ func (d *ResourceConnectorGroupDataSource) Schema(ctx context.Context, req datas
 							Computed:            true,
 						},
 						"dns_server_id": schema.Int64Attribute{
-							MarkdownDescription: "The resource ID of the DNS server.",
+							MarkdownDescription: "ID of the DNS server.",
 							Computed:            true,
 						},
 					},
 				},
 			},
-			"private_resource_ids": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of private resource IDs associated with the Resource Connector Group.").String,
+			"private_resource_ids": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Private Resources associated with the Resource Connector Group.").String,
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},
 			"provisioning_key_expires_at": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The expiration date and time of the Resource Connector Group's provisioning key.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Expiration date and time of the Resource Connector Group's provisioning key.").String,
 				Computed:            true,
 			},
 			"status": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The label that describes the status of the Resource Connector Group.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Label that describes the status of the Resource Connector Group.").String,
 				Computed:            true,
 			},
 			"connectors_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of connectors in the Resource Connector Group.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of connectors in the Resource Connector Group.").String,
 				Computed:            true,
 			},
 			"connected_connectors_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of Connectors in the Resource Connector Group that are connected.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of Connectors in the Resource Connector Group that are connected.").String,
 				Computed:            true,
 			},
 			"disconnected_connectors_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of Connectors in the Resource Connector Group that are disconnected.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of Connectors in the Resource Connector Group that are disconnected.").String,
 				Computed:            true,
 			},
 			"unable_to_sync_connectors_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of Connectors in the Resource Connector Group that are unable to sync.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of Connectors in the Resource Connector Group that are unable to sync.").String,
 				Computed:            true,
 			},
 			"need_update_connectors_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of Connectors in the Resource Connector Group that need an update.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of Connectors in the Resource Connector Group that need an update.").String,
 				Computed:            true,
 			},
 			"failed_update_agents_attempts": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The number of Connectors in the Resource Connector Group that failed to update their agents.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Number of Connectors in the Resource Connector Group that failed to update their agents.").String,
 				Computed:            true,
 			},
 		},
@@ -176,7 +176,7 @@ func (d *ResourceConnectorGroupDataSource) Read(ctx context.Context, req datasou
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

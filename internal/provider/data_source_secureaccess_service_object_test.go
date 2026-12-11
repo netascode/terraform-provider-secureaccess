@@ -19,6 +19,7 @@ package provider
 
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -32,8 +33,7 @@ func TestAccDataSourceSecureAccessServiceObject(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object.test", "name", "my_service_object"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object.test", "description", "This is my service object."))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object.test", "protocol", "tcp"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object.test", "ports.0", "8080"))
+	checks = append(checks, resource.TestMatchResourceAttr("data.secureaccess_service_object.test", "protocol", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("TCP")+`$`)))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -61,7 +61,7 @@ func testAccDataSourceSecureAccessServiceObjectConfig() string {
 	config := `resource "secureaccess_service_object" "test" {` + "\n"
 	config += `	name = "my_service_object"` + "\n"
 	config += `	description = "This is my service object."` + "\n"
-	config += `	protocol = "tcp"` + "\n"
+	config += `	protocol = "TCP"` + "\n"
 	config += `	ports = ["8080"]` + "\n"
 	config += `}` + "\n"
 
@@ -77,7 +77,7 @@ func testAccNamedDataSourceSecureAccessServiceObjectConfig() string {
 	config := `resource "secureaccess_service_object" "test" {` + "\n"
 	config += `	name = "my_service_object"` + "\n"
 	config += `	description = "This is my service object."` + "\n"
-	config += `	protocol = "tcp"` + "\n"
+	config += `	protocol = "TCP"` + "\n"
 	config += `	ports = ["8080"]` + "\n"
 	config += `}` + "\n"
 

@@ -1,6 +1,8 @@
 ---
 name: DLP Builtin Classifications
 rest_endpoint: /policies/v2/dlp/builtIn/classifications
+paginator:
+  type: ListNoPagination
 doc_category: Secure
 no_resource: true
 no_import: true
@@ -19,6 +21,6 @@ attributes:
       - model_name: id
         type: String
         resource_id: true
-        description: Id of the DLP Builtin Classification.
+        description: ID of the DLP Builtin Classification.
         exclude_example: true
         exclude_test: true

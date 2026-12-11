@@ -35,5 +35,4 @@ data "secureaccess_application_categories" "example" {
 
 Read-Only:
 
-- `id` (String) Id of the Application Category.
-- `type` (String) Type of the Application Category
+- `id` (String) ID of the Application Category.

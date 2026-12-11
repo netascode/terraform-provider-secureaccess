@@ -27,6 +27,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -42,7 +43,7 @@ type ResourceConnectorGroup struct {
 	Region                      types.String                       `tfsdk:"region"`
 	Environment                 types.String                       `tfsdk:"environment"`
 	DnsServers                  []ResourceConnectorGroupDnsServers `tfsdk:"dns_servers"`
-	PrivateResourceIds          types.List                         `tfsdk:"private_resource_ids"`
+	PrivateResourceIds          types.Set                          `tfsdk:"private_resource_ids"`
 	ProvisioningKeyExpiresAt    types.String                       `tfsdk:"provisioning_key_expires_at"`
 	Status                      types.String                       `tfsdk:"status"`
 	ConnectorsCount             types.Int64                        `tfsdk:"connectors_count"`
@@ -64,6 +65,14 @@ type ResourceConnectorGroupDnsServers struct {
 
 func (data ResourceConnectorGroup) getPath() string {
 	return "/deployments/v2/connectorGroups"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorResourceConnectorGroup = secureaccess.NewOffsetLimitKeyedPagination(secureaccess.WithItemsPath("data"), secureaccess.WithTotalPath("total"))
+
+func (data ResourceConnectorGroup) getPaginator() secureaccess.Paginator {
+	return paginatorResourceConnectorGroup
 }
 
 // End of section. //template:end getPath
@@ -186,9 +195,9 @@ func (data *ResourceConnectorGroup) fromBody(ctx context.Context, res gjson.Resu
 		})
 	}
 	if value := res.Get("resourceIds"); value.Exists() {
-		data.PrivateResourceIds = helpers.GetInt64List(value.Array())
+		data.PrivateResourceIds = helpers.GetInt64Set(value.Array())
 	} else {
-		data.PrivateResourceIds = types.ListNull(types.Int64Type)
+		data.PrivateResourceIds = types.SetNull(types.Int64Type)
 	}
 	if value := res.Get("provisioningKeyExpiresAt"); value.Exists() {
 		data.ProvisioningKeyExpiresAt = types.StringValue(value.String())
@@ -305,9 +314,9 @@ func (data *ResourceConnectorGroup) fromBodyPartial(ctx context.Context, res gjs
 		(*parent).DnsServers[i] = data
 	}
 	if value := res.Get("resourceIds"); value.Exists() && !data.PrivateResourceIds.IsNull() {
-		data.PrivateResourceIds = helpers.GetInt64List(value.Array())
+		data.PrivateResourceIds = helpers.GetInt64Set(value.Array())
 	} else {
-		data.PrivateResourceIds = types.ListNull(types.Int64Type)
+		data.PrivateResourceIds = types.SetNull(types.Int64Type)
 	}
 	if value := res.Get("provisioningKeyExpiresAt"); value.Exists() {
 		data.ProvisioningKeyExpiresAt = types.StringValue(value.String())

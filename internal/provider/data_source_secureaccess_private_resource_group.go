@@ -77,7 +77,7 @@ func (d *PrivateResourceGroupDataSource) Schema(ctx context.Context, req datasou
 				Computed:            true,
 			},
 			"private_resource_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The list of IDs of the Private Resources that belong to the group.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the Private Resources that belong to the Private Resource Group.").String,
 				ElementType:         types.Int64Type,
 				Computed:            true,
 			},
@@ -124,7 +124,7 @@ func (d *PrivateResourceGroupDataSource) Read(ctx context.Context, req datasourc
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

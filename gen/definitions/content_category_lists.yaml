@@ -1,6 +1,8 @@
 ---
 name: Content Category Lists
 rest_endpoint: /policies/v2/categorySettings
+paginator:
+  type: OffsetLimitListPagination
 doc_category: Resources
 no_resource: true
 no_import: true
@@ -14,19 +16,15 @@ attributes:
     type: Map
     description: >-
       Map of Content Category Lists. The key of the map is the name of the individual Content Category List.
-    map_key_example: My Content Category List
+    map_key_example: Default Web Settings
     attributes:
       - model_name: id
         type: String
         resource_id: true
-        description: Id of the Content Category List.
+        description: ID of the Content Category List.
         exclude_example: true
         exclude_test: true
       - model_name: type
         type: String
-        description: Type of the Content Category List
+        description: Type of the Content Category List.
         example: mixed
-      - model_name: isDefault
-        type: Bool
-        description: Indicates if the Content Category List is the default one
-        example: false

@@ -24,11 +24,9 @@ data "secureaccess_notification_page" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `name` (String) Name of the Notification Page.
+- `name` (String) Name of the Notification Page. The one that comes with the system is named `Default Settings`.
 
 ### Read-Only
 
 - `contact_form` (Boolean) Specifies whether the contact form is enabled.
-- `is_default` (Boolean) Specifies whether this is the default Notification Page.
-- `is_swg_default` (Boolean) Specifies whether this is the default Notification Page for the secure web gateway (SWG). The API returns null if it is not set, which is read as `false`.
 - `show_diagnostic_info` (Boolean) Specifies whether diagnostic information is shown.

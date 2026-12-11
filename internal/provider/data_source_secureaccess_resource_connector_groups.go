@@ -66,11 +66,11 @@ func (d *ResourceConnectorGroupsDataSource) Schema(ctx context.Context, req data
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							MarkdownDescription: "Id of the Resource Connector Group.",
+							MarkdownDescription: "ID of the Resource Connector Group.",
 							Computed:            true,
 						},
 						"region": schema.StringAttribute{
-							MarkdownDescription: "The region where to deploy Resource Connector Group on Cisco Secure Access.",
+							MarkdownDescription: "Region where the Resource Connector Group is deployed in Cisco Secure Access.",
 							Computed:            true,
 						},
 						"environment": schema.StringAttribute{
@@ -78,35 +78,35 @@ func (d *ResourceConnectorGroupsDataSource) Schema(ctx context.Context, req data
 							Computed:            true,
 						},
 						"provisioning_key_expires_at": schema.StringAttribute{
-							MarkdownDescription: "The expiration date and time of the Resource Connector Group's provisioning key.",
+							MarkdownDescription: "Expiration date and time of the Resource Connector Group's provisioning key.",
 							Computed:            true,
 						},
 						"status": schema.StringAttribute{
-							MarkdownDescription: "The label that describes the status of the Resource Connector Group.",
+							MarkdownDescription: "Label that describes the status of the Resource Connector Group.",
 							Computed:            true,
 						},
 						"connectors_count": schema.Int64Attribute{
-							MarkdownDescription: "The number of connectors in the Resource Connector Group.",
+							MarkdownDescription: "Number of connectors in the Resource Connector Group.",
 							Computed:            true,
 						},
 						"connected_connectors_count": schema.Int64Attribute{
-							MarkdownDescription: "The number of Connectors in the Resource Connector Group that are connected.",
+							MarkdownDescription: "Number of Connectors in the Resource Connector Group that are connected.",
 							Computed:            true,
 						},
 						"disconnected_connectors_count": schema.Int64Attribute{
-							MarkdownDescription: "The number of Connectors in the Resource Connector Group that are disconnected.",
+							MarkdownDescription: "Number of Connectors in the Resource Connector Group that are disconnected.",
 							Computed:            true,
 						},
 						"unable_to_sync_connectors_count": schema.Int64Attribute{
-							MarkdownDescription: "The number of Connectors in the Resource Connector Group that are unable to sync.",
+							MarkdownDescription: "Number of Connectors in the Resource Connector Group that are unable to sync.",
 							Computed:            true,
 						},
 						"need_update_connectors_count": schema.Int64Attribute{
-							MarkdownDescription: "The number of Connectors in the Resource Connector Group that need an update.",
+							MarkdownDescription: "Number of Connectors in the Resource Connector Group that need an update.",
 							Computed:            true,
 						},
 						"failed_update_agents_attempts": schema.Int64Attribute{
-							MarkdownDescription: "The number of Connectors in the Resource Connector Group that failed to update their agents.",
+							MarkdownDescription: "Number of Connectors in the Resource Connector Group that failed to update their agents.",
 							Computed:            true,
 						},
 					},
@@ -145,7 +145,7 @@ func (d *ResourceConnectorGroupsDataSource) Read(ctx context.Context, req dataso
 
 	urlPath := config.getPath()
 	// Client handles pagination and returns all items merged into a single list
-	res, err := d.client.GetAll(ctx, urlPath, reqMods...)
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return

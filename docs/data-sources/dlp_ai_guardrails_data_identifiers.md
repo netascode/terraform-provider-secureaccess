@@ -35,4 +35,4 @@ data "secureaccess_dlp_ai_guardrails_data_identifiers" "example" {
 
 Read-Only:
 
-- `id` (String) Id of the DLP AI Guardrails Data Identifier.
+- `id` (String) ID of the DLP AI Guardrails Data Identifier.

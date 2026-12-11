@@ -1,15 +1,15 @@
-# Manual data source
-# Read() - single Get() instead of GetAll(), items read from `fileTypes`
-#        - warns about names in `items` not found, as fromBody() drops them silently
-# APIBEHAVIOUR: no pagination, single request returns all File Types and File Type Groups
 ---
 name: DLP File Types
 rest_endpoint: /policies/v2/dlp/fileTypes
+paginator:
+  type: KeyedNoPagination
+  items_path: fileTypes
 doc_category: Secure
 no_resource: true
 no_import: true
 no_id: true
 is_bulk: true
+skip_test: true
 ds_description: >-
   This resource reads DLP File Types.\n
   If `items` is empty, all DLP File Types are returned, otherwise only the listed ones.\n
@@ -23,7 +23,7 @@ attributes:
       - model_name: id
         type: Int64
         resource_id: true
-        description: Id of the DLP File Type.
+        description: ID of the DLP File Type.
         exclude_example: true
         exclude_test: true
       - model_name: mimeType
@@ -37,5 +37,5 @@ attributes:
       - model_name: groupId
         tf_name: file_type_group_id
         type: Int64
-        description: Id of the DLP File Type Group the DLP File Type belongs to.
+        description: ID of the DLP File Type Group the DLP File Type belongs to.
         computed: true

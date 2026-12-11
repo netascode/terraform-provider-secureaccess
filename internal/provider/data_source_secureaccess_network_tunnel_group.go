@@ -23,12 +23,15 @@ import (
 	"fmt"
 	"net/url"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
+	"github.com/tidwall/gjson"
 )
 
 // End of section. //template:end imports
@@ -61,22 +64,24 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "Id of the object",
-				Required:            true,
+				Optional:            true,
+				Computed:            true,
 			},
 			"name": schema.StringAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Name of the Network Tunnel Group. It cannot exceed 50 characters, and can only contain alphanumeric characters, spaces, and hyphens.").String,
+				Optional:            true,
 				Computed:            true,
 			},
 			"device_type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The type of device that establishes the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of device that establishes the Network Tunnel Group.").String,
 				Computed:            true,
 			},
 			"region": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the region that the system uses to obtain the primary and secondary data centers for the Hubs.").String,
 				Computed:            true,
 			},
 			"backup_region": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("The name of the backup region.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the backup region.").String,
 				Computed:            true,
 			},
 			"tunnel_id_format_email": schema.StringAttribute{
@@ -89,12 +94,12 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				Computed:            true,
 			},
 			"preshared_key": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Passphrase for the network tunnel. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Passphrase for the Network Tunnel Group. It must include at least one upper case letter, one lower case letter, one number, and cannot include any special characters.").String,
 				Computed:            true,
 				Sensitive:           true,
 			},
 			"routing_type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Type of routing for the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of routing for the Network Tunnel Group.").String,
 				Computed:            true,
 			},
 			"static_network_cidrs": schema.SetAttribute{
@@ -103,29 +108,29 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				Computed:            true,
 			},
 			"bgp_as_number": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").String,
 				Computed:            true,
 			},
 			"bgp_multihop_count": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("BGP hop count for the network tunnel.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP hop count for the Network Tunnel Group.").String,
 				Computed:            true,
 			},
 			"bgp_multihop_ip_ranges": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Public and private address ranges used internally by your organization for BGP multihop configuration.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"bgp_peering_types": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("").String,
+				MarkdownDescription: helpers.NewAttributeDescription("BGP peering types for the Network Tunnel Group.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
 			"bgp_override_summarization": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates if BGP summarization should be overridden.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether BGP summarization is overridden.").String,
 				Computed:            true,
 			},
 			"ipv6_routing": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Indicates if IPv6 is enabled for the network tunnel in addition to IPv4.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether IPv6 is enabled for the Network Tunnel Group in addition to IPv4.").String,
 				Computed:            true,
 			},
 			"nat_source_csa_to_site_cidr": schema.StringAttribute{
@@ -157,7 +162,7 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				},
 			},
 			"hubs": schema.ListNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Remote connection endpoints for connecting network tunnel group").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Remote connection endpoints of the Network Tunnel Group.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -166,11 +171,11 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 							Computed:            true,
 						},
 						"is_primary": schema.BoolAttribute{
-							MarkdownDescription: "Indicates if the hub is the primary hub.",
+							MarkdownDescription: "Specifies whether the hub is the primary hub.",
 							Computed:            true,
 						},
 						"tunnel_id": schema.StringAttribute{
-							MarkdownDescription: "Tunnel ID",
+							MarkdownDescription: "ID of the tunnel.",
 							Computed:            true,
 						},
 						"datacenter_name": schema.StringAttribute{
@@ -185,6 +190,14 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				},
 			},
 		},
+	}
+}
+func (d *NetworkTunnelGroupDataSource) ConfigValidators(ctx context.Context) []datasource.ConfigValidator {
+	return []datasource.ConfigValidator{
+		datasourcevalidator.ExactlyOneOf(
+			path.MatchRoot("id"),
+			path.MatchRoot("name"),
+		),
 	}
 }
 
@@ -215,8 +228,38 @@ func (d *NetworkTunnelGroupDataSource) Read(ctx context.Context, req datasource.
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", config.Id.String()))
 
+	// Object found by a query attribute is retrieved again by ID, as the list does not include all attributes
+	var res secureaccess.Res
+	if config.Id.IsNull() && !config.Name.IsNull() {
+		// Client handles pagination and returns all items merged into a single list
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
+			return
+		}
+		if !items.IsArray() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", items.Type))
+			return
+		}
+		items.ForEach(func(k, v gjson.Result) bool {
+			if config.Name.ValueString() == v.Get("name").String() {
+				config.Id = types.StringValue(v.Get("id").String())
+				res.Result = v
+				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with name '%v', id: %v", config.Id.ValueString(), config.Name.ValueString(), config.Id.ValueString()))
+				return false
+			}
+			return true
+		})
+
+		if config.Id.IsNull() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with name: %v", config.Name.ValueString()))
+			return
+		}
+	}
+
 	urlPath := config.getPath() + "/" + url.QueryEscape(config.Id.ValueString())
-	res, err := d.client.Get(ctx, urlPath, reqMods...)
+	var err error
+	res, err = d.client.Get(ctx, urlPath, reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return

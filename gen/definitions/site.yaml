@@ -1,13 +1,15 @@
 # Manual resource
-# APIBEHAVIOUR: pages/limit pagination
 # APIBEHAVIOUR: siteID is used in API to manage the object, while originID is used when referenced by other resources
 ---
 name: Site
 rest_endpoint: /deployments/v2/sites
+paginator:
+  type: PageLimitListPagination
 doc_category: Deployments
 skip_minimum_test: true
 resource_id_model_name: siteId
 adjust_body: true
+delay_on_create: 4
 attributes:
   - model_name: name
     type: String
@@ -17,22 +19,22 @@ attributes:
     data_source_query: true
   - model_name: internalNetworkCount
     type: Int64
-    description: The number of internal networks that are associated with the Site.
+    description: Number of internal networks that are associated with the Site.
     computed: true
     exclude_test: true
   - model_name: originId
     type: Int64
-    description: The origin ID of the Site.
+    description: Origin ID of the Site.
     computed: true
   - model_name: vaCount
     tf_name: virtual_appliances_count
     type: Int64
-    description: The number of virtual appliances that are associated with the Site.
+    description: Number of virtual appliances that are associated with the Site.
     computed: true
     exclude_test: true
   - model_name: type
     type: String
-    description: The type of the Site.
+    description: Type of the Site.
     computed: true
     exclude_test: true
   - model_name: isDefault
