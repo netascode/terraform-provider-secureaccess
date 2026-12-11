@@ -587,6 +587,22 @@ func validateAccessRuleConditions(ctx context.Context, config tfsdk.Config, diag
 		}
 	}
 
+	// Security Group Tag destinations need a source the enforcing engines can use: the API accepts them with the
+	// ALL_SOURCES and SOURCE_IP destination sets only, and answers 400 at apply time for a rule narrowed to network
+	// objects, network object groups or geolocations. Catch that at plan time instead.
+	if trafficTypeKnown && trafficType == accessRulePrivateNetwork {
+		for _, source := range []string{"source_network_object_ids", "source_network_object_group_ids", "source_geolocations"} {
+			if !accessRuleConfigured(configured[accessRuleSource], source) {
+				continue
+			}
+			for _, destination := range []string{"destination_security_group_tag_ids", "destination_security_group_tag_all"} {
+				if accessRuleConfigured(configured[accessRuleDestination], destination) {
+					diags.AddAttributeError(path.Root(destination), "Invalid Attribute Combination", fmt.Sprintf("%s is not supported with %s: Security Group Tag enforcement needs the ALL_SOURCES or SOURCE_IP destination set.", destination, source))
+				}
+			}
+		}
+	}
+
 	// Source logical operator
 	if sourceOperatorKnown && sourceOperator == accessRuleOperatorAnd {
 		if groups[accessRuleSource][groupOther] {
